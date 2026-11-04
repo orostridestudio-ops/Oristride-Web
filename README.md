@@ -13,8 +13,22 @@ Launcher cài trên máy để phát hành game của Orostride Studio.
 npm install
 npm run dev            # chạy launcher, tự reload khi sửa code
 npm run typecheck      # kiểm tra kiểu TypeScript (launcher + tools)
-npm run dist           # tạo file cài apps/launcher/dist/*.exe
+npm run dist           # tạo file cài vào <ORO_WORK_DIR>/builds/launcher (xem dưới)
 ```
+
+## Thư mục làm việc (ngoài dự án)
+
+Dữ liệu dev và file build không nằm trong thư mục dự án. Tạo file `.env` ở gốc repo (không commit):
+
+```
+ORO_WORK_DIR=D:Orodev
+```
+
+- `<ORO_WORK_DIR>/cdn`: kho của dev-cdn (game đã phát hành, bản cập nhật launcher)
+- `<ORO_WORK_DIR>/samples`: build game mẫu
+- `<ORO_WORK_DIR>/builds/launcher`: file cài launcher
+
+Không đặt `ORO_WORK_DIR` thì dùng các thư mục trong repo (đã nằm trong .gitignore).
 
 ## Kho game khi phát triển
 

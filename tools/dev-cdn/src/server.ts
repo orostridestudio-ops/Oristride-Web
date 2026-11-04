@@ -14,13 +14,12 @@ import { extname, resolve, sep } from 'node:path'
 import { Transform, type TransformCallback } from 'node:stream'
 import { pipeline } from 'node:stream/promises'
 import { parseArgs } from 'node:util'
-
-const REPO_ROOT = resolve(import.meta.dirname, '../../..')
+import { CDN_ROOT } from '../../publisher/src/workdir.ts'
 
 const { values: args } = parseArgs({
   options: {
     port: { type: 'string', default: process.env.DEV_CDN_PORT ?? '8080' },
-    root: { type: 'string', default: process.env.DEV_CDN_ROOT ?? resolve(REPO_ROOT, '.dev-cdn') },
+    root: { type: 'string', default: CDN_ROOT },
     throttle: { type: 'string' },
     quiet: { type: 'boolean', default: false }
   }

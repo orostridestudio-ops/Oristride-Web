@@ -43,8 +43,6 @@ E:\Launcher
 │  ├─ publisher/                  CLI: thư mục build → manifest → upload (dev-cdn / R2), rollback
 │  ├─ dev-cdn/                    File server local thay cho R2 (Range, giới hạn tốc độ)
 │  └─ sample-games/               Sinh build giả bố cục Unity + exe giả nhận token
-├─ sample-games/build/            (không commit) build mẫu được sinh ra
-├─ .dev-cdn/                      (không commit) dữ liệu kho của dev-cdn
 └─ docs/                          ARCHITECTURE.md, PUBLISHING.md
 ```
 

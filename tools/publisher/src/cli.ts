@@ -16,8 +16,8 @@ import { parseArgs } from 'node:util'
 import type { GameManifest, LatestPointer, ManifestFile } from '@launcher/shared'
 import { hashFiles, scanDir } from './scan.ts'
 import { LocalStorage, R2Storage, type Storage } from './storage.ts'
+import { CDN_ROOT } from './workdir.ts'
 
-const REPO_ROOT = resolve(import.meta.dirname, '../../..')
 const GAME_ID_RE = /^[a-z0-9][a-z0-9-]{1,48}$/
 const VERSION_RE = /^\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?$/
 
@@ -35,7 +35,7 @@ Bắt buộc:
 Tuỳ chọn:
   --exe <file>         File chạy chính, tương đối với --dir (mặc định: tự tìm .exe ở thư mục gốc)
   --target local|r2    Nơi upload (mặc định: local = thư mục .dev-cdn cho dev-cdn)
-  --cdn-root <path>    Thư mục kho khi --target local (mặc định: <repo>/.dev-cdn)
+  --cdn-root <path>    Thư mục kho khi --target local (mặc định: <ORO_WORK_DIR>/cdn)
   --no-latest          Upload nhưng chưa đặt làm phiên bản mới nhất
   --force              Ghi đè nếu phiên bản này đã tồn tại
   --dry-run            Chỉ quét + hash + báo cáo, không upload gì
@@ -91,11 +91,8 @@ async function main(): Promise<void> {
   }
   if (!a.game || !GAME_ID_RE.test(a.game)) fail('--game phải là chữ thường/số/gạch ngang, ví dụ sky-raiders')
 
-  const envFile = resolve(REPO_ROOT, '.env')
-  if (existsSync(envFile)) process.loadEnvFile(envFile)
-
   let storage: Storage
-  if (a.target === 'local') storage = new LocalStorage(a['cdn-root'] ?? resolve(REPO_ROOT, '.dev-cdn'))
+  if (a.target === 'local') storage = new LocalStorage(a['cdn-root'] ?? CDN_ROOT)
   else if (a.target === 'r2') storage = R2Storage.fromEnv()
   else fail(`--target không hợp lệ: ${a.target} (dùng local hoặc r2)`)
 

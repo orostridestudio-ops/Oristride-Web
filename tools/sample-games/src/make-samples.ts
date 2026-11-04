@@ -20,9 +20,9 @@ import { copyFile, mkdir, rm, writeFile } from 'node:fs/promises'
 import { dirname, join, resolve } from 'node:path'
 import { once } from 'node:events'
 import { parseArgs } from 'node:util'
+import { REPO_ROOT, SAMPLES_ROOT } from '../../publisher/src/workdir.ts'
 
-const REPO_ROOT = resolve(import.meta.dirname, '../../..')
-const OUT_ROOT = resolve(REPO_ROOT, 'sample-games/build')
+const OUT_ROOT = SAMPLES_ROOT
 const CSC = 'C:\\Windows\\Microsoft.NET\\Framework64\\v4.0.30319\\csc.exe'
 const MB = 1024 * 1024
 

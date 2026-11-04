@@ -40,7 +40,7 @@ Người chơi chỉ thấy bản mới khi mọi file đã lên đủ.
 npm run cdn
 ```
 
-Lệnh trên chạy server ở `http://localhost:8080`, phục vụ thư mục `.dev-cdn/`. Thêm `-- --throttle 2mb`
+Lệnh trên chạy server ở `http://localhost:8080`, phục vụ thư mục `<ORO_WORK_DIR>/cdn` (xem README). Thêm `-- --throttle 2mb`
 nếu muốn giả lập mạng chậm để test thanh tiến trình và tạm dừng.
 
 Phát hành một bản build:
@@ -67,14 +67,14 @@ Publisher tự bỏ qua thư mục Unity không được phát hành:
 npm run samples -- --clean --publish first
 ```
 
-Lệnh trên tạo 2 game giả theo bố cục build Unity tại `sample-games/build/` (mỗi game 2 phiên bản) và phát hành
+Lệnh trên tạo 2 game giả theo bố cục build Unity tại `<ORO_WORK_DIR>/samples` (mỗi game 2 phiên bản) và phát hành
 bản đầu của mỗi game lên dev-cdn. File `.exe` giả mở một cửa sổ hiện phiên bản và token
 nhận được qua `--oro-token=...`, và ghi lại mỗi lần chạy vào `launch-log.txt`.
 
 Để test cập nhật, phát hành bản thứ hai:
 
 ```bash
-npm run publish-game -- --game sky-raiders --version 1.0.1 --dir sample-games/build/sky-raiders/1.0.1
+npm run publish-game -- --game sky-raiders --version 1.0.1 --dir D:Orodevsamplessky-raiders.0.1
 ```
 
 Bản 1.0.1 sửa 2 file, thêm 1 file, xoá 1 file so với 1.0.0 → publisher chỉ upload 4 file (~23 MB),

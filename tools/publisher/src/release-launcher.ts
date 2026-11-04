@@ -14,8 +14,8 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 import { LocalStorage, R2Storage, type Storage } from './storage.ts'
+import { CDN_ROOT, LAUNCHER_BUILD_DIR, REPO_ROOT } from './workdir.ts'
 
-const REPO_ROOT = resolve(import.meta.dirname, '../../..')
 const APP_DIR = resolve(REPO_ROOT, 'apps/launcher')
 const PKG = resolve(APP_DIR, 'package.json')
 const VERSION_RE = /^\d+\.\d+\.\d+$/
@@ -39,11 +39,8 @@ const { values: a } = parseArgs({
   }
 })
 
-const envFile = resolve(REPO_ROOT, '.env')
-if (existsSync(envFile)) process.loadEnvFile(envFile)
-
 let storage: Storage
-if (a.target === 'local') storage = new LocalStorage(a['cdn-root'] ?? resolve(REPO_ROOT, '.dev-cdn'))
+if (a.target === 'local') storage = new LocalStorage(a['cdn-root'] ?? CDN_ROOT)
 else if (a.target === 'r2') storage = R2Storage.fromEnv()
 else fail(`--target không hợp lệ: ${a.target}`)
 
@@ -68,17 +65,17 @@ if (!a['skip-build']) {
 const exe = `OrostrideLauncher-Setup-${version}.exe`
 const files = [exe, `${exe}.blockmap`]
 for (const f of [...files, 'latest.yml']) {
-  if (!existsSync(resolve(APP_DIR, 'dist', f))) fail(`Không thấy dist/${f} — build có lỗi?`)
+  if (!existsSync(resolve(LAUNCHER_BUILD_DIR, f))) fail(`Không thấy ${f} trong ${LAUNCHER_BUILD_DIR} — build có lỗi?`)
 }
-const latest = readFileSync(resolve(APP_DIR, 'dist/latest.yml'), 'utf8')
+const latest = readFileSync(resolve(LAUNCHER_BUILD_DIR, 'latest.yml'), 'utf8')
 if (!latest.includes(`version: ${version}`)) fail('dist/latest.yml không khớp phiên bản vừa build.')
 
 console.log(`\nUpload lên ${storage.label} …`)
 for (const f of files) {
-  await storage.putFile(`launcher/${f}`, resolve(APP_DIR, 'dist', f), { immutable: true })
+  await storage.putFile(`launcher/${f}`, resolve(LAUNCHER_BUILD_DIR, f), { immutable: true })
   console.log(`  ✔ launcher/${f}`)
 }
 // latest.yml cuối cùng: người chơi chỉ thấy bản mới khi file cài đã lên đủ.
-await storage.putFile('launcher/latest.yml', resolve(APP_DIR, 'dist/latest.yml'), { immutable: false })
+await storage.putFile('launcher/latest.yml', resolve(LAUNCHER_BUILD_DIR, 'latest.yml'), { immutable: false })
 console.log('  ✔ launcher/latest.yml')
 console.log(`\n✔ Đã phát hành Orostride Launcher ${version}. Launcher đã cài sẽ tự tải bản này lúc mở hoặc trong vòng 2 giờ.\n`)
