@@ -1,10 +1,13 @@
+import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { ArrowLeft } from 'lucide-react'
+import { ArrowLeft, FolderOpen, ShieldCheck, Trash2 } from 'lucide-react'
+import type { ActionResult } from '@shared/ipc'
 import { useCatalog } from '../state/catalog'
 import { GameArt } from '../components/GameArt'
 import { PlayButton } from '../components/PlayButton'
 import { NewsList } from '../components/NewsList'
 import { formatBytes } from '../lib/format'
+import { isBusy, statusLabel } from '../lib/installStatus'
 
 export default function GameDetail(): React.JSX.Element {
   const { id } = useParams()
@@ -15,6 +18,7 @@ export default function GameDetail(): React.JSX.Element {
   if (!game) return <div className="p-8 text-muted">Không tìm thấy game.</div>
 
   const install = installs[game.id]
+  const installed = Boolean(install?.installedVersion)
 
   return (
     <div>
@@ -32,7 +36,7 @@ export default function GameDetail(): React.JSX.Element {
             <h1 className="font-display text-6xl font-black tracking-tight">{game.title}</h1>
             <p className="mt-2 text-lg text-white/80">{game.tagline}</p>
           </div>
-          <PlayButton state={install} />
+          <PlayButton gameId={game.id} state={install} />
         </div>
       </section>
 
@@ -43,15 +47,70 @@ export default function GameDetail(): React.JSX.Element {
           <h2 className="mt-8 mb-3 font-display text-xl font-bold">Tin tức</h2>
           <NewsList news={news.filter((n) => n.gameId === game.id)} games={games} />
         </section>
-        <aside className="h-fit rounded-xl border border-line bg-panel p-5 text-sm">
-          <Info label="Nhà phát triển" value={game.developer} />
-          <Info label="Phiên bản mới nhất" value={`v${game.latestVersion}`} />
-          <Info label="Phiên bản đã cài" value={install?.installedVersion ? `v${install.installedVersion}` : '—'} />
-          <Info label="Dung lượng" value={formatBytes(game.sizeBytes)} />
-          <Info label="Thể loại" value={game.tags.join(', ')} />
+        <aside className="flex h-fit flex-col gap-4">
+          <div className="rounded-xl border border-line bg-panel p-5 text-sm">
+            <Info label="Trạng thái" value={statusLabel(install)} />
+            <Info label="Phiên bản mới nhất" value={`v${game.latestVersion}`} />
+            <Info label="Phiên bản đã cài" value={install?.installedVersion ? `v${install.installedVersion}` : '—'} />
+            <Info label="Dung lượng" value={formatBytes(install?.installedSize ?? game.sizeBytes)} />
+            <Info label="Nhà phát triển" value={game.developer} />
+            <Info label="Thể loại" value={game.tags.join(', ')} />
+          </div>
+          {installed && <ManageActions gameId={game.id} busy={isBusy(install?.status) || install?.status === 'running'} installPath={install?.installPath} />}
         </aside>
       </div>
     </div>
+  )
+}
+
+function ManageActions({
+  gameId,
+  busy,
+  installPath
+}: {
+  gameId: string
+  busy: boolean
+  installPath?: string
+}): React.JSX.Element {
+  const [error, setError] = useState<string | null>(null)
+  const api = window.launcher.install
+  const run = async (fn: () => Promise<ActionResult>): Promise<void> => {
+    setError(null)
+    const r = await fn()
+    if (!r.ok) setError(r.error)
+  }
+
+  return (
+    <div className="rounded-xl border border-line bg-panel p-3 text-sm">
+      <div className="px-2 pt-1 pb-2 text-xs font-semibold tracking-wide text-muted uppercase">Quản lý</div>
+      <ActionRow icon={ShieldCheck} label="Kiểm tra & sửa file" disabled={busy} onClick={() => run(() => api.verify(gameId))} />
+      <ActionRow icon={FolderOpen} label="Mở thư mục game" onClick={() => run(() => api.openFolder(gameId))} />
+      <ActionRow icon={Trash2} label="Gỡ cài đặt" danger disabled={busy} onClick={() => run(() => api.uninstall(gameId))} />
+      {installPath && <div className="truncate px-2 pt-2 text-xs text-muted" title={installPath}>{installPath}</div>}
+      {error && <div className="mt-2 rounded-lg bg-red-500/15 px-3 py-2 text-xs text-red-300">{error}</div>}
+    </div>
+  )
+}
+
+function ActionRow(props: {
+  icon: typeof Trash2
+  label: string
+  onClick(): void
+  disabled?: boolean
+  danger?: boolean
+}): React.JSX.Element {
+  const Icon = props.icon
+  return (
+    <button
+      onClick={props.onClick}
+      disabled={props.disabled}
+      className={`flex w-full items-center gap-3 rounded-lg px-2 py-2 text-left transition hover:bg-white/5 disabled:pointer-events-none disabled:opacity-40 ${
+        props.danger ? 'text-red-300' : ''
+      }`}
+    >
+      <Icon size={16} />
+      {props.label}
+    </button>
   )
 }
 

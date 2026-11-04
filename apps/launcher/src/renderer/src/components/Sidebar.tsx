@@ -1,6 +1,9 @@
 import { Home, Library, LogOut, Newspaper, Settings } from 'lucide-react'
-import { NavLink } from 'react-router-dom'
+import { Link, NavLink } from 'react-router-dom'
 import { useAuth } from '../state/auth'
+import { useCatalog } from '../state/catalog'
+import { formatBytes } from '../lib/format'
+import { isBusy, statusLabel } from '../lib/installStatus'
 
 const NAV = [
   { to: '/', label: 'Trang chủ', icon: Home, end: true },
@@ -8,6 +11,39 @@ const NAV = [
   { to: '/news', label: 'Tin tức', icon: Newspaper },
   { to: '/settings', label: 'Cài đặt', icon: Settings }
 ]
+
+/** Các game đang tải / kiểm tra, hiện ở đáy thanh bên để theo dõi từ mọi trang. */
+function ActiveDownloads(): React.JSX.Element {
+  const { games, installs } = useCatalog()
+  const busy = games.filter((g) => isBusy(installs[g.id]?.status))
+  return (
+    <div className="mt-auto flex flex-col gap-2 p-3">
+      {busy.map((g) => {
+        const s = installs[g.id]!
+        const pct = Math.floor((s.progress ?? 0) * 100)
+        return (
+          <Link
+            key={g.id}
+            to={`/games/${g.id}`}
+            className="rounded-lg border border-line bg-panel-2 p-2.5 text-xs transition hover:border-white/20"
+          >
+            <div className="mb-1.5 flex justify-between gap-2">
+              <span className="truncate font-semibold">{g.title}</span>
+              <span className="text-muted">{pct}%</span>
+            </div>
+            <div className="h-1 overflow-hidden rounded-full bg-white/10">
+              <div className={`h-full ${s.status === 'paused' ? 'bg-white/40' : 'bg-brand'}`} style={{ width: `${pct}%` }} />
+            </div>
+            <div className="mt-1.5 text-muted">
+              {statusLabel(s)}
+              {s.status === 'downloading' && s.speed ? ` · ${formatBytes(s.speed)}/s` : ''}
+            </div>
+          </Link>
+        )
+      })}
+    </div>
+  )
+}
 
 export function Sidebar(): React.JSX.Element {
   const { user, signOut } = useAuth()
@@ -34,7 +70,9 @@ export function Sidebar(): React.JSX.Element {
         ))}
       </nav>
 
-      <div className="mt-auto flex items-center gap-3 border-t border-line p-3">
+      <ActiveDownloads />
+
+      <div className="flex items-center gap-3 border-t border-line p-3">
         <div className="grid size-9 place-items-center rounded-full bg-brand/20 text-sm font-bold text-brand uppercase">
           {user?.displayName.slice(0, 1)}
         </div>

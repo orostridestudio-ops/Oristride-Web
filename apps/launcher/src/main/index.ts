@@ -2,6 +2,7 @@ import { join } from 'node:path'
 import { app, BrowserWindow, shell } from 'electron'
 import { registerIpc } from './ipc'
 import { initAutoUpdater } from './services/updater'
+import { shutdownInstalls } from './services/installs'
 
 const isDev = !app.isPackaged
 
@@ -62,6 +63,8 @@ if (!app.requestSingleInstanceLock()) {
       if (BrowserWindow.getAllWindows().length === 0) mainWindow = createMainWindow()
     })
   })
+
+  app.on('before-quit', () => shutdownInstalls())
 
   app.on('window-all-closed', () => {
     if (process.platform !== 'darwin') app.quit()

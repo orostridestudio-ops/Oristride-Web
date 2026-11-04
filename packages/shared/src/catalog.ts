@@ -31,23 +31,32 @@ export interface NewsItem {
 
 export type InstallStatus =
   | 'not-installed'
+  /** Đang kiểm tra file trên đĩa (trước khi tải, hoặc khi người chơi bấm "Kiểm tra file"). */
+  | 'verifying'
   | 'downloading'
   | 'paused'
-  | 'verifying'
+  /** Đã tải xong, đang chép file vào thư mục game. */
+  | 'installing'
   | 'installed'
   | 'update-available'
+  | 'running'
   | 'error'
 
 export interface InstallState {
   gameId: string
   status: InstallStatus
   installedVersion?: string
+  latestVersion?: string
   installPath?: string
+  /** Dung lượng bản đã cài (byte). */
+  installedSize?: number
   /** 0..1 */
   progress?: number
   bytesDone?: number
   bytesTotal?: number
   /** byte/giây */
   speed?: number
+  /** Trạng thái đang làm dở khi bị lỗi / tạm dừng: 'install' = tải/cập nhật, 'verify' = kiểm tra file. */
+  job?: 'install' | 'verify'
   error?: string
 }

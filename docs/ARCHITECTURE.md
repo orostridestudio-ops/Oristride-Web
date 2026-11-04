@@ -23,12 +23,15 @@ E:\Launcher
 │     │  ├─ index.ts              Tạo cửa sổ, chỉ cho chạy 1 launcher
 │     │  ├─ ipc.ts                Đăng ký các handler IPC
 │     │  └─ services/
-│     │     ├─ catalog.ts         Danh sách game/tin tức (giả → Supabase)
-│     │     ├─ installs.ts        Trạng thái cài đặt từng game
-│     │     ├─ updater.ts         Tự cập nhật launcher
-│     │     ├─ downloader/        [sắp làm] tải song song, HTTP Range, tạm dừng/tiếp tục
-│     │     ├─ patcher/           [sắp làm] so manifest, kiểm sha256, sửa file hỏng
-│     │     └─ gameRunner.ts      [sắp làm] chạy .exe của game và truyền token
+│     │     ├─ config.ts          Địa chỉ kho (ORO_CDN_URL), số luồng tải, số lần thử lại
+│     │     ├─ catalog.ts         Danh sách game/tin tức (giả → Supabase) + bản mới nhất từ kho
+│     │     ├─ cdn.ts             Đọc latest.json / manifest.json từ kho
+│     │     ├─ patcher.ts         PatchJob: kiểm tra → tải (Range, thử lại, sha256) → cài
+│     │     ├─ installs.ts        Điều phối job, trạng thái game, chơi (truyền token), gỡ
+│     │     ├─ registry.ts        installs.json: game nào đã cài, bản nào, ở đâu
+│     │     ├─ settings.ts        settings.json: thư mục cài, dung lượng trống
+│     │     ├─ paths.ts           safeJoin: chặn đường dẫn độc hại trong manifest
+│     │     └─ updater.ts         Tự cập nhật launcher
 │     ├─ preload/                 Cầu nối an toàn: expose `window.launcher`
 │     └─ renderer/                Giao diện React
 │        └─ src/{components,pages,state,lib}
@@ -61,13 +64,25 @@ launcher chỉ tải những file có hash khác bản đang cài. Với game Un
 patch là cả file (chưa cần chia nhỏ chunk); nếu sau này có file `.assets`/`.resS` rất lớn
 thay đổi thường xuyên thì mới thêm chunk vào manifest (`schemaVersion: 2`).
 
-## Luồng cập nhật game (dự kiến)
+## Luồng cài / cập nhật game (`patcher.ts`)
 
-1. Đọc `latest.json` → so với phiên bản đã cài.
-2. Tải `manifest.json` mới, so từng file với manifest đã cài (và kiểm tra size/hash trên đĩa).
-3. Tải các file thiếu/khác vào `<file>.part` bằng HTTP Range (tải tiếp được khi bị ngắt).
-4. Kiểm sha256 → đổi tên `.part` thành file thật → xoá file không còn trong manifest.
-5. Ghi manifest đã cài + `installs.json`.
+Launcher đọc lại kho khi khởi động, mỗi 5 phút và mỗi khi người chơi quay lại cửa sổ
+(tối đa 1 lần / 30 giây). Bản trên kho khác bản đã cài → nút đổi thành **CẬP NHẬT**, và nút
+**CHƠI** bị chặn cho tới khi cập nhật xong.
+
+1. **Kiểm tra** — với từng file trong manifest mới: sai kích thước → cần tải. Đúng kích thước và
+   manifest đang cài ghi cùng hash → bỏ qua (không hash lại, nên cập nhật rất nhanh). Còn lại → hash để chắc.
+   "Kiểm tra & sửa file" thì hash lại **mọi** file.
+2. **Tải** — 4 luồng song song vào `<game>/.oro/staging/<sha256>.part`. Có sẵn `.part` thì tải tiếp
+   bằng HTTP Range. Mỗi file kiểm sha256, sai thì xoá và tải lại; lỗi mạng thử lại 3 lần (1s, 2s, 4s).
+   Kiểm tra dung lượng trống trước khi tải.
+3. **Cài** — chỉ lúc này mới đụng vào file game: chuyển file từ staging vào chỗ, xoá file có ở bản
+   cũ nhưng không còn ở bản mới (file người chơi tự tạo, như save/log, được giữ nguyên), ghi
+   `.oro/manifest.json` rồi `installs.json`.
+
+Tạm dừng / thoát launcher / mất mạng ở bước 1–2 không làm hỏng bản đang cài; lần sau tải tiếp.
+Huỷ một lượt cài mới sẽ xoá sạch thư mục. Mọi đường dẫn trong manifest đi qua `safeJoin`, nên
+manifest độc hại không thể ghi ra ngoài thư mục game.
 
 ## Mở game Unity
 

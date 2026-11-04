@@ -1,8 +1,11 @@
 import type { GameInfo, NewsItem } from '@shared/catalog'
+import type { GameManifest } from '@shared/manifest'
+import { fetchLatest, fetchManifest } from './cdn'
 
 /**
  * Danh mục game & tin tức.
- * MVP: dữ liệu giả. Bước sau: đọc từ Supabase (bảng `games`, `news`).
+ * Thông tin hiển thị (tên, mô tả, màu…) vẫn là dữ liệu giả — bước sau lấy từ Supabase.
+ * Phiên bản mới nhất và dung lượng thì đọc thật từ kho (latest.json + manifest).
  */
 const MOCK_GAMES: GameInfo[] = [
   {
@@ -45,8 +48,8 @@ const MOCK_NEWS: NewsItem[] = [
   {
     id: 'n2',
     gameId: 'mystic-farm',
-    title: 'Mystic Farm 0.3.2: mùa thu hoạch',
-    summary: 'Thêm 8 loại cây mới, sửa lỗi lưu game và tối ưu hiệu năng.',
+    title: 'Mystic Farm: mùa thu hoạch sắp đến',
+    summary: 'Bản cập nhật tới sẽ thêm 8 loại cây mới, sửa lỗi lưu game và tối ưu hiệu năng.',
     publishedAt: '2026-10-25'
   },
   {
@@ -57,8 +60,50 @@ const MOCK_NEWS: NewsItem[] = [
   }
 ]
 
+/** Manifest mới nhất trên kho của từng game (lần đọc gần nhất). */
+const latestManifests = new Map<string, GameManifest>()
+let lastRefresh = 0
+let refreshing: Promise<void> | null = null
+
+async function refreshFromCdn(): Promise<void> {
+  await Promise.all(
+    MOCK_GAMES.map(async (g) => {
+      try {
+        const manifest = await fetchManifest(await fetchLatest(g.id))
+        latestManifests.set(g.id, manifest)
+      } catch (err) {
+        console.warn(`[catalog] ${g.id}:`, (err as Error).message)
+      }
+    })
+  )
+  lastRefresh = Date.now()
+}
+
+/** Đọc lại kho nếu dữ liệu đã cũ hơn `maxAgeMs`. */
+export async function ensureFresh(maxAgeMs = 30_000): Promise<void> {
+  if (Date.now() - lastRefresh < maxAgeMs) return
+  refreshing ??= refreshFromCdn().finally(() => (refreshing = null))
+  await refreshing
+}
+
+export function getLatestManifest(gameId: string): GameManifest | undefined {
+  return latestManifests.get(gameId)
+}
+
+export function setLatestManifest(manifest: GameManifest): void {
+  latestManifests.set(manifest.gameId, manifest)
+}
+
 export async function getGames(): Promise<GameInfo[]> {
-  return MOCK_GAMES
+  await ensureFresh()
+  return MOCK_GAMES.map((g) => {
+    const m = latestManifests.get(g.id)
+    return m ? { ...g, latestVersion: m.version, sizeBytes: m.totalSize, executable: m.executable } : g
+  })
+}
+
+export async function getGame(gameId: string): Promise<GameInfo | undefined> {
+  return (await getGames()).find((g) => g.id === gameId)
 }
 
 export async function getNews(): Promise<NewsItem[]> {

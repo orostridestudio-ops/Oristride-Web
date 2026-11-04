@@ -25,7 +25,7 @@ export default function Home(): React.JSX.Element {
             <h1 className="font-display text-5xl font-black tracking-tight">{featured.title}</h1>
             <p className="mt-2 text-lg text-white/80">{featured.tagline}</p>
           </div>
-          <PlayButton state={installs[featured.id]} />
+          <PlayButton gameId={featured.id} state={installs[featured.id]} />
         </div>
       </section>
 
