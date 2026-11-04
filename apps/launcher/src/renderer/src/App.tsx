@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Navigate, Outlet, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import { WifiOff } from 'lucide-react'
 import { TitleBar } from './components/TitleBar'
-import { Sidebar } from './components/Sidebar'
+import { TopBar } from './components/TopBar'
 import { useAuth } from './state/auth'
 import { useConfirm } from './state/confirm'
 import Login from './pages/Login'
@@ -54,14 +54,27 @@ function Shell(): React.JSX.Element {
     return <div className="grid flex-1 place-items-center text-sm text-muted">Connecting…</div>
   }
   if (!user) return <Navigate to="/login" replace />
+  // Library: đổi game bên trái không coi là chuyển trang (không hiệu ứng, không cuộn danh sách).
+  const section = pathname.startsWith('/library') ? '/library' : pathname
   return (
-    <div className="flex min-h-0 flex-1">
-      <Sidebar />
-      <main ref={main} className="min-w-0 flex-1 overflow-y-auto">
-        <div key={pathname} className="animate-[fadeIn_160ms_ease-out]">
+    <div className="flex h-full flex-col">
+      <TopBar />
+      <OfflineBanner />
+      <main ref={main} className="min-h-0 flex-1 overflow-y-auto">
+        <div key={section} className="h-full animate-[fadeIn_160ms_ease-out]">
           <Outlet />
         </div>
       </main>
+    </div>
+  )
+}
+
+function LoginScreen(): React.JSX.Element {
+  return (
+    <div className="flex h-full flex-col">
+      <TitleBar />
+      <OfflineBanner />
+      <Login />
     </div>
   )
 }
@@ -91,14 +104,13 @@ export default function App(): React.JSX.Element {
   )
 
   return (
-    <div className="flex h-full flex-col">
-      <TitleBar />
-      <OfflineBanner />
+    <div className="h-full">
       <Routes>
-        <Route path="/login" element={<Login />} />
+        <Route path="/login" element={<LoginScreen />} />
         <Route element={<Shell />}>
           <Route index element={<Store />} />
           <Route path="library" element={<Library />} />
+          <Route path="library/:id" element={<Library />} />
           <Route path="games/:id" element={<GameDetail />} />
           <Route path="news" element={<News />} />
           <Route path="news/:id" element={<NewsArticle />} />

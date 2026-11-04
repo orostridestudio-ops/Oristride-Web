@@ -154,12 +154,30 @@ function friendly(err: { code?: string; message?: string; status?: number } | nu
 
 // ---------- API cho IPC ----------
 
-export async function getCurrentUser(): Promise<AuthUser | null> {
-  ensureListener()
+/** Các lượt hỏi "ai đang đăng nhập" chạy cùng lúc dùng chung một kết quả. */
+let currentUserInFlight: Promise<AuthUser | null> | null = null
+
+export function getCurrentUser(): Promise<AuthUser | null> {
+  currentUserInFlight ??= resolveCurrentUser().finally(() => (currentUserInFlight = null))
+  return currentUserInFlight
+}
+
+async function sessionUser(): Promise<AuthUser | null> {
   // getSession đọc phiên đã lưu và tự làm mới token nếu đã hết hạn.
   const { data, error } = await supabase().auth.getSession()
   if (error) console.warn('[auth] getSession:', error.name, error.message)
-  const user = toAuthUser(data.session?.user)
+  return toAuthUser(data.session?.user)
+}
+
+async function resolveCurrentUser(): Promise<AuthUser | null> {
+  ensureListener()
+  let user = await sessionUser()
+  // Lúc khởi động, nếu token đang được làm mới thì getSession có thể tạm trả null dù phiên vẫn còn
+  // trên máy → chờ một chút rồi hỏi lại, để người chơi không thấy màn đăng nhập nháy lên.
+  if (!user && (await storedUser())) {
+    await new Promise((r) => setTimeout(r, 1500))
+    user = await sessionUser()
+  }
   if (user) {
     lastBroadcastId = user.id
     return user

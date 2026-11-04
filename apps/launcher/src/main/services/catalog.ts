@@ -30,6 +30,9 @@ interface GameRow {
   is_free?: boolean
   price_cents?: number
   currency?: string
+  screenshots?: string[]
+  release_date?: string | null
+  requirements?: string
 }
 
 interface NewsRow {
@@ -75,7 +78,10 @@ function toGame(r: GameRow): Omit<GameInfo, 'owned'> {
     featured: r.featured,
     isFree: r.is_free ?? true,
     priceCents: r.price_cents ?? 0,
-    currency: r.currency ?? 'USD'
+    currency: r.currency ?? 'USD',
+    screenshots: r.screenshots ?? [],
+    releaseDate: r.release_date ?? undefined,
+    requirements: r.requirements ?? ''
   }
 }
 
@@ -102,7 +108,7 @@ async function loadDiskCache(): Promise<void> {
   loadedFromDisk = true
   try {
     const cache = JSON.parse(await readFile(cacheFile(), 'utf8')) as CatalogCache
-    if (games.length === 0) games = (cache.games ?? []).map((g) => ({ ...g, isFree: g.isFree ?? true, priceCents: g.priceCents ?? 0, currency: g.currency ?? 'USD' }))
+    if (games.length === 0) games = (cache.games ?? []).map((g) => ({ ...g, isFree: g.isFree ?? true, priceCents: g.priceCents ?? 0, currency: g.currency ?? 'USD', screenshots: g.screenshots ?? [], requirements: g.requirements ?? '' }))
     if (news.length === 0) news = cache.news ?? []
     const uid = await currentUserId()
     if (cache.owned && uid && cache.owned.userId === uid) owned = { userId: uid, ids: new Set(cache.owned.gameIds) }

@@ -17,6 +17,8 @@ win:
       arch: [x64]
   # TODO: thêm chứng chỉ ký code khi có pháp nhân (certificateFile / azureSignOptions)
 nsis:
+  # Tên file không có dấu cách: khớp với url trong latest.yml cho tự cập nhật.
+  artifactName: OrostrideLauncher-Setup-${version}.${ext}
   oneClick: false
   perMachine: false
   allowToChangeInstallationDirectory: true

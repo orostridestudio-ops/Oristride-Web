@@ -1,7 +1,7 @@
 import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron'
 import { IPC, type LauncherApi } from '@shared/ipc'
 import type { InstallState } from '@shared/catalog'
-import type { AuthUser } from '@shared/ipc'
+import type { AuthUser, LauncherUpdate } from '@shared/ipc'
 
 const api: LauncherApi = {
   window: {
@@ -21,7 +21,14 @@ const api: LauncherApi = {
       const listener = (_: IpcRendererEvent, downloading: string[]): void => cb(downloading)
       ipcRenderer.on(IPC.appConfirmQuit, listener)
       return () => ipcRenderer.removeListener(IPC.appConfirmQuit, listener)
-    }
+    },
+    updateState: () => ipcRenderer.invoke(IPC.appUpdateState),
+    onUpdateChanged: (cb) => {
+      const listener = (_: IpcRendererEvent, u: LauncherUpdate): void => cb(u)
+      ipcRenderer.on(IPC.appUpdateChanged, listener)
+      return () => ipcRenderer.removeListener(IPC.appUpdateChanged, listener)
+    },
+    installUpdate: () => ipcRenderer.send(IPC.appInstallUpdate)
   },
   store: {
     claim: (id) => ipcRenderer.invoke(IPC.storeClaim, id)

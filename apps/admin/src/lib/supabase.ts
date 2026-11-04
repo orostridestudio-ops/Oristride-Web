@@ -25,6 +25,9 @@ export interface GameRow {
   /** Đơn vị nhỏ nhất của tiền tệ (USD: cent, VND: đồng). */
   price_cents: number
   currency: string
+  screenshots: string[]
+  release_date: string | null
+  requirements: string
   updated_at?: string
 }
 

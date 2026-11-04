@@ -26,6 +26,12 @@ export interface GameInfo {
   currency: string
   /** Người chơi đang đăng nhập đã sở hữu game này (có trong Library). */
   owned: boolean
+  /** Ảnh chụp màn hình (16:9) cho thư viện ảnh của trang game. */
+  screenshots: string[]
+  /** yyyy-mm-dd; undefined = chưa công bố. */
+  releaseDate?: string
+  /** Cấu hình yêu cầu, mỗi dòng một mục. */
+  requirements: string
 }
 
 export interface NewsItem {

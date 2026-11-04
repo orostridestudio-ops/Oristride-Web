@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { ArrowLeft, Loader2 } from 'lucide-react'
 import { Banner, Field, inputClass, Toggle } from '../components/Form'
 import { ImageField } from '../components/ImageField'
+import { ScreenshotsField } from '../components/ScreenshotsField'
 import { errorText, minorUnits, supabase, type GameRow } from '../lib/supabase'
 
 const ID_RE = /^[a-z0-9][a-z0-9-]{1,48}$/
@@ -22,7 +23,10 @@ const EMPTY: GameRow = {
   published: false,
   is_free: true,
   price_cents: 0,
-  currency: 'USD'
+  currency: 'USD',
+  screenshots: [],
+  release_date: null,
+  requirements: ''
 }
 
 const CURRENCIES = ['USD', 'EUR', 'VND']
@@ -166,6 +170,26 @@ export default function GameEdit(): React.JSX.Element {
           <Field label="Description">
             <textarea value={g.description} onChange={(e) => set('description', e.target.value)} rows={6} className={inputClass} />
           </Field>
+          <ScreenshotsField value={g.screenshots} onChange={(v) => set('screenshots', v)} folder={`games/${g.id || 'new'}/screenshots`} />
+          <div className="grid grid-cols-[200px_1fr] gap-4">
+            <Field label="Release date" hint="Leave empty if not announced. A future date shows “Coming soon”.">
+              <input
+                type="date"
+                value={g.release_date ?? ''}
+                onChange={(e) => set('release_date', e.target.value || null)}
+                className={`${inputClass} [color-scheme:dark]`}
+              />
+            </Field>
+            <Field label="System requirements" hint="One item per line, e.g. “Memory: 8 GB RAM”.">
+              <textarea
+                value={g.requirements}
+                onChange={(e) => set('requirements', e.target.value)}
+                rows={5}
+                placeholder={'OS: Windows 10 64-bit\nProcessor: Intel Core i5\nMemory: 8 GB RAM\nGraphics: GTX 960\nStorage: 2 GB available space'}
+                className={`${inputClass} font-mono text-xs`}
+              />
+            </Field>
+          </div>
           <div className="grid grid-cols-2 gap-4">
             <Field label="Developer">
               <input value={g.developer} onChange={(e) => set('developer', e.target.value)} className={inputClass} />

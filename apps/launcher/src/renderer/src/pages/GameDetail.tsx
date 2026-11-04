@@ -1,16 +1,15 @@
-import { useState } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
-import { ArrowLeft, Check, FolderOpen, ShieldCheck, Trash2 } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { Link, useNavigate, useParams } from 'react-router-dom'
+import { ArrowLeft, ChevronLeft, ChevronRight, Library } from 'lucide-react'
 import type { GameInfo } from '@shared/catalog'
-import type { ActionResult } from '@shared/ipc'
 import { useCatalog } from '../state/catalog'
 import { GameArt } from '../components/GameArt'
 import { PlayButton } from '../components/PlayButton'
 import { NewsList } from '../components/NewsList'
+import { PriceTag, TagChips, mediaOf, releaseLabel } from '../components/StoreBits'
 import { formatBytes, formatPrice } from '../lib/format'
-import { isBusy, statusLabel } from '../lib/installStatus'
-import { useUninstall } from '../lib/useUninstall'
 
+/** Trang game trong Store (kiểu Steam): thư viện ảnh · thông tin · hộp Get/Buy/Play · mô tả · cấu hình. */
 export default function GameDetail(): React.JSX.Element {
   const { id } = useParams()
   const navigate = useNavigate()
@@ -21,113 +20,189 @@ export default function GameDetail(): React.JSX.Element {
   if (!game) return <div className="p-8 text-muted">Game not found.</div>
 
   const install = installs[game.id]
-  const installed = Boolean(install?.installedVersion)
-  const size = install?.installedSize ?? game.sizeBytes
+  const inLibrary = game.owned || Boolean(install?.installedVersion)
+  const gameNews = news.filter((n) => n.gameId === game.id)
+  const requirements = game.requirements.split('\n').map((l) => l.trim()).filter(Boolean)
 
   return (
-    <div>
-      <section className="relative h-[460px]">
-        <GameArt game={game} variant="banner" className="absolute inset-0 size-full" />
-        <div className="absolute inset-0 bg-gradient-to-t from-bg via-bg/50 to-transparent" />
-        <button
-          onClick={() => navigate(-1)}
-          className="absolute top-5 left-6 inline-flex items-center gap-2 rounded-lg bg-black/30 px-3 py-1.5 text-sm backdrop-blur hover:bg-black/50"
-        >
-          <ArrowLeft size={16} /> Back
+    <div className="mx-auto max-w-6xl px-8 py-6">
+      {/* Đường dẫn + tiêu đề */}
+      <div className="mb-1 flex items-center gap-2 text-xs text-muted">
+        <button onClick={() => navigate(-1)} className="inline-flex items-center gap-1 hover:text-white">
+          <ArrowLeft size={14} /> Back
         </button>
-        <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-6 px-8 pb-8">
-          <div className="max-w-2xl">
-            <div className="mb-3">
-              {game.owned ? (
-                <span className="inline-flex items-center gap-1 rounded-full bg-green-500/20 px-2.5 py-1 text-xs font-semibold text-green-300 backdrop-blur">
-                  <Check size={12} /> In your library
-                </span>
-              ) : (
-                <span
-                  className={`rounded-full px-2.5 py-1 text-xs font-bold backdrop-blur ${game.isFree ? 'bg-brand/90 text-white' : 'bg-white/90 text-black'}`}
-                >
-                  {formatPrice(game)}
-                </span>
-              )}
-            </div>
-            <h1 className="font-display text-6xl font-black tracking-tight">{game.title}</h1>
-            <p className="mt-2 text-lg text-white/80">{game.tagline}</p>
-          </div>
-          <PlayButton game={game} state={install} />
-        </div>
-      </section>
+        <span>·</span>
+        <Link to="/" className="hover:text-white">
+          Store
+        </Link>
+        {game.tags[0] && (
+          <>
+            <span>›</span>
+            <span>{game.tags[0]}</span>
+          </>
+        )}
+        <span>›</span>
+        <span className="text-white/70">{game.title}</span>
+      </div>
+      <h1 className="mb-5 font-display text-4xl font-black tracking-tight">{game.title}</h1>
 
-      <div className="grid grid-cols-1 gap-8 px-8 pb-10 xl:grid-cols-[1fr_340px]">
-        <section>
-          <h2 className="mb-3 font-display text-xl font-bold">About</h2>
-          <p className="leading-relaxed whitespace-pre-line text-white/80">{game.description}</p>
-          <h2 className="mt-8 mb-3 font-display text-xl font-bold">News</h2>
-          <NewsList news={news.filter((n) => n.gameId === game.id)} games={games} />
-        </section>
-        <aside className="flex h-fit flex-col gap-4">
-          <div className="rounded-xl border border-line bg-panel p-5 text-sm">
-            <Info label="Price" value={formatPrice(game)} />
-            <Info label="Status" value={game.owned || installed ? statusLabel(install) : 'Not in library'} />
-            <Info label="Latest version" value={game.latestVersion ? `v${game.latestVersion}` : '—'} />
-            <Info label="Installed version" value={install?.installedVersion ? `v${install.installedVersion}` : '—'} />
-            <Info label="Size" value={size ? formatBytes(size) : '—'} />
-            <Info label="Developer" value={game.developer} />
-            <Info label="Genres" value={game.tags.join(', ') || '—'} />
+      {/* Thư viện ảnh + cột thông tin */}
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[1fr_330px]">
+        <MediaViewer game={game} />
+        <aside className="flex flex-col gap-3">
+          <GameArt game={game} variant="banner" className="aspect-[16/7.5] w-full rounded-lg" />
+          <p className="text-sm leading-relaxed text-white/80">{game.tagline}</p>
+          <dl className="grid grid-cols-[110px_1fr] gap-y-1.5 text-xs">
+            <dt className="text-muted uppercase">Release date</dt>
+            <dd>{releaseLabel(game)}</dd>
+            <dt className="text-muted uppercase">Developer</dt>
+            <dd className="text-brand">{game.developer}</dd>
+            <dt className="text-muted uppercase">Publisher</dt>
+            <dd className="text-brand">Orostride Studio</dd>
+          </dl>
+          <div className="text-xs text-muted uppercase">Tags</div>
+          <TagChips tags={game.tags} max={8} />
+        </aside>
+      </div>
+
+      {/* Hộp hành động kiểu Steam */}
+      <div className="mt-6 flex flex-wrap items-center justify-between gap-4 rounded-xl border border-line bg-gradient-to-r from-panel-2 to-panel p-5">
+        <div>
+          <div className="font-display text-xl font-bold">
+            {inLibrary ? `${game.title} is in your library` : game.isFree ? `Play ${game.title}` : `Buy ${game.title}`}
           </div>
-          {installed && (
-            <ManageActions game={game} busy={isBusy(install?.status) || install?.status === 'running'} installPath={install?.installPath} />
+          <div className="mt-1 text-sm text-muted">
+            {inLibrary ? (
+              <Link to={`/library/${game.id}`} className="inline-flex items-center gap-1.5 hover:text-white">
+                <Library size={14} /> Open in Library
+              </Link>
+            ) : game.isFree ? (
+              'Free to play — add it to your library to download.'
+            ) : (
+              `${formatPrice(game)} · Purchases are coming soon.`
+            )}
+          </div>
+        </div>
+        <div className="flex items-center gap-3">
+          {!inLibrary && <PriceTag game={game} size="lg" />}
+          <PlayButton game={game} state={install} size="md" />
+        </div>
+      </div>
+
+      {/* Mô tả + cấu hình  ·  thông tin phụ */}
+      <div className="mt-8 grid grid-cols-1 gap-8 lg:grid-cols-[1fr_330px]">
+        <div className="flex flex-col gap-8">
+          <section>
+            <SectionTitle>About this game</SectionTitle>
+            <p className="leading-relaxed whitespace-pre-line text-white/80">{game.description || game.tagline}</p>
+          </section>
+          {requirements.length > 0 && (
+            <section>
+              <SectionTitle>System requirements</SectionTitle>
+              <ul className="flex flex-col gap-1 text-sm">
+                {requirements.map((line) => {
+                  const i = line.indexOf(':')
+                  return (
+                    <li key={line}>
+                      {i > 0 ? (
+                        <>
+                          <span className="text-muted">{line.slice(0, i + 1)}</span> {line.slice(i + 1).trim()}
+                        </>
+                      ) : (
+                        line
+                      )}
+                    </li>
+                  )
+                })}
+              </ul>
+            </section>
           )}
+          {gameNews.length > 0 && (
+            <section>
+              <SectionTitle>Recent news</SectionTitle>
+              <NewsList news={gameNews} games={games} />
+            </section>
+          )}
+        </div>
+        <aside className="h-fit rounded-xl border border-line bg-panel p-4 text-sm">
+          <Info label="Price" value={game.isFree ? 'Free to Play' : formatPrice(game)} />
+          <Info label="Latest version" value={game.latestVersion ? `v${game.latestVersion}` : '—'} />
+          <Info label="Download size" value={game.sizeBytes ? formatBytes(game.sizeBytes) : '—'} />
+          <Info label="Platform" value="Windows" />
         </aside>
       </div>
     </div>
   )
 }
 
-function ManageActions({ game, busy, installPath }: { game: GameInfo; busy: boolean; installPath?: string }): React.JSX.Element {
-  const [error, setError] = useState<string | null>(null)
-  const api = window.launcher.install
-  const uninstall = useUninstall()
-  const run = async (fn: () => Promise<ActionResult>): Promise<void> => {
-    setError(null)
-    const r = await fn()
-    if (!r.ok) setError(r.error)
-  }
+/** Ảnh lớn + dải ảnh nhỏ; phím ← → để chuyển. */
+function MediaViewer({ game }: { game: GameInfo }): React.JSX.Element {
+  const media = mediaOf(game)
+  const [i, setI] = useState(0)
+  useEffect(() => setI(0), [game.id])
+  useEffect(() => {
+    if (media.length < 2) return
+    const onKey = (e: KeyboardEvent): void => {
+      if ((e.target as HTMLElement).tagName === 'INPUT') return
+      if (e.key === 'ArrowRight') setI((x) => (x + 1) % media.length)
+      if (e.key === 'ArrowLeft') setI((x) => (x - 1 + media.length) % media.length)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [media.length])
+
+  if (media.length === 0) return <GameArt game={game} variant="banner" className="aspect-video w-full rounded-lg" />
+  const current = media[Math.min(i, media.length - 1)]!
 
   return (
-    <div className="rounded-xl border border-line bg-panel p-3 text-sm">
-      <div className="px-2 pt-1 pb-2 text-xs font-semibold tracking-wide text-muted uppercase">Manage</div>
-      <ActionRow icon={ShieldCheck} label="Verify & repair files" disabled={busy} onClick={() => run(() => api.verify(game.id))} />
-      <ActionRow icon={FolderOpen} label="Open install folder" onClick={() => run(() => api.openFolder(game.id))} />
-      <ActionRow icon={Trash2} label="Uninstall" danger disabled={busy} onClick={() => run(() => uninstall(game, installPath))} />
-      {installPath && (
-        <div className="truncate px-2 pt-2 text-xs text-muted" title={installPath}>
-          {installPath}
+    <div className="flex min-w-0 flex-col gap-2">
+      <div className="group relative aspect-video overflow-hidden rounded-lg bg-black">
+        <img key={current} src={current} alt="" className="size-full animate-[fadeIn_200ms_ease-out] object-cover" draggable={false} />
+        {media.length > 1 && (
+          <>
+            <button
+              aria-label="Previous screenshot"
+              onClick={() => setI((x) => (x - 1 + media.length) % media.length)}
+              className="absolute top-1/2 left-2 grid size-10 -translate-y-1/2 place-items-center rounded-full bg-black/50 opacity-0 transition group-hover:opacity-100 hover:bg-black/70"
+            >
+              <ChevronLeft size={20} />
+            </button>
+            <button
+              aria-label="Next screenshot"
+              onClick={() => setI((x) => (x + 1) % media.length)}
+              className="absolute top-1/2 right-2 grid size-10 -translate-y-1/2 place-items-center rounded-full bg-black/50 opacity-0 transition group-hover:opacity-100 hover:bg-black/70"
+            >
+              <ChevronRight size={20} />
+            </button>
+          </>
+        )}
+      </div>
+      {media.length > 1 && (
+        <div className="flex gap-2 overflow-x-auto pb-1">
+          {media.map((m, idx) => (
+            <button
+              key={m}
+              onClick={() => setI(idx)}
+              className={`aspect-video w-28 shrink-0 overflow-hidden rounded-md border-2 transition ${
+                idx === i ? 'border-brand' : 'border-transparent opacity-60 hover:opacity-100'
+              }`}
+            >
+              <img src={m} alt="" className="size-full object-cover" draggable={false} />
+            </button>
+          ))}
         </div>
       )}
-      {error && <div className="mt-2 rounded-lg bg-red-500/15 px-3 py-2 text-xs text-red-300">{error}</div>}
     </div>
   )
 }
 
-function ActionRow(props: { icon: typeof Trash2; label: string; onClick(): void; disabled?: boolean; danger?: boolean }): React.JSX.Element {
-  const Icon = props.icon
-  return (
-    <button
-      onClick={props.onClick}
-      disabled={props.disabled}
-      className={`flex w-full items-center gap-3 rounded-lg px-2 py-2 text-left transition hover:bg-white/5 disabled:pointer-events-none disabled:opacity-40 ${
-        props.danger ? 'text-red-300' : ''
-      }`}
-    >
-      <Icon size={16} />
-      {props.label}
-    </button>
-  )
+function SectionTitle({ children }: { children: React.ReactNode }): React.JSX.Element {
+  return <h2 className="mb-3 border-b border-line pb-2 font-display text-sm font-bold tracking-[0.15em] text-white/90 uppercase">{children}</h2>
 }
 
 function Info({ label, value }: { label: string; value: string }): React.JSX.Element {
   return (
-    <div className="flex justify-between gap-4 border-b border-line py-2.5 last:border-0">
+    <div className="flex justify-between gap-4 border-b border-line py-2 last:border-0">
       <span className="text-muted">{label}</span>
       <span className="text-right font-medium">{value}</span>
     </div>

@@ -1,11 +1,26 @@
 # Phát hành game bằng publisher
 
+## Phát hành bản launcher mới (người chơi tự cập nhật)
+
+```bash
+npm.cmd run release:launcher                    # 0.1.1 → 0.1.2, build, upload lên dev-cdn
+npm.cmd run release:launcher -- --version 0.2.0
+npm.cmd run release:launcher -- --target r2     # khi đã có R2
+```
+
+Script tăng số phiên bản trong `apps/launcher/package.json`, build file cài và upload
+`launcher/OrostrideLauncher-Setup-x.y.z.exe`, `.blockmap`, rồi `launcher/latest.yml` lên kho.
+Launcher đã cài kiểm tra lúc mở và mỗi 2 giờ, tự tải bản mới ở nền, hiện nút
+**Restart to update** trên thanh trên cùng; không bấm thì bản mới tự cài khi thoát launcher.
+Nhớ commit thay đổi số phiên bản sau khi phát hành.
+
+Khi phát triển hằng ngày thì không cần phát hành: `npm.cmd run dev` tự tải lại khi sửa code.
+
 ## Thêm một game mới vào launcher (2 bước)
 
-1. **Supabase → Table Editor → `games` → Insert row**: điền `id` (chữ thường, gạch ngang, ví dụ
-   `star-quest`), `title`, `tagline`, `description`, `accent` (màu `#rrggbb`), `tags`,
-   `sort_order`. Tích `featured` nếu muốn lên banner Trang chủ. Game hiện ngay trong launcher
-   (dạng "Sắp ra mắt") — bỏ tích `published` nếu muốn giấu tới ngày ra mắt.
+1. **CMS → Games → New game** (hoặc Supabase Table Editor): điền id (chữ thường, gạch ngang, ví dụ
+   `star-quest`), tên, mô tả, ảnh, ảnh chụp màn hình, ngày phát hành, giá. Bật *Visible* khi muốn
+   hiện trong Store.
 2. **Phát hành bản build** bằng publisher với **cùng `id`**:
    `npm.cmd run publish-game -- --game star-quest --version 1.0.0 --dir <thư mục build>`
 

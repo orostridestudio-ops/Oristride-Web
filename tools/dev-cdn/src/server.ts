@@ -127,7 +127,10 @@ async function handle(req: IncomingMessage, res: ServerResponse): Promise<number
   res.setHeader('ETag', etag)
   res.setHeader('Content-Type', MIME[extname(filePath).toLowerCase()] ?? 'application/octet-stream')
   // Giống cấu hình R2 thật: con trỏ latest.json không cache, còn lại bất biến.
-  res.setHeader('Cache-Control', pathname.endsWith('latest.json') ? 'no-cache' : 'public, max-age=31536000, immutable')
+  res.setHeader(
+    'Cache-Control',
+    pathname.endsWith('latest.json') || pathname.endsWith('.yml') ? 'no-cache' : 'public, max-age=31536000, immutable'
+  )
 
   let start = 0
   let end = size - 1

@@ -33,8 +33,19 @@ export const IPC = {
   appNavigate: 'app:navigate',
   appQuit: 'app:quit',
   appConfirmQuit: 'app:confirm-quit',
-  storeClaim: 'store:claim'
+  storeClaim: 'store:claim',
+  appUpdateState: 'app:update-state',
+  appUpdateChanged: 'app:update-changed',
+  appInstallUpdate: 'app:install-update'
 } as const
+
+/** Trạng thái tự cập nhật của chính launcher. */
+export interface LauncherUpdate {
+  status: 'idle' | 'checking' | 'downloading' | 'ready'
+  version?: string
+  /** 0..1 khi đang tải */
+  progress?: number
+}
 
 /** Thông tin cho hộp thoại "Cài đặt game" trước khi tải. */
 export interface InstallPlan {
@@ -96,6 +107,11 @@ export interface LauncherApi {
     quit(force?: boolean): void
     /** Main hỏi xác nhận thoát vì còn game đang tải (danh sách tên game). */
     onConfirmQuit(cb: (downloading: string[]) => void): () => void
+    /** Bản launcher mới (tự cập nhật). */
+    updateState(): Promise<LauncherUpdate>
+    onUpdateChanged(cb: (u: LauncherUpdate) => void): () => void
+    /** Khởi động lại để cài bản launcher mới đã tải xong. */
+    installUpdate(): void
   }
   store: {
     /** Nhận game miễn phí vào Library. */

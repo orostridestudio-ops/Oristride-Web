@@ -14,6 +14,7 @@ import {
 } from './services/installs'
 import { chooseInstallRoot, getSettings, pickFolder, updateSettings } from './services/settings'
 import { requestQuit } from './services/shell'
+import { getUpdateState, installUpdateNow } from './services/updater'
 import { prepareInstall } from './services/installs'
 import type { InstallOptions } from '@shared/ipc'
 import {
@@ -78,6 +79,8 @@ export function registerIpc(): void {
     pickFolder(winOf(e), typeof def === 'string' ? def : '', 'Choose install folder')
   )
   ipcMain.on(IPC.appQuit, (_e, force) => requestQuit(force === true))
+  ipcMain.handle(IPC.appUpdateState, () => getUpdateState())
+  ipcMain.on(IPC.appInstallUpdate, () => installUpdateNow())
   ipcMain.handle(IPC.settingsUpdate, (_e, patch) =>
     updateSettings({ closeToTray: typeof patch?.closeToTray === 'boolean' ? patch.closeToTray : undefined })
   )
