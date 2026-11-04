@@ -21,7 +21,7 @@ npm run dist           # tạo file cài vào <ORO_WORK_DIR>/builds/launcher (xe
 Dữ liệu dev và file build không nằm trong thư mục dự án. Tạo file `.env` ở gốc repo (không commit):
 
 ```
-ORO_WORK_DIR=D:Orodev
+ORO_WORK_DIR=D:\Oro\dev
 ```
 
 - `<ORO_WORK_DIR>/cdn`: kho của dev-cdn (game đã phát hành, bản cập nhật launcher)
