@@ -1,3 +1,4 @@
+import { FadeImage } from '../components/FadeImage'
 import { useMemo } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { ArrowLeft, ExternalLink } from 'lucide-react'
@@ -23,7 +24,7 @@ export default function NewsArticle(): React.JSX.Element {
     <div className="pb-12">
       <div className="relative">
         {item.imageUrl ? (
-          <img src={item.imageUrl} alt="" className="aspect-[21/8] max-h-[420px] w-full object-cover" draggable={false} />
+          <FadeImage src={item.imageUrl} alt="" className="aspect-[21/8] max-h-[420px] w-full object-cover" draggable={false} />
         ) : (
           <div
             className="h-40 w-full"

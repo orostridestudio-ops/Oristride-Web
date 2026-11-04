@@ -1,3 +1,4 @@
+import { FadeImage } from '../components/FadeImage'
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { ArrowLeft, ChevronLeft, ChevronRight, Library } from 'lucide-react'
@@ -157,7 +158,7 @@ function MediaViewer({ game }: { game: GameInfo }): React.JSX.Element {
   return (
     <div className="flex min-w-0 flex-col gap-2">
       <div className="group relative aspect-video overflow-hidden rounded-lg bg-black">
-        <img key={current} src={current} alt="" className="size-full animate-[fadeIn_200ms_ease-out] object-cover" draggable={false} />
+        <FadeImage key={current} src={current} alt="" className="size-full object-cover" draggable={false} />
         {media.length > 1 && (
           <>
             <button
@@ -187,7 +188,7 @@ function MediaViewer({ game }: { game: GameInfo }): React.JSX.Element {
                 idx === i ? 'border-brand' : 'border-transparent opacity-60 hover:opacity-100'
               }`}
             >
-              <img src={m} alt="" className="size-full object-cover" draggable={false} />
+              <FadeImage src={m} alt="" className="size-full object-cover" draggable={false} />
             </button>
           ))}
         </div>

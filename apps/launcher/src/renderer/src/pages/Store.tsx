@@ -1,3 +1,4 @@
+import { FadeImage } from '../components/FadeImage'
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { ChevronLeft, ChevronRight, Search } from 'lucide-react'
@@ -140,11 +141,11 @@ function FeaturedCarousel({ games }: { games: GameInfo[] }): React.JSX.Element {
         <div
           key={g.id}
           onClick={() => navigate(`/games/${g.id}`)}
-          className="grid h-[380px] animate-[fadeIn_300ms_ease-out] cursor-pointer grid-cols-[1fr_340px] overflow-hidden rounded-xl border border-line bg-panel shadow-2xl shadow-black/40 transition hover:border-white/20"
+          className="grid h-[380px] cursor-pointer grid-cols-[1fr_340px] overflow-hidden rounded-xl border border-line bg-panel shadow-2xl shadow-black/40 transition hover:border-white/20"
         >
           <div className="relative overflow-hidden">
             {shot ? (
-              <img src={shot} alt="" className="absolute inset-0 size-full object-cover" draggable={false} />
+              <FadeImage src={shot} alt="" className="absolute inset-0 size-full object-cover" draggable={false} />
             ) : (
               <GameArt game={g} variant="banner" className="absolute inset-0 size-full" />
             )}
@@ -154,15 +155,14 @@ function FeaturedCarousel({ games }: { games: GameInfo[] }): React.JSX.Element {
             {shots.length > 0 ? (
               <div className="grid grid-cols-2 gap-2">
                 {shots.map((s) => (
-                  <img
+                  <div
                     key={s}
-                    src={s}
-                    alt=""
                     onMouseEnter={() => setShot(s)}
                     onMouseLeave={() => setShot(null)}
-                    className="aspect-video w-full rounded-md object-cover opacity-80 transition hover:opacity-100"
-                    draggable={false}
-                  />
+                    className="aspect-video overflow-hidden rounded-md bg-white/5 opacity-80 transition hover:opacity-100"
+                  >
+                    <FadeImage src={s} alt="" className="size-full object-cover" />
+                  </div>
                 ))}
               </div>
             ) : (
@@ -246,7 +246,7 @@ function HoverPreview({ game }: { game: GameInfo }): React.JSX.Element {
       <GameArt game={game} variant="banner" className="aspect-video w-full rounded-md" />
       <TagChips tags={game.tags} max={6} />
       {shots.length > 0 ? (
-        shots.map((s) => <img key={s} src={s} alt="" className="aspect-video w-full rounded-md object-cover" draggable={false} />)
+        shots.map((s) => <FadeImage key={s} src={s} alt="" className="aspect-video w-full rounded-md object-cover" draggable={false} />)
       ) : (
         <p className="line-clamp-6 text-sm leading-relaxed text-white/70">{game.description || game.tagline}</p>
       )}

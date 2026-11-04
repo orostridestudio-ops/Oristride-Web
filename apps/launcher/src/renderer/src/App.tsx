@@ -61,7 +61,7 @@ function Shell(): React.JSX.Element {
       <TopBar />
       <OfflineBanner />
       <main ref={main} className="min-h-0 flex-1 overflow-y-auto">
-        <div key={section} className="h-full animate-[fadeIn_160ms_ease-out]">
+        <div key={section} className="h-full">
           <Outlet />
         </div>
       </main>

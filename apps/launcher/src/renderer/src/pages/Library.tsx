@@ -140,7 +140,7 @@ function GamePane({ game, state }: { game: GameInfo; state?: InstallState }): Re
   const installed = Boolean(state?.installedVersion)
 
   return (
-    <div className="animate-[fadeIn_200ms_ease-out]">
+    <div>
       <div className="relative h-80">
         <GameArt game={game} variant="banner" className="absolute inset-0 size-full" />
         <div className="absolute inset-0 bg-gradient-to-t from-bg via-bg/30 to-transparent" />

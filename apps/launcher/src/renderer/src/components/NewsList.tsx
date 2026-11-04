@@ -1,3 +1,4 @@
+import { FadeImage } from './FadeImage'
 import { Link } from 'react-router-dom'
 import type { GameInfo, NewsItem } from '@shared/catalog'
 import { formatDate } from '../lib/format'
@@ -30,7 +31,7 @@ export function NewsList({
                 style={{ background: `linear-gradient(150deg, ${game?.accent ?? '#ff5a36'}66, #12151d)` }}
               >
                 {n.imageUrl && (
-                  <img
+                  <FadeImage
                     src={n.imageUrl}
                     alt=""
                     loading="lazy"

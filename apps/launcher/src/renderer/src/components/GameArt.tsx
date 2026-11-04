@@ -1,4 +1,5 @@
 import type { GameInfo } from '@shared/catalog'
+import { FadeImage } from './FadeImage'
 
 /**
  * Ảnh bìa/banner của game. Khi chưa có ảnh thật (coverUrl/bannerUrl) thì vẽ
@@ -16,7 +17,12 @@ export function GameArt({
   // Thiếu loại ảnh này thì dùng loại kia (cắt vừa khung) trước khi rơi về nền màu.
   const url = variant === 'banner' ? (game.bannerUrl ?? game.coverUrl) : (game.coverUrl ?? game.bannerUrl)
   if (url) {
-    return <img src={url} alt={game.title} className={`object-cover ${className}`} draggable={false} />
+    // Nền màu của game hiện trước, ảnh mờ dần phủ lên khi tải xong (không "bụp").
+    return (
+      <div className={`relative overflow-hidden ${className}`} style={{ background: `linear-gradient(160deg, ${game.accent}33, #12151d)` }}>
+        <FadeImage src={url} alt={game.title} className="absolute inset-0 size-full object-cover" />
+      </div>
+    )
   }
 
   const initials = game.title
