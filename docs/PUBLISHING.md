@@ -74,7 +74,7 @@ nhận được qua `--oro-token=...`, và ghi lại mỗi lần chạy vào `la
 Để test cập nhật, phát hành bản thứ hai:
 
 ```bash
-npm run publish-game -- --game sky-raiders --version 1.0.1 --dir D:Orodevsamplessky-raiders.0.1
+npm run publish-game -- --game sky-raiders --version 1.0.1 --dir D:\Oro\dev\samples\sky-raiders\1.0.1
 ```
 
 Bản 1.0.1 sửa 2 file, thêm 1 file, xoá 1 file so với 1.0.0 → publisher chỉ upload 4 file (~23 MB),
