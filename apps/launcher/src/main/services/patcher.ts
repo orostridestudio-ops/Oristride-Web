@@ -194,7 +194,7 @@ export class PatchJob {
     // Cần chỗ cho phần còn phải tải + 5% dự phòng.
     if (free !== null && free < remaining * 1.05) {
       const gb = (n: number): string => (n / 1024 ** 3).toFixed(2) + ' GB'
-      throw new Error(`Không đủ dung lượng trống: cần ${gb(remaining)}, ổ đĩa chỉ còn ${gb(free)}.`)
+      throw new Error(`Not enough disk space: ${gb(remaining)} needed, only ${gb(free)} free.`)
     }
 
     const totalDownload = objects.reduce((s, o) => s + o.size, 0)
@@ -226,7 +226,7 @@ export class PatchJob {
       } catch (err) {
         const code = (err as NodeJS.ErrnoException).code
         if (code === 'EBUSY' || code === 'EPERM') {
-          throw new Error(`Không ghi được ${f.path} — có thể game đang chạy. Hãy tắt game rồi thử lại.`)
+          throw new Error(`Can't write ${f.path} — the game may be running. Close it and try again.`)
         }
         throw err
       }
@@ -269,10 +269,10 @@ export class PatchJob {
       } catch (err) {
         if (isAbortError(err) || this.signal.aborted) throw new AbortedError()
         lastErr = err
-        console.warn(`[patcher] ${f.path} lần ${attempt + 1} lỗi:`, (err as Error).message)
+        console.warn(`[patcher] ${f.path} attempt ${attempt + 1} failed:`, (err as Error).message)
       }
     }
-    throw new Error(`Tải ${f.path} thất bại: ${(lastErr as Error)?.message ?? 'lỗi không rõ'}`)
+    throw new Error(`Failed to download ${f.path}: ${(lastErr as Error)?.message ?? 'unknown error'}`)
   }
 
   private async downloadOnce(f: ManifestFile): Promise<void> {
@@ -304,7 +304,7 @@ export class PatchJob {
         await res.body?.cancel()
         throw new Error(`HTTP ${res.status}`)
       }
-      if (!res.body) throw new Error('Phản hồi rỗng')
+      if (!res.body) throw new Error('Empty response')
 
       const out = createWriteStream(part, { flags: start > 0 ? 'a' : 'w' })
       let received = 0
@@ -318,13 +318,13 @@ export class PatchJob {
         out,
         { signal: this.signal }
       )
-      if (start + received !== f.size) throw new Error(`Thiếu dữ liệu (${start + received}/${f.size} byte)`)
+      if (start + received !== f.size) throw new Error(`Incomplete data (${start + received}/${f.size} bytes)`)
     }
 
     if (hash.digest('hex') !== f.sha256) {
       await rm(part, { force: true })
       this.addBytes(-f.size)
-      throw new Error('File tải về bị hỏng (sai sha256)')
+      throw new Error('Downloaded file is corrupted (sha256 mismatch)')
     }
     await rename(part, this.finalPath(f))
   }

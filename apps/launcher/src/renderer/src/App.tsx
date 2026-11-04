@@ -4,8 +4,9 @@ import { WifiOff } from 'lucide-react'
 import { TitleBar } from './components/TitleBar'
 import { Sidebar } from './components/Sidebar'
 import { useAuth } from './state/auth'
+import { useConfirm } from './state/confirm'
 import Login from './pages/Login'
-import Home from './pages/Home'
+import Store from './pages/Store'
 import Library from './pages/Library'
 import GameDetail from './pages/GameDetail'
 import News from './pages/News'
@@ -33,7 +34,7 @@ function OfflineBanner(): React.JSX.Element | null {
   return (
     <div className="flex items-center justify-center gap-2 bg-amber-500/15 py-1.5 text-xs text-amber-200">
       <WifiOff size={14} />
-      Mất kết nối mạng — vẫn chơi được game đã cài; tải và cập nhật sẽ tiếp tục khi có mạng lại.
+      You're offline — installed games still work. Downloads and updates will resume when you're back online.
     </div>
   )
 }
@@ -50,7 +51,7 @@ function Shell(): React.JSX.Element {
 
   if (user === undefined) {
     // Đang khôi phục phiên đăng nhập lần trước.
-    return <div className="grid flex-1 place-items-center text-sm text-muted">Đang kết nối…</div>
+    return <div className="grid flex-1 place-items-center text-sm text-muted">Connecting…</div>
   }
   if (!user) return <Navigate to="/login" replace />
   return (
@@ -68,8 +69,26 @@ function Shell(): React.JSX.Element {
 export default function App(): React.JSX.Element {
   const navigate = useNavigate()
 
+  const confirm = useConfirm()
+
   // Bấm vào thông báo Windows / menu khay → main yêu cầu mở một trang.
   useEffect(() => window.launcher.app.onNavigate((path) => navigate(path)), [navigate])
+
+  // Thoát khi đang tải → hỏi bằng hộp thoại của launcher.
+  useEffect(
+    () =>
+      window.launcher.app.onConfirmQuit(async (downloading) => {
+        const yes = await confirm({
+          title: 'Quit Orostride Launcher?',
+          message: `${downloading.join(', ')} ${downloading.length > 1 ? 'are' : 'is'} still downloading. Quitting pauses the download — it resumes where it left off next time you open the launcher.`,
+          confirmLabel: 'Quit',
+          cancelLabel: 'Keep downloading',
+          danger: true
+        })
+        if (yes) window.launcher.app.quit(true)
+      }),
+    [confirm]
+  )
 
   return (
     <div className="flex h-full flex-col">
@@ -78,7 +97,7 @@ export default function App(): React.JSX.Element {
       <Routes>
         <Route path="/login" element={<Login />} />
         <Route element={<Shell />}>
-          <Route index element={<Home />} />
+          <Route index element={<Store />} />
           <Route path="library" element={<Library />} />
           <Route path="games/:id" element={<GameDetail />} />
           <Route path="news" element={<News />} />

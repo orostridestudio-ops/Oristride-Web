@@ -23,13 +23,13 @@ export default function GamesList(): React.JSX.Element {
   return (
     <div className="mx-auto max-w-5xl p-8">
       <div className="mb-6 flex items-center justify-between">
-        <h1 className="font-display text-3xl font-bold">Game</h1>
+        <h1 className="font-display text-3xl font-bold">Games</h1>
         <Link to="/games/new" className="flex items-center gap-2 rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white hover:bg-brand-hover">
-          <Plus size={16} /> Thêm game
+          <Plus size={16} /> New game
         </Link>
       </div>
       <p className="mb-4 text-sm text-muted">
-        Ở đây sửa thông tin hiển thị. Bản build game được phát hành bằng lệnh <code className="text-gold">publish-game</code> với cùng mã game.
+        Edit what players see in the Store. Game builds are published with <code className="text-gold">publish-game</code> using the same game id.
       </p>
       {error && <Banner kind="error">{error}</Banner>}
       {rows === null ? (
@@ -48,10 +48,10 @@ export default function GamesList(): React.JSX.Element {
               >
                 {g.banner_url && <img src={g.banner_url} alt="" className="size-full object-cover" />}
                 <div className="absolute top-2 left-2 flex gap-1">
-                  {!g.published && <span className="rounded-full bg-black/70 px-2 py-0.5 text-xs">Đang ẩn</span>}
+                  {!g.published && <span className="rounded-full bg-black/70 px-2 py-0.5 text-xs">Hidden</span>}
                   {g.featured && (
                     <span className="flex items-center gap-1 rounded-full bg-black/70 px-2 py-0.5 text-xs text-gold">
-                      <Star size={11} fill="currentColor" /> Nổi bật
+                      <Star size={11} fill="currentColor" /> Featured
                     </span>
                   )}
                 </div>
@@ -59,7 +59,7 @@ export default function GamesList(): React.JSX.Element {
               <div className="p-3">
                 <div className="font-semibold">{g.title}</div>
                 <div className="text-xs text-muted">
-                  {g.id} · thứ tự {g.sort_order}
+                  {g.id} · order {g.sort_order}
                 </div>
               </div>
             </Link>

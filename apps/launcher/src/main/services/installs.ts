@@ -1,7 +1,7 @@
 import { spawn, type ChildProcess } from 'node:child_process'
 import { mkdir, rm, rmdir, stat, unlink } from 'node:fs/promises'
 import { join, parse, resolve } from 'node:path'
-import { app, BrowserWindow, dialog, shell } from 'electron'
+import { app, BrowserWindow, shell } from 'electron'
 import type { InstallState } from '@shared/catalog'
 import type { ActionResult, InstallOptions, InstallPlan } from '@shared/ipc'
 import { IPC } from '@shared/ipc'
@@ -111,7 +111,7 @@ export async function getInstallStates(): Promise<InstallState[]> {
     if (s.status === 'update-available' && !notifiedUpdates.has(key)) {
       notifiedUpdates.add(key)
       const title = games.find((g) => g.id === s.gameId)?.title ?? s.gameId
-      notifyIfAway(`${title} có bản cập nhật`, `Phiên bản ${s.latestVersion} đã sẵn sàng.`, `/games/${s.gameId}`)
+      notifyIfAway(`Update available for ${title}`, `Version ${s.latestVersion} is ready to download.`, `/games/${s.gameId}`)
     }
   }
   return states
@@ -137,7 +137,7 @@ async function createDesktopShortcut(gameId: string, installPath: string, manife
     cwd: installPath,
     icon: safeJoin(installPath, manifest.executable),
     iconIndex: 0,
-    description: `Chơi ${title} qua Orostride Launcher`
+    description: `Play ${title} via Orostride Launcher`
   })
   return ok ? link : undefined
 }
@@ -151,9 +151,9 @@ function phaseToStatus(p: PatchProgress): InstallState['status'] {
 function friendlyError(err: unknown): string {
   if (err instanceof CdnError) return err.message
   const e = err as NodeJS.ErrnoException
-  if (e?.code === 'EPERM' || e?.code === 'EACCES') return `Không có quyền ghi vào thư mục cài (${e.path ?? ''}). Hãy chọn thư mục khác trong Cài đặt.`
-  if (e?.code === 'ENOSPC') return 'Ổ đĩa đã đầy.'
-  if (e?.message?.includes('fetch failed')) return 'Mất kết nối tới máy chủ game.'
+  if (e?.code === 'EPERM' || e?.code === 'EACCES') return `No permission to write to the install folder (${e.path ?? ''}). Choose another folder.`
+  if (e?.code === 'ENOSPC') return 'The disk is full.'
+  if (e?.message?.includes('fetch failed')) return 'Lost connection to the game server.'
   return e?.message ?? String(err)
 }
 
@@ -214,12 +214,12 @@ async function runJob(
       shortcutPath
     }
     await setRecord(rec)
-    console.log(`[installs] ${gameId} ${kind} xong:`, result)
+    console.log(`[installs] ${gameId} ${kind} done:`, result)
     const title = await titleOf(gameId)
     if (kind === 'install') {
-      notifyIfAway(isFreshInstall ? `${title} đã sẵn sàng` : `${title} đã được cập nhật`, `Phiên bản ${target.version} — bấm để mở.`, `/games/${gameId}`)
+      notifyIfAway(isFreshInstall ? `${title} is ready to play` : `${title} has been updated`, `Version ${target.version} — click to open.`, `/games/${gameId}`)
     } else if (result.repairedFiles > 0) {
-      notifyIfAway(`Đã sửa ${title}`, `Đã tải lại ${result.repairedFiles} file bị hỏng hoặc thiếu.`, `/games/${gameId}`)
+      notifyIfAway(`${title} repaired`, `Re-downloaded ${result.repairedFiles} missing or corrupted file(s).`, `/games/${gameId}`)
     }
   } catch (err) {
     if (isAbortError(err) && entry.cancelRequested) {
@@ -227,7 +227,7 @@ async function runJob(
     } else if (isAbortError(err)) {
       halted.set(gameId, { ...entry.state, status: 'paused', speed: 0, installPath, isFreshInstall, desktopShortcut })
     } else {
-      console.error(`[installs] ${gameId} ${kind} lỗi:`, err)
+      console.error(`[installs] ${gameId} ${kind} failed:`, err)
       const message = friendlyError(err)
       halted.set(gameId, {
         ...entry.state,
@@ -238,7 +238,7 @@ async function runJob(
         isFreshInstall,
         desktopShortcut
       })
-      notifyIfAway(`Không tải được ${await titleOf(gameId)}`, message, `/games/${gameId}`)
+      notifyIfAway(`Couldn't download ${await titleOf(gameId)}`, message, `/games/${gameId}`)
     }
   } finally {
     active.delete(gameId)
@@ -275,13 +275,17 @@ export async function prepareInstall(gameId: string, installRoot?: string): Prom
 
 export async function startInstall(gameId: string, options: InstallOptions = {}): Promise<ActionResult> {
   if (active.has(gameId)) return ok
-  if (running.has(gameId)) return fail('Game đang chạy. Hãy tắt game trước.')
+  if (running.has(gameId)) return fail('The game is running. Close it first.')
   if (halted.get(gameId)?.job === 'verify') return verifyGame(gameId)
 
   const game = await getGame(gameId)
-  if (!game) return fail('Không tìm thấy game.')
+  if (!game) return fail('Game not found.')
   if (options.installRoot !== undefined && (typeof options.installRoot !== 'string' || options.installRoot.length > 260)) {
-    return fail('Thư mục cài không hợp lệ.')
+    return fail('Invalid install folder.')
+  }
+  // Chỉ cài game đã có trong Library. Game đã cài từ trước (hoặc đang tải dở) thì vẫn cập nhật / tải tiếp được.
+  if (!game.owned && !(await getRecord(gameId)) && !halted.has(gameId)) {
+    return fail(game.isFree ? 'Add this game to your library first.' : 'You don\'t own this game yet.')
   }
 
   let target: GameManifest
@@ -313,12 +317,12 @@ export async function startInstall(gameId: string, options: InstallOptions = {})
 }
 
 export async function verifyGame(gameId: string): Promise<ActionResult> {
-  if (active.has(gameId)) return fail('Game đang được tải hoặc kiểm tra.')
-  if (running.has(gameId)) return fail('Game đang chạy. Hãy tắt game trước.')
+  if (active.has(gameId)) return fail('The game is already downloading or being verified.')
+  if (running.has(gameId)) return fail('The game is running. Close it first.')
   const rec = await getRecord(gameId)
-  if (!rec) return fail('Game chưa được cài.')
+  if (!rec) return fail('The game is not installed.')
   const installed = await readInstalledManifest(rec.installPath)
-  if (!installed) return fail('Không tìm thấy thông tin bản cài. Hãy gỡ và cài lại game.')
+  if (!installed) return fail('Install information is missing. Uninstall and reinstall the game.')
   void runJob(gameId, 'verify', rec.installPath, false, installed, installed)
   return ok
 }
@@ -344,24 +348,12 @@ export async function cancelInstall(gameId: string): Promise<ActionResult> {
   return ok
 }
 
-export async function uninstallGame(gameId: string, win: BrowserWindow | null): Promise<ActionResult> {
-  if (active.has(gameId)) return fail('Hãy dừng việc tải trước khi gỡ.')
-  if (running.has(gameId)) return fail('Game đang chạy. Hãy tắt game trước.')
+/** Gỡ game. Giao diện đã hỏi xác nhận (hộp thoại của launcher) trước khi gọi. */
+export async function uninstallGame(gameId: string): Promise<ActionResult> {
+  if (active.has(gameId)) return fail('Stop the download before uninstalling.')
+  if (running.has(gameId)) return fail('The game is running. Close it first.')
   const rec = await getRecord(gameId)
-  if (!rec) return fail('Game chưa được cài.')
-  const game = await getGame(gameId)
-
-  const opts = {
-    type: 'warning' as const,
-    buttons: ['Gỡ cài đặt', 'Huỷ'],
-    defaultId: 1,
-    cancelId: 1,
-    title: 'Gỡ cài đặt',
-    message: `Gỡ ${game?.title ?? gameId}?`,
-    detail: `Toàn bộ thư mục sau sẽ bị xoá:\n${rec.installPath}`
-  }
-  const { response } = win ? await dialog.showMessageBox(win, opts) : await dialog.showMessageBox(opts)
-  if (response !== 0) return ok
+  if (!rec) return fail('The game is not installed.')
 
   // An toàn: chỉ xoá thư mục do launcher cài (có .oro/manifest.json), không bao giờ xoá gốc ổ đĩa
   // hay chính thư mục cha chứa mọi game.
@@ -372,7 +364,7 @@ export async function uninstallGame(gameId: string, win: BrowserWindow | null): 
     () => true,
     () => false
   )
-  if (isRoot || isInstallRoot) return fail(`Từ chối xoá thư mục ${target}.`)
+  if (isRoot || isInstallRoot) return fail(`Refusing to delete folder ${target}.`)
   if (hasMarker) {
     try {
       await rm(target, { recursive: true, force: true, maxRetries: 3 })
@@ -389,7 +381,7 @@ export async function uninstallGame(gameId: string, win: BrowserWindow | null): 
 
 export async function openInstallFolder(gameId: string): Promise<ActionResult> {
   const rec = await getRecord(gameId)
-  if (!rec) return fail('Game chưa được cài.')
+  if (!rec) return fail('The game is not installed.')
   const err = await shell.openPath(rec.installPath)
   return err ? fail(err) : ok
 }
@@ -407,11 +399,11 @@ async function issueGameToken(): Promise<string | null> {
 export async function playGame(gameId: string, win: BrowserWindow | null): Promise<ActionResult> {
   if (running.has(gameId)) return ok
   const state = await getState(gameId)
-  if (state.status === 'update-available') return fail('Có bản cập nhật mới. Hãy cập nhật trước khi chơi.')
-  if (state.status !== 'installed') return fail('Game chưa sẵn sàng để chơi.')
+  if (state.status === 'update-available') return fail('An update is available. Update before playing.')
+  if (state.status !== 'installed') return fail('The game is not ready to play.')
   const rec = (await getRecord(gameId))!
   const manifest = await readInstalledManifest(rec.installPath)
-  if (!manifest) return fail('Không tìm thấy thông tin bản cài. Hãy chạy "Kiểm tra file".')
+  if (!manifest) return fail('Install information is missing. Run "Verify files".')
 
   let exe: string
   try {
@@ -419,10 +411,10 @@ export async function playGame(gameId: string, win: BrowserWindow | null): Promi
   } catch (err) {
     return fail((err as Error).message)
   }
-  if (!(await stat(exe).catch(() => null))) return fail(`Thiếu file chạy ${manifest.executable}. Hãy chạy "Kiểm tra file".`)
+  if (!(await stat(exe).catch(() => null))) return fail(`Missing ${manifest.executable}. Run "Verify files".`)
 
   const token = await issueGameToken()
-  if (!token) return fail('Phiên đăng nhập đã hết hạn. Hãy đăng xuất rồi đăng nhập lại.')
+  if (!token) return fail('Your session has expired. Sign out and sign in again.')
 
   const child = spawn(exe, [`--oro-token=${token}`], {
     cwd: rec.installPath,
@@ -432,7 +424,7 @@ export async function playGame(gameId: string, win: BrowserWindow | null): Promi
   })
   const started = await new Promise<ActionResult>((resolveStart) => {
     child.once('spawn', () => resolveStart(ok))
-    child.once('error', (err) => resolveStart(fail(`Không mở được game: ${err.message}`)))
+    child.once('error', (err) => resolveStart(fail(`Couldn't start the game: ${err.message}`)))
   })
   if (!started.ok) return started
 
@@ -457,7 +449,7 @@ export async function launchFromShortcut(gameId: string, showGamePage: (path: st
   const r = await playGame(gameId, null)
   if (!r.ok) {
     showGamePage(`/games/${gameId}`)
-    notifyIfAway(`Chưa mở được ${await titleOf(gameId)}`, r.error, `/games/${gameId}`)
+    notifyIfAway(`Couldn't launch ${await titleOf(gameId)}`, r.error, `/games/${gameId}`)
   }
 }
 

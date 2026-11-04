@@ -83,7 +83,7 @@ export async function pickFolder(win: BrowserWindow | null, defaultPath: string,
 
 /** Đổi thư mục cài mặc định. Chỉ ảnh hưởng game cài mới; game đã cài giữ nguyên chỗ cũ. */
 export async function chooseInstallRoot(win: BrowserWindow | null): Promise<AppSettings> {
-  const picked = await pickFolder(win, await getInstallRoot(), 'Chọn thư mục cài game mặc định')
+  const picked = await pickFolder(win, await getInstallRoot(), 'Choose default install folder')
   if (picked) await save({ ...(await load()), installRoot: picked })
   return getSettings()
 }

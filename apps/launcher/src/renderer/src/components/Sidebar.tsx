@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { ChevronUp, Home, Library, LogOut, Newspaper, Power, Settings } from 'lucide-react'
+import { ChevronUp, Library, LogOut, Newspaper, Power, Settings, Store } from 'lucide-react'
 import { NavLink, useNavigate } from 'react-router-dom'
 import { useAuth } from '../state/auth'
 import { useCatalog } from '../state/catalog'
@@ -7,10 +7,10 @@ import { isBusy, statusLabel } from '../lib/installStatus'
 import { GameArt } from './GameArt'
 
 const NAV = [
-  { to: '/', label: 'Trang chủ', icon: Home, end: true },
-  { to: '/library', label: 'Thư viện', icon: Library },
-  { to: '/news', label: 'Tin tức', icon: Newspaper },
-  { to: '/settings', label: 'Cài đặt', icon: Settings }
+  { to: '/', label: 'Store', icon: Store, end: true },
+  { to: '/library', label: 'Library', icon: Library },
+  { to: '/news', label: 'News', icon: Newspaper },
+  { to: '/settings', label: 'Settings', icon: Settings }
 ]
 
 /**
@@ -24,7 +24,7 @@ function MyGames(): React.JSX.Element | null {
 
   return (
     <div className="flex min-h-0 flex-col px-3">
-      <div className="px-3 pt-4 pb-2 text-[11px] font-semibold tracking-wider text-muted uppercase">Game của bạn</div>
+      <div className="px-3 pt-4 pb-2 text-[11px] font-semibold tracking-wider text-muted uppercase">Installed</div>
       <div className="flex min-h-0 flex-col gap-0.5 overflow-y-auto">
         {mine.map((g) => {
           const s = installs[g.id]
@@ -32,11 +32,11 @@ function MyGames(): React.JSX.Element | null {
           const pct = Math.floor((s?.progress ?? 0) * 100)
           const note =
             s?.status === 'update-available'
-              ? 'Có cập nhật'
+              ? 'Update available'
               : s?.status === 'running'
-                ? 'Đang chạy'
+                ? 'Running'
                 : s?.status === 'error'
-                  ? 'Lỗi'
+                  ? 'Error'
                   : busy
                     ? `${statusLabel(s)} ${pct}%`
                     : null
@@ -121,30 +121,30 @@ function AccountMenu(): React.JSX.Element {
                 navigate('/settings')
               }}
             >
-              <Settings size={16} className="text-muted" /> Cài đặt
+              <Settings size={16} className="text-muted" /> Settings
             </button>
             {confirming ? (
               <div className="rounded-md bg-red-500/10 p-2">
-                <div className="mb-2 px-1 text-xs text-red-200">Đăng xuất khỏi launcher trên máy này?</div>
+                <div className="mb-2 px-1 text-xs text-red-200">Sign out of the launcher on this PC?</div>
                 <div className="flex gap-1.5">
                   <button
                     onClick={() => void signOut()}
                     className="flex-1 rounded-md bg-red-500/80 py-1.5 text-xs font-semibold text-white hover:bg-red-500"
                   >
-                    Đăng xuất
+                    Sign out
                   </button>
                   <button onClick={() => setConfirming(false)} className="flex-1 rounded-md bg-white/10 py-1.5 text-xs hover:bg-white/20">
-                    Huỷ
+                    Cancel
                   </button>
                 </div>
               </div>
             ) : (
               <button className={item} onClick={() => setConfirming(true)}>
-                <LogOut size={16} className="text-muted" /> Đăng xuất
+                <LogOut size={16} className="text-muted" /> Sign out
               </button>
             )}
             <button className={item} onClick={() => window.launcher.app.quit()}>
-              <Power size={16} className="text-muted" /> Thoát launcher
+              <Power size={16} className="text-muted" /> Quit launcher
             </button>
           </div>
         </div>
@@ -166,7 +166,7 @@ function AccountMenu(): React.JSX.Element {
           <div className="truncate text-sm font-semibold">{user?.displayName}</div>
           <div className="flex items-center gap-1.5 text-xs text-muted">
             <span className="size-1.5 rounded-full bg-green-500" />
-            Trực tuyến
+            Online
           </div>
         </div>
         <ChevronUp size={16} className={`text-muted transition ${open ? '' : 'rotate-180'}`} />

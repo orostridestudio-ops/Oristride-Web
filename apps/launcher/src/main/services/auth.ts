@@ -86,7 +86,7 @@ function toAuthUser(user: User | null | undefined): AuthUser | null {
   return {
     id: user.id,
     email,
-    displayName: str(meta.display_name) ?? str(meta.full_name) ?? str(meta.name) ?? (email.split('@')[0] || 'Người chơi'),
+    displayName: str(meta.display_name) ?? str(meta.full_name) ?? str(meta.name) ?? (email.split('@')[0] || 'Player'),
     avatarUrl: str(meta.avatar_url) ?? str(meta.picture),
     provider: str(user.app_metadata?.provider) ?? 'email'
   }
@@ -135,21 +135,21 @@ function friendly(err: { code?: string; message?: string; status?: number } | nu
   const code = err?.code ?? ''
   const msg = err?.message ?? ''
   const map: Record<string, string> = {
-    invalid_credentials: 'Email hoặc mật khẩu không đúng.',
-    email_not_confirmed: 'Email chưa được xác nhận. Hãy mở hộp thư và bấm link xác nhận.',
-    user_already_exists: 'Email này đã được đăng ký. Hãy đăng nhập.',
-    email_exists: 'Email này đã được đăng ký. Hãy đăng nhập.',
-    weak_password: 'Mật khẩu quá yếu (cần ít nhất 6 ký tự).',
-    over_email_send_rate_limit: 'Gửi email quá nhiều lần. Hãy thử lại sau ít phút.',
-    over_request_rate_limit: 'Thao tác quá nhanh. Hãy thử lại sau ít phút.',
-    email_address_invalid: 'Địa chỉ email không hợp lệ.',
-    signup_disabled: 'Hiện chưa mở đăng ký tài khoản mới.',
-    validation_failed: 'Thông tin không hợp lệ.'
+    invalid_credentials: 'Incorrect email or password.',
+    email_not_confirmed: 'Email not confirmed. Check your inbox and click the confirmation link.',
+    user_already_exists: 'This email is already registered. Please sign in.',
+    email_exists: 'This email is already registered. Please sign in.',
+    weak_password: 'Password is too weak (at least 6 characters).',
+    over_email_send_rate_limit: 'Too many emails sent. Please try again in a few minutes.',
+    over_request_rate_limit: 'Too many attempts. Please try again in a few minutes.',
+    email_address_invalid: 'Invalid email address.',
+    signup_disabled: 'New sign-ups are currently closed.',
+    validation_failed: 'Invalid details.'
   }
-  if (/provider is not enabled/i.test(msg)) return 'Đăng nhập Google chưa được bật trên máy chủ.'
+  if (/provider is not enabled/i.test(msg)) return 'Google sign-in is not enabled on the server.'
   if (map[code]) return map[code]
-  if (/fetch failed|network/i.test(msg)) return 'Không kết nối được máy chủ tài khoản. Kiểm tra mạng rồi thử lại.'
-  return msg || 'Có lỗi xảy ra, hãy thử lại.'
+  if (/fetch failed|network/i.test(msg)) return 'Can\'t reach the account server. Check your connection and try again.'
+  return msg || 'Something went wrong. Please try again.'
 }
 
 // ---------- API cho IPC ----------
@@ -169,7 +169,7 @@ export async function getCurrentUser(): Promise<AuthUser | null> {
   // Nếu refresh token bị thu hồi thật, supabase-js xoá phiên khỏi bộ lưu → storedUser() trả null.
   const offline = await storedUser()
   if (offline) {
-    console.warn('[auth] dùng phiên đã lưu, sẽ làm mới token khi có mạng')
+    console.warn('[auth] using stored session; will refresh the token when online')
     lastBroadcastId = offline.id
   }
   return offline
@@ -218,7 +218,7 @@ export async function getAccessToken(): Promise<string | null> {
 
 let pendingGoogle: { server: Server; finish: (r: ActionResult) => void } | null = null
 
-const PAGE = (title: string, body: string, ok: boolean): string => `<!doctype html><html lang="vi"><head><meta charset="utf-8">
+const PAGE = (title: string, body: string, ok: boolean): string => `<!doctype html><html lang="en"><head><meta charset="utf-8">
 <title>${title}</title><style>body{margin:0;height:100vh;display:grid;place-items:center;background:#0b0d12;color:#e8eaf0;
 font-family:'Segoe UI',system-ui,sans-serif}.c{text-align:center;max-width:420px;padding:32px}.i{font-size:48px;color:${ok ? '#22c55e' : '#f87171'}}
 h1{font-size:22px;margin:12px 0 8px}p{color:#8a91a5;line-height:1.5}</style></head>
@@ -236,11 +236,11 @@ async function listenOnFirstFreePort(server: Server): Promise<number> {
     })
     if (ok) return port
   }
-  throw new Error('Các cổng nhận đăng nhập đều đang bận. Hãy đóng bớt ứng dụng rồi thử lại.')
+  throw new Error('All sign-in callback ports are busy. Close some apps and try again.')
 }
 
 export async function cancelGoogleSignIn(): Promise<void> {
-  pendingGoogle?.finish({ ok: false, error: 'Đã huỷ đăng nhập Google.' })
+  pendingGoogle?.finish({ ok: false, error: 'Google sign-in was cancelled.' })
 }
 
 export async function signInWithGoogle(win: BrowserWindow | null): Promise<ActionResult> {
@@ -279,19 +279,19 @@ export async function signInWithGoogle(win: BrowserWindow | null): Promise<Actio
       const oauthError = url.searchParams.get('error_description') ?? url.searchParams.get('error')
       const code = url.searchParams.get('code')
       if (oauthError || !code) {
-        const msg = oauthError ?? 'Không nhận được mã đăng nhập.'
-        send(400, PAGE('Đăng nhập thất bại', escapeHtml(msg), false))
-        finish({ ok: false, error: `Đăng nhập Google thất bại: ${msg}` })
+        const msg = oauthError ?? 'No sign-in code was received.'
+        send(400, PAGE('Sign-in failed', escapeHtml(msg), false))
+        finish({ ok: false, error: `Google sign-in failed: ${msg}` })
         return
       }
       void supabase()
         .auth.exchangeCodeForSession(code)
         .then(({ error }) => {
           if (error) {
-            send(400, PAGE('Đăng nhập thất bại', escapeHtml(friendly(error)), false))
+            send(400, PAGE('Sign-in failed', escapeHtml(friendly(error)), false))
             finish({ ok: false, error: friendly(error) })
           } else {
-            send(200, PAGE('Đăng nhập thành công', 'Bạn có thể đóng tab này và quay lại Orostride Launcher.', true))
+            send(200, PAGE('You\'re signed in', 'You can close this tab and return to Orostride Launcher.', true))
             finish({ ok: true })
           }
         })
@@ -308,7 +308,7 @@ export async function signInWithGoogle(win: BrowserWindow | null): Promise<Actio
             queryParams: { prompt: 'select_account' }
           }
         })
-        if (error || !data.url) throw error ?? new Error('Không tạo được link đăng nhập Google.')
+        if (error || !data.url) throw error ?? new Error('Couldn\'t create the Google sign-in link.')
         // Kiểm tra sớm: nếu Google chưa được bật, /authorize trả lỗi ngay thay vì để người chơi chờ.
         const probe = await fetch(data.url, { redirect: 'manual' })
         if (probe.status >= 400) {
@@ -316,7 +316,7 @@ export async function signInWithGoogle(win: BrowserWindow | null): Promise<Actio
           throw { code: body.error_code, message: body.msg ?? body.message ?? `HTTP ${probe.status}` }
         }
         await shell.openExternal(data.url)
-        timer = setTimeout(() => finish({ ok: false, error: 'Hết thời gian chờ đăng nhập Google (5 phút).' }), 5 * 60_000)
+        timer = setTimeout(() => finish({ ok: false, error: 'Google sign-in timed out (5 minutes).' }), 5 * 60_000)
       } catch (err) {
         finish({ ok: false, error: friendly(err as { code?: string; message?: string }) })
       }

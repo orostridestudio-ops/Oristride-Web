@@ -72,7 +72,7 @@ export default function NewsEdit(): React.JSX.Element {
 
   const save = async (publish: boolean): Promise<void> => {
     if (!draft.title.trim()) {
-      setError('Bài viết cần có tiêu đề.')
+      setError('The article needs a title.')
       return
     }
     setSaving(true)
@@ -89,12 +89,12 @@ export default function NewsEdit(): React.JSX.Element {
     setDraft(row)
     setDirty(false)
     const s = newsStatus(row)
-    setSaved(publish ? (s.key === 'scheduled' ? 'Đã hẹn giờ đăng.' : 'Đã đăng! Launcher sẽ hiện bài trong vài phút.') : 'Đã lưu nháp.')
+    setSaved(publish ? (s.key === 'scheduled' ? 'Scheduled.' : 'Published! It will show up in the launcher within a few minutes.') : 'Draft saved.')
     if (isNew) navigate(`/news/${(res.data as { id: string }).id}`, { replace: true })
   }
 
   const remove = async (): Promise<void> => {
-    if (!window.confirm(`Xoá bài "${draft.title}"? Không thể hoàn tác.`)) return
+    if (!window.confirm(`Delete "${draft.title}"? This can't be undone.`)) return
     const { error: err } = await supabase.from('news').delete().eq('id', id)
     if (err) setError(errorText(err))
     else navigate('/news')
@@ -110,13 +110,13 @@ export default function NewsEdit(): React.JSX.Element {
           <Link to="/news" className="rounded-lg p-2 text-muted hover:bg-white/5 hover:text-white">
             <ArrowLeft size={18} />
           </Link>
-          <h1 className="font-display text-2xl font-bold">{isNew ? 'Bài viết mới' : 'Sửa bài viết'}</h1>
+          <h1 className="font-display text-2xl font-bold">{isNew ? 'New article' : 'Edit article'}</h1>
           {!isNew && <span className={`rounded-full px-2 py-0.5 text-xs ${status.cls}`}>{status.label}</span>}
-          {dirty && <span className="text-xs text-gold">● Chưa lưu</span>}
+          {dirty && <span className="text-xs text-gold">● Unsaved changes</span>}
         </div>
         <div className="flex items-center gap-2">
           {!isNew && (
-            <button onClick={() => void remove()} title="Xoá bài" className="rounded-lg p-2 text-red-300 hover:bg-red-500/15">
+            <button onClick={() => void remove()} title="Delete article" className="rounded-lg p-2 text-red-300 hover:bg-red-500/15">
               <Trash2 size={18} />
             </button>
           )}
@@ -125,7 +125,7 @@ export default function NewsEdit(): React.JSX.Element {
             onClick={() => void save(false)}
             className="rounded-lg bg-white/10 px-4 py-2 text-sm font-semibold hover:bg-white/20 disabled:opacity-50"
           >
-            {draft.published ? 'Gỡ xuống (về nháp)' : 'Lưu nháp'}
+            {draft.published ? 'Unpublish (back to draft)' : 'Save draft'}
           </button>
           <button
             disabled={saving}
@@ -133,7 +133,7 @@ export default function NewsEdit(): React.JSX.Element {
             className="flex items-center gap-2 rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white hover:bg-brand-hover disabled:opacity-50"
           >
             {saving && <Loader2 size={14} className="animate-spin" />}
-            {draft.published ? 'Cập nhật' : new Date(draft.published_at) > new Date() ? 'Hẹn giờ đăng' : 'Đăng bài'}
+            {draft.published ? 'Update' : new Date(draft.published_at) > new Date() ? 'Schedule' : 'Publish'}
           </button>
         </div>
       </div>
@@ -148,16 +148,16 @@ export default function NewsEdit(): React.JSX.Element {
           <input
             value={draft.title}
             onChange={(e) => set('title', e.target.value)}
-            placeholder="Tiêu đề bài viết"
+            placeholder="Article title"
             maxLength={150}
             className="w-full rounded-xl border border-line bg-panel px-5 py-4 font-display text-2xl font-bold outline-none focus:border-brand"
           />
-          <Field label="Tóm tắt" hint={`${draft.summary.length}/300 — hiện ở danh sách tin trong launcher.`}>
+          <Field label="Summary" hint={`${draft.summary.length}/300 — shown in the launcher's news list.`}>
             <textarea
               value={draft.summary}
               onChange={(e) => set('summary', e.target.value.slice(0, 300))}
               rows={2}
-              placeholder="Một hai câu giới thiệu bài viết"
+              placeholder="One or two sentences about the article"
               className={inputClass}
             />
           </Field>
@@ -167,13 +167,13 @@ export default function NewsEdit(): React.JSX.Element {
               onClick={() => setTab('write')}
               className={`flex items-center gap-2 rounded-lg px-3 py-1.5 text-sm ${tab === 'write' ? 'bg-white/10' : 'text-muted hover:text-white'}`}
             >
-              <PenLine size={14} /> Soạn
+              <PenLine size={14} /> Write
             </button>
             <button
               onClick={() => setTab('preview')}
               className={`flex items-center gap-2 rounded-lg px-3 py-1.5 text-sm ${tab === 'preview' ? 'bg-white/10' : 'text-muted hover:text-white'}`}
             >
-              <Eye size={14} /> Xem trước như trong launcher
+              <Eye size={14} /> Preview as in the launcher
             </button>
           </div>
 
@@ -190,9 +190,9 @@ export default function NewsEdit(): React.JSX.Element {
                       {game.title}
                     </span>
                   )}
-                  {new Date(draft.published_at).toLocaleDateString('vi-VN')}
+                  {new Date(draft.published_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
                 </div>
-                <h1 className="mb-3 font-display text-3xl font-black">{draft.title || 'Tiêu đề bài viết'}</h1>
+                <h1 className="mb-3 font-display text-3xl font-black">{draft.title || 'Article title'}</h1>
                 {draft.summary && <p className="mb-6 text-lg text-white/70">{draft.summary}</p>}
                 <div
                   className="prose prose-invert max-w-none"
@@ -205,16 +205,16 @@ export default function NewsEdit(): React.JSX.Element {
 
         <aside className="flex flex-col gap-5">
           <ImageField
-            label="Ảnh bìa"
-            hint="Khuyên dùng 1920×820 hoặc 16:9, dưới 1 MB."
+            label="Cover image"
+            hint="1920×820 or 16:9 recommended, under 1 MB."
             value={draft.image_url}
             onChange={(v) => set('image_url', v)}
             folder="news"
             aspect="16/9"
           />
-          <Field label="Thuộc game">
+          <Field label="Game">
             <select value={draft.game_id ?? ''} onChange={(e) => set('game_id', e.target.value || null)} className={inputClass}>
-              <option value="">— Tin chung của studio —</option>
+              <option value="">— Studio news (no game) —</option>
               {games.map((g) => (
                 <option key={g.id} value={g.id}>
                   {g.title}
@@ -222,7 +222,7 @@ export default function NewsEdit(): React.JSX.Element {
               ))}
             </select>
           </Field>
-          <Field label="Ngày đăng" hint="Chọn giờ trong tương lai để hẹn giờ: bài tự hiện đúng lúc đó.">
+          <Field label="Publish date" hint="Pick a future time to schedule: the article appears at that time.">
             <input
               type="datetime-local"
               value={toLocalInput(draft.published_at)}
@@ -230,7 +230,7 @@ export default function NewsEdit(): React.JSX.Element {
               className={`${inputClass} [color-scheme:dark]`}
             />
           </Field>
-          <Field label="Link ngoài (tuỳ chọn)" hint="Ví dụ bài gốc trên website / Facebook.">
+          <Field label="External link (optional)" hint="e.g. the original post on your website or social media.">
             <input
               value={draft.url ?? ''}
               onChange={(e) => set('url', e.target.value.trim() || null)}

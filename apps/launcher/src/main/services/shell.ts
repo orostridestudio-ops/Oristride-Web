@@ -1,5 +1,5 @@
 import { join } from 'node:path'
-import { app, BrowserWindow, dialog, Menu, nativeImage, Notification, Tray, type NativeImage } from 'electron'
+import { app, BrowserWindow, Menu, nativeImage, Notification, Tray, type NativeImage } from 'electron'
 import { IPC } from '@shared/ipc'
 import { closeToTraySync } from './settings'
 
@@ -53,7 +53,7 @@ export function attachMainWindow(win: BrowserWindow, activeDownloads: () => stri
       win.hide()
       if (!trayHintShown && tray) {
         trayHintShown = true
-        notify('Orostride vẫn đang chạy', 'Launcher thu nhỏ xuống khay hệ thống. Chuột phải vào biểu tượng để thoát hẳn.')
+        notify('Orostride is still running', 'The launcher was minimized to the system tray. Right-click the tray icon to quit.')
       }
     }
   })
@@ -70,35 +70,25 @@ function createTray(): void {
   tray.on('double-click', showMainWindow)
   tray.setContextMenu(
     Menu.buildFromTemplate([
-      { label: 'Mở Orostride Launcher', click: showMainWindow },
-      { label: 'Thư viện', click: () => navigateTo('/library') },
+      { label: 'Open Orostride Launcher', click: showMainWindow },
+      { label: 'Library', click: () => navigateTo('/library') },
       { type: 'separator' },
-      { label: 'Thoát', click: () => void requestQuit() }
+      { label: 'Quit', click: () => requestQuit() }
     ])
   )
 }
 
-/** Thoát hẳn: hỏi lại nếu đang tải (lượt tải sẽ tạm dừng, lần sau mở launcher tải tiếp). */
-export async function requestQuit(): Promise<void> {
+/**
+ * Thoát hẳn. Nếu đang tải: mở cửa sổ và để giao diện hỏi lại bằng hộp thoại của launcher
+ * (lượt tải sẽ tạm dừng, lần sau mở launcher tải tiếp). `force` = người chơi đã xác nhận.
+ */
+export function requestQuit(force = false): void {
   const busy = hasActiveDownloads()
-  if (busy.length > 0) {
-    const win = getMainWindow()
-    const opts = {
-      type: 'question' as const,
-      buttons: ['Thoát', 'Tiếp tục tải'],
-      defaultId: 1,
-      cancelId: 1,
-      title: 'Thoát Orostride Launcher?',
-      message: `Đang tải: ${busy.join(', ')}`,
-      detail: 'Thoát bây giờ sẽ tạm dừng lượt tải. Lần sau mở launcher, bấm Tiếp tục để tải tiếp từ chỗ đã dừng.'
-    }
-    if (win?.isVisible()) {
-      const { response } = await dialog.showMessageBox(win, opts)
-      if (response !== 0) return
-    } else {
-      const { response } = await dialog.showMessageBox(opts)
-      if (response !== 0) return
-    }
+  const win = getMainWindow()
+  if (busy.length > 0 && !force && win) {
+    showMainWindow()
+    win.webContents.send(IPC.appConfirmQuit, busy)
+    return
   }
   quitting = true
   app.quit()

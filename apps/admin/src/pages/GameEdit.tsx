@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { ArrowLeft, Loader2 } from 'lucide-react'
 import { Banner, Field, inputClass, Toggle } from '../components/Form'
 import { ImageField } from '../components/ImageField'
-import { errorText, supabase, type GameRow } from '../lib/supabase'
+import { errorText, minorUnits, supabase, type GameRow } from '../lib/supabase'
 
 const ID_RE = /^[a-z0-9][a-z0-9-]{1,48}$/
 
@@ -19,8 +19,13 @@ const EMPTY: GameRow = {
   tags: [],
   featured: false,
   sort_order: 100,
-  published: false
+  published: false,
+  is_free: true,
+  price_cents: 0,
+  currency: 'USD'
 }
+
+const CURRENCIES = ['USD', 'EUR', 'VND']
 
 /** "Sky Raiders 2" → "sky-raiders-2" */
 function slugify(title: string): string {
@@ -41,6 +46,7 @@ export default function GameEdit(): React.JSX.Element {
   const [g, setG] = useState<GameRow | null>(isNew ? EMPTY : null)
   const [idTouched, setIdTouched] = useState(false)
   const [tagsText, setTagsText] = useState('')
+  const [priceText, setPriceText] = useState('')
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [saved, setSaved] = useState<string | null>(null)
@@ -55,8 +61,10 @@ export default function GameEdit(): React.JSX.Element {
       .then(({ data, error: err }) => {
         if (err) setError(errorText(err))
         else {
-          setG(data as GameRow)
-          setTagsText((data as GameRow).tags.join(', '))
+          const row = { ...EMPTY, ...(data as GameRow) }
+          setG(row)
+          setTagsText(row.tags.join(', '))
+          setPriceText(row.price_cents ? String(row.price_cents / minorUnits(row.currency)) : '')
         }
       })
   }, [id, isNew])
@@ -70,12 +78,15 @@ export default function GameEdit(): React.JSX.Element {
 
   const save = async (): Promise<void> => {
     setError(null)
-    if (!g.title.trim()) return setError('Game cần có tên.')
-    if (!ID_RE.test(g.id)) return setError('Mã game chỉ gồm chữ thường, số và dấu gạch ngang (2–49 ký tự).')
-    if (!/^#[0-9a-fA-F]{6}$/.test(g.accent)) return setError('Màu nhấn phải có dạng #rrggbb.')
+    if (!g.title.trim()) return setError('The game needs a title.')
+    if (!ID_RE.test(g.id)) return setError('Game id may only contain lowercase letters, numbers and dashes (2–49 characters).')
+    if (!/^#[0-9a-fA-F]{6}$/.test(g.accent)) return setError('Accent color must look like #rrggbb.')
+    const price = Number(priceText.replace(/,/g, ''))
+    if (!g.is_free && !(price > 0)) return setError('Enter a price greater than 0, or mark the game as free to play.')
     setSaving(true)
     const row: GameRow = {
       ...g,
+      price_cents: g.is_free ? 0 : Math.round(price * minorUnits(g.currency)),
       title: g.title.trim(),
       tagline: g.tagline.trim(),
       tags: tagsText
@@ -88,7 +99,7 @@ export default function GameEdit(): React.JSX.Element {
     setSaving(false)
     if (res.error) return setError(errorText(res.error))
     setG(row)
-    setSaved('Đã lưu. Launcher sẽ cập nhật trong vài phút.')
+    setSaved('Saved. The launcher will pick this up within a few minutes.')
     if (isNew) navigate(`/games/${row.id}`, { replace: true })
   }
 
@@ -99,14 +110,14 @@ export default function GameEdit(): React.JSX.Element {
           <Link to="/games" className="rounded-lg p-2 text-muted hover:bg-white/5 hover:text-white">
             <ArrowLeft size={18} />
           </Link>
-          <h1 className="font-display text-2xl font-bold">{isNew ? 'Thêm game' : g.title}</h1>
+          <h1 className="font-display text-2xl font-bold">{isNew ? 'New game' : g.title}</h1>
         </div>
         <button
           disabled={saving}
           onClick={() => void save()}
           className="flex items-center gap-2 rounded-lg bg-brand px-5 py-2 text-sm font-semibold text-white hover:bg-brand-hover disabled:opacity-50"
         >
-          {saving && <Loader2 size={14} className="animate-spin" />} Lưu
+          {saving && <Loader2 size={14} className="animate-spin" />} Save
         </button>
       </div>
 
@@ -117,7 +128,7 @@ export default function GameEdit(): React.JSX.Element {
 
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-[1fr_320px]">
         <div className="flex flex-col gap-4">
-          <Field label="Tên game">
+          <Field label="Title">
             <input
               value={g.title}
               onChange={(e) => {
@@ -128,14 +139,14 @@ export default function GameEdit(): React.JSX.Element {
             />
           </Field>
           <Field
-            label="Mã game (id)"
+            label="Game id"
             hint={
               isNew ? (
                 <>
-                  Không đổi được sau khi tạo. Dùng đúng mã này khi phát hành: <code className="text-gold">--game {g.id || 'ma-game'}</code>
+                  Can't be changed later. Use exactly this id when publishing builds: <code className="text-gold">--game {g.id || 'game-id'}</code>
                 </>
               ) : (
-                'Mã game không đổi được.'
+                'The game id can\'t be changed.'
               )
             }
           >
@@ -149,54 +160,82 @@ export default function GameEdit(): React.JSX.Element {
               className={`${inputClass} font-mono`}
             />
           </Field>
-          <Field label="Câu giới thiệu ngắn">
+          <Field label="Tagline">
             <input value={g.tagline} onChange={(e) => set('tagline', e.target.value)} maxLength={120} className={inputClass} />
           </Field>
-          <Field label="Mô tả">
+          <Field label="Description">
             <textarea value={g.description} onChange={(e) => set('description', e.target.value)} rows={6} className={inputClass} />
           </Field>
           <div className="grid grid-cols-2 gap-4">
-            <Field label="Nhà phát triển">
+            <Field label="Developer">
               <input value={g.developer} onChange={(e) => set('developer', e.target.value)} className={inputClass} />
             </Field>
-            <Field label="Thể loại" hint="Cách nhau bằng dấu phẩy.">
-              <input value={tagsText} onChange={(e) => setTagsText(e.target.value)} placeholder="Hành động, Arcade" className={inputClass} />
+            <Field label="Genres" hint="Comma separated.">
+              <input value={tagsText} onChange={(e) => setTagsText(e.target.value)} placeholder="Action, Arcade" className={inputClass} />
             </Field>
           </div>
           <div className="grid grid-cols-2 gap-4">
-            <Field label="Màu nhấn" hint="Dùng khi chưa có ảnh.">
+            <Field label="Accent color" hint="Used when there is no image.">
               <div className="flex gap-2">
                 <input type="color" value={g.accent} onChange={(e) => set('accent', e.target.value)} className="h-9 w-12 cursor-pointer rounded border border-line bg-bg" />
                 <input value={g.accent} onChange={(e) => set('accent', e.target.value)} className={`${inputClass} font-mono`} />
               </div>
             </Field>
-            <Field label="Thứ tự hiển thị" hint="Số nhỏ đứng trước.">
+            <Field label="Sort order" hint="Lower numbers come first.">
               <input type="number" value={g.sort_order} onChange={(e) => set('sort_order', Number(e.target.value) || 0)} className={inputClass} />
             </Field>
           </div>
           <div className="flex flex-col gap-3 rounded-xl border border-line bg-panel p-4">
             <Toggle
-              label="Hiện trong launcher"
-              hint="Tắt để giấu game (ví dụ trước ngày ra mắt). Người đã cài vẫn giữ game trên máy."
+              label="Visible in the launcher"
+              hint="Turn off to hide the game (e.g. before launch). Players who installed it keep it."
               checked={g.published}
               onChange={(v) => set('published', v)}
             />
-            <Toggle label="Game nổi bật" hint="Hiện ở banner lớn Trang chủ." checked={g.featured} onChange={(v) => set('featured', v)} />
+            <Toggle label="Featured" hint="Shown in the big banner on the Store page." checked={g.featured} onChange={(v) => set('featured', v)} />
+          </div>
+          <div className="flex flex-col gap-3 rounded-xl border border-line bg-panel p-4">
+            <Toggle
+              label="Free to play"
+              hint="Players click Get to add it to their library. Turn off to set a price (purchases are coming soon)."
+              checked={g.is_free}
+              onChange={(v) => set('is_free', v)}
+            />
+            {!g.is_free && (
+              <div className="grid grid-cols-[1fr_120px] gap-3 pl-12">
+                <Field label="Price">
+                  <input
+                    inputMode="decimal"
+                    value={priceText}
+                    onChange={(e) => setPriceText(e.target.value)}
+                    placeholder={g.currency === 'VND' ? '99000' : '9.99'}
+                    className={inputClass}
+                  />
+                </Field>
+                <Field label="Currency">
+                  <select value={g.currency} onChange={(e) => set('currency', e.target.value)} className={inputClass}>
+                    {CURRENCIES.map((c) => (
+                      <option key={c}>{c}</option>
+                    ))}
+                  </select>
+                </Field>
+              </div>
+            )}
           </div>
         </div>
 
         <aside className="flex flex-col gap-5">
           <ImageField
             label="Banner (ngang)"
-            hint="16:9, khuyên dùng 1920×1080."
+            hint="16:9, 1920×1080 recommended."
             value={g.banner_url}
             onChange={(v) => set('banner_url', v)}
             folder={`games/${g.id || 'new'}`}
             aspect="16/9"
           />
           <ImageField
-            label="Ảnh bìa (dọc)"
-            hint="3:4, khuyên dùng 600×800."
+            label="Cover (portrait)"
+            hint="3:4, 600×800 recommended."
             value={g.cover_url}
             onChange={(v) => set('cover_url', v)}
             folder={`games/${g.id || 'new'}`}

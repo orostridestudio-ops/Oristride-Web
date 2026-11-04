@@ -16,7 +16,15 @@ const api: LauncherApi = {
       ipcRenderer.on(IPC.appNavigate, listener)
       return () => ipcRenderer.removeListener(IPC.appNavigate, listener)
     },
-    quit: () => ipcRenderer.send(IPC.appQuit)
+    quit: (force) => ipcRenderer.send(IPC.appQuit, force === true),
+    onConfirmQuit: (cb) => {
+      const listener = (_: IpcRendererEvent, downloading: string[]): void => cb(downloading)
+      ipcRenderer.on(IPC.appConfirmQuit, listener)
+      return () => ipcRenderer.removeListener(IPC.appConfirmQuit, listener)
+    }
+  },
+  store: {
+    claim: (id) => ipcRenderer.invoke(IPC.storeClaim, id)
   },
   catalog: {
     games: () => ipcRenderer.invoke(IPC.catalogGames),

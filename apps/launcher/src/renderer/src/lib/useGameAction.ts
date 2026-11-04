@@ -1,26 +1,29 @@
 import { useState } from 'react'
-import { Download, Gamepad2, Play, RefreshCw, RotateCcw, type LucideIcon } from 'lucide-react'
+import { Download, Gamepad2, Play, Plus, RefreshCw, RotateCcw, ShoppingCart, type LucideIcon } from 'lucide-react'
 import type { GameInfo, InstallState } from '@shared/catalog'
 import type { ActionResult } from '@shared/ipc'
 import { useInstallDialog } from '../state/installDialog'
+import { useCatalog } from '../state/catalog'
+import { formatPrice } from './format'
 
 export interface GameAction {
   label: string
   Icon: LucideIcon
-  /** null = không bấm được (đang chạy, chưa phát hành…) */
+  /** null = không bấm được (đang chạy, chưa phát hành, chưa bán…) */
   run: (() => Promise<void>) | null
   pending: boolean
   error: string | null
-  /** Game đang chạy: nút hiện dạng mờ. */
+  /** Nút hiện dạng mờ (đang chạy / chưa mở bán). */
   passive: boolean
 }
 
 /**
- * Hành động chính của một game (TẢI VỀ / CẬP NHẬT / CHƠI / THỬ LẠI) — dùng chung cho nút lớn
- * ở trang game và nút nhỏ trên thẻ Thư viện để chúng luôn hành xử giống nhau.
+ * Hành động chính của một game — dùng chung cho Store, trang game và thẻ Library:
+ * GET (miễn phí, chưa sở hữu) · giá (trả phí, chưa bán) · INSTALL · UPDATE · PLAY · RETRY.
  */
 export function useGameAction(game: GameInfo | undefined, state: InstallState | undefined): GameAction {
   const { openInstall } = useInstallDialog()
+  const { refresh } = useCatalog()
   const [pending, setPending] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const api = window.launcher
@@ -38,22 +41,36 @@ export function useGameAction(game: GameInfo | undefined, state: InstallState | 
 
   const id = game?.id ?? state?.gameId ?? ''
   const status = state?.status ?? 'not-installed'
-  // Cài mới (không phải tiếp tục một lượt tải dở) → mở hộp thoại cài đặt.
-  const install = game ? wrap(() => openInstall(game)) : null
-  const start = wrap(() => api.install.start(id))
-
   const base = { pending, error: error ?? (status === 'error' ? (state?.error ?? null) : null), passive: false }
+
   switch (status) {
     case 'installed':
-      return { ...base, label: 'CHƠI', Icon: Play, run: wrap(() => api.game.play(id)) }
+      return { ...base, label: 'PLAY', Icon: Play, run: wrap(() => api.game.play(id)) }
     case 'update-available':
-      return { ...base, label: 'CẬP NHẬT', Icon: RefreshCw, run: start }
+      return { ...base, label: 'UPDATE', Icon: RefreshCw, run: wrap(() => api.install.start(id)) }
     case 'running':
-      return { ...base, label: 'ĐANG CHẠY', Icon: Gamepad2, run: null, passive: true }
+      return { ...base, label: 'RUNNING', Icon: Gamepad2, run: null, passive: true }
     case 'error':
-      return { ...base, label: 'THỬ LẠI', Icon: RotateCcw, run: start }
-    default:
-      if (game && !game.latestVersion) return { ...base, label: 'SẮP RA MẮT', Icon: Download, run: null, passive: true }
-      return { ...base, label: 'TẢI VỀ', Icon: Download, run: install }
+      return { ...base, label: 'RETRY', Icon: RotateCcw, run: wrap(() => api.install.start(id)) }
   }
+
+  if (!game) return { ...base, label: 'INSTALL', Icon: Download, run: null, passive: true }
+
+  // Chưa có trong Library → nhận (miễn phí) hoặc mua (chưa mở bán).
+  if (!game.owned) {
+    if (!game.isFree) return { ...base, label: `${formatPrice(game)} · SOON`, Icon: ShoppingCart, run: null, passive: true }
+    return {
+      ...base,
+      label: 'GET',
+      Icon: Plus,
+      run: wrap(async () => {
+        const r = await api.store.claim(id)
+        if (r.ok) await refresh()
+        return r
+      })
+    }
+  }
+
+  if (!game.latestVersion) return { ...base, label: 'COMING SOON', Icon: Download, run: null, passive: true }
+  return { ...base, label: 'INSTALL', Icon: Download, run: wrap(() => openInstall(game)) }
 }

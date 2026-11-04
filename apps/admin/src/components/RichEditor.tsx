@@ -64,7 +64,7 @@ export function RichEditor({
         link: { openOnClick: false, autolink: true, defaultProtocol: 'https' }
       }),
       Image.configure({ HTMLAttributes: { loading: 'lazy' } }),
-      Placeholder.configure({ placeholder: 'Viết nội dung bài ở đây… (kéo thả hoặc dán ảnh trực tiếp)' })
+      Placeholder.configure({ placeholder: 'Write your article here… (drop or paste images directly)' })
     ],
     content: value,
     shouldRerenderOnTransaction: true,
@@ -93,7 +93,7 @@ export function RichEditor({
 
   const setLink = (): void => {
     const prev = editor.getAttributes('link').href as string | undefined
-    const url = window.prompt('Dán link (để trống để bỏ link):', prev ?? 'https://')
+    const url = window.prompt('Paste a link (leave empty to remove):', prev ?? 'https://')
     if (url === null) return
     if (url.trim() === '' || url.trim() === 'https://') editor.chain().focus().extendMarkRange('link').unsetLink().run()
     else editor.chain().focus().extendMarkRange('link').setLink({ href: url.trim() }).run()
@@ -125,53 +125,53 @@ export function RichEditor({
   return (
     <div className="overflow-hidden rounded-xl border border-line bg-panel">
       <div className="sticky top-0 z-10 flex flex-wrap items-center gap-0.5 border-b border-line bg-panel-2 px-2 py-1.5">
-        <B title="Tiêu đề lớn" active={editor.isActive('heading', { level: 2 })} onClick={() => c().toggleHeading({ level: 2 }).run()}>
+        <B title="Heading" active={editor.isActive('heading', { level: 2 })} onClick={() => c().toggleHeading({ level: 2 }).run()}>
           <Heading2 size={16} />
         </B>
-        <B title="Tiêu đề nhỏ" active={editor.isActive('heading', { level: 3 })} onClick={() => c().toggleHeading({ level: 3 }).run()}>
+        <B title="Subheading" active={editor.isActive('heading', { level: 3 })} onClick={() => c().toggleHeading({ level: 3 }).run()}>
           <Heading3 size={16} />
         </B>
         <Sep />
-        <B title="Đậm (Ctrl+B)" active={editor.isActive('bold')} onClick={() => c().toggleBold().run()}>
+        <B title="Bold (Ctrl+B)" active={editor.isActive('bold')} onClick={() => c().toggleBold().run()}>
           <Bold size={16} />
         </B>
-        <B title="Nghiêng (Ctrl+I)" active={editor.isActive('italic')} onClick={() => c().toggleItalic().run()}>
+        <B title="Italic (Ctrl+I)" active={editor.isActive('italic')} onClick={() => c().toggleItalic().run()}>
           <Italic size={16} />
         </B>
-        <B title="Gạch chân (Ctrl+U)" active={editor.isActive('underline')} onClick={() => c().toggleUnderline().run()}>
+        <B title="Underline (Ctrl+U)" active={editor.isActive('underline')} onClick={() => c().toggleUnderline().run()}>
           <Underline size={16} />
         </B>
-        <B title="Gạch ngang" active={editor.isActive('strike')} onClick={() => c().toggleStrike().run()}>
+        <B title="Strikethrough" active={editor.isActive('strike')} onClick={() => c().toggleStrike().run()}>
           <Strikethrough size={16} />
         </B>
         <Sep />
-        <B title="Danh sách chấm" active={editor.isActive('bulletList')} onClick={() => c().toggleBulletList().run()}>
+        <B title="Bulleted list" active={editor.isActive('bulletList')} onClick={() => c().toggleBulletList().run()}>
           <List size={16} />
         </B>
-        <B title="Danh sách số" active={editor.isActive('orderedList')} onClick={() => c().toggleOrderedList().run()}>
+        <B title="Numbered list" active={editor.isActive('orderedList')} onClick={() => c().toggleOrderedList().run()}>
           <ListOrdered size={16} />
         </B>
-        <B title="Trích dẫn" active={editor.isActive('blockquote')} onClick={() => c().toggleBlockquote().run()}>
+        <B title="Quote" active={editor.isActive('blockquote')} onClick={() => c().toggleBlockquote().run()}>
           <Quote size={16} />
         </B>
-        <B title="Đường kẻ ngang" onClick={() => c().setHorizontalRule().run()}>
+        <B title="Divider" onClick={() => c().setHorizontalRule().run()}>
           <Minus size={16} />
         </B>
         <Sep />
-        <B title="Chèn link" active={editor.isActive('link')} onClick={setLink}>
+        <B title="Insert link" active={editor.isActive('link')} onClick={setLink}>
           <Link2 size={16} />
         </B>
-        <B title="Chèn ảnh" onClick={() => fileInput.current?.click()}>
+        <B title="Insert image" onClick={() => fileInput.current?.click()}>
           {uploading > 0 ? <Loader2 size={16} className="animate-spin" /> : <ImagePlus size={16} />}
         </B>
         <Sep />
-        <B title="Hoàn tác (Ctrl+Z)" disabled={!editor.can().undo()} onClick={() => c().undo().run()}>
+        <B title="Undo (Ctrl+Z)" disabled={!editor.can().undo()} onClick={() => c().undo().run()}>
           <Undo2 size={16} />
         </B>
-        <B title="Làm lại (Ctrl+Y)" disabled={!editor.can().redo()} onClick={() => c().redo().run()}>
+        <B title="Redo (Ctrl+Y)" disabled={!editor.can().redo()} onClick={() => c().redo().run()}>
           <Redo2 size={16} />
         </B>
-        {uploading > 0 && <span className="ml-2 text-xs text-muted">Đang upload {uploading} ảnh…</span>}
+        {uploading > 0 && <span className="ml-2 text-xs text-muted">Uploading {uploading} image(s)…</span>}
         <input
           ref={fileInput}
           type="file"

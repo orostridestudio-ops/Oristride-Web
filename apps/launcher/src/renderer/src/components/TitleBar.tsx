@@ -10,13 +10,13 @@ export function TitleBar(): React.JSX.Element {
         <span className="tracking-[0.2em]">OROSTRIDE</span>
       </div>
       <div className="no-drag flex h-full">
-        <WinButton label="Thu nhỏ" onClick={w.minimize}>
+        <WinButton label="Minimize" onClick={w.minimize}>
           <Minus size={16} />
         </WinButton>
-        <WinButton label="Phóng to" onClick={w.toggleMaximize}>
+        <WinButton label="Maximize" onClick={w.toggleMaximize}>
           <Square size={12} />
         </WinButton>
-        <WinButton label="Đóng" onClick={w.close} danger>
+        <WinButton label="Close" onClick={w.close} danger>
           <X size={16} />
         </WinButton>
       </div>

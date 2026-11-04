@@ -6,7 +6,7 @@ import { useAuth } from '../state/auth'
 
 type Mode = 'signin' | 'signup' | 'reset'
 
-const TITLES: Record<Mode, string> = { signin: 'Đăng nhập', signup: 'Tạo tài khoản', reset: 'Quên mật khẩu' }
+const TITLES: Record<Mode, string> = { signin: 'Sign in', signup: 'Create account', reset: 'Reset password' }
 
 export default function Login(): React.JSX.Element {
   const { user } = useAuth()
@@ -38,20 +38,20 @@ export default function Login(): React.JSX.Element {
         if (!r.ok) setError(r.error)
       } else if (mode === 'signup') {
         if (password.length < 6) {
-          setError('Mật khẩu cần ít nhất 6 ký tự.')
+          setError('Password must be at least 6 characters.')
           return
         }
         const r = await auth.signUp(email, password, displayName)
         if (!r.ok) setError(r.error)
         else if (r.needsEmailConfirmation) {
-          setNotice(`Đã gửi email xác nhận tới ${email}. Bấm link trong email rồi quay lại đây đăng nhập.`)
+          setNotice(`We sent a confirmation email to ${email}. Click the link in it, then come back and sign in.`)
           setMode('signin')
           setPassword('')
         }
       } else {
         const r = await auth.resetPassword(email)
         if (!r.ok) setError(r.error)
-        else setNotice(`Nếu ${email} đã đăng ký, bạn sẽ nhận được email hướng dẫn đặt lại mật khẩu.`)
+        else setNotice(`If ${email} has an account, you'll receive an email to reset your password.`)
       }
     } finally {
       setBusy(null)
@@ -102,11 +102,11 @@ export default function Login(): React.JSX.Element {
                   className="flex w-full items-center justify-center gap-3 rounded-lg bg-white py-2.5 font-semibold text-[#1f1f1f] transition hover:bg-white/90 disabled:opacity-50"
                 >
                   <GoogleIcon />
-                  Tiếp tục với Google
+                  Continue with Google
                 </button>
                 <div className="my-5 flex items-center gap-3 text-xs text-muted">
                   <div className="h-px flex-1 bg-line" />
-                  hoặc dùng email
+                  or use email
                   <div className="h-px flex-1 bg-line" />
                 </div>
               </>
@@ -115,12 +115,12 @@ export default function Login(): React.JSX.Element {
             <form onSubmit={(e) => void onSubmit(e)}>
               {mode === 'signup' && (
                 <>
-                  <label className={label}>Tên hiển thị</label>
+                  <label className={label}>Display name</label>
                   <input
                     value={displayName}
                     onChange={(e) => setDisplayName(e.target.value)}
                     maxLength={32}
-                    placeholder="Tên trong game"
+                    placeholder="Your in-game name"
                     className={input}
                     disabled={busy !== null}
                   />
@@ -133,17 +133,17 @@ export default function Login(): React.JSX.Element {
                 autoFocus
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="ban@vidu.com"
+                placeholder="you@example.com"
                 className={input}
                 disabled={busy !== null}
               />
               {mode !== 'reset' && (
                 <>
                   <div className="flex items-baseline justify-between">
-                    <label className={label}>Mật khẩu</label>
+                    <label className={label}>Password</label>
                     {mode === 'signin' && (
                       <button type="button" onClick={() => switchMode('reset')} className="text-xs text-muted hover:text-white">
-                        Quên mật khẩu?
+                        Forgot password?
                       </button>
                     )}
                   </div>
@@ -152,7 +152,7 @@ export default function Login(): React.JSX.Element {
                     required
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    placeholder={mode === 'signup' ? 'Ít nhất 6 ký tự' : ''}
+                    placeholder={mode === 'signup' ? 'At least 6 characters' : ''}
                     autoComplete={mode === 'signup' ? 'new-password' : 'current-password'}
                     className={input}
                     disabled={busy !== null}
@@ -174,21 +174,21 @@ export default function Login(): React.JSX.Element {
                 className="flex w-full items-center justify-center gap-2 rounded-lg bg-brand py-3 font-bold tracking-wide text-white hover:bg-brand-hover disabled:opacity-60"
               >
                 {busy === 'form' && <Loader2 size={18} className="animate-spin" />}
-                {mode === 'signin' ? 'ĐĂNG NHẬP' : mode === 'signup' ? 'TẠO TÀI KHOẢN' : 'GỬI EMAIL ĐẶT LẠI'}
+                {mode === 'signin' ? 'SIGN IN' : mode === 'signup' ? 'CREATE ACCOUNT' : 'SEND RESET EMAIL'}
               </button>
             </form>
 
             <p className="mt-5 text-center text-sm text-muted">
               {mode === 'signin' ? (
                 <>
-                  Chưa có tài khoản?{' '}
+                  Don't have an account?{' '}
                   <button onClick={() => switchMode('signup')} className="font-semibold text-white hover:underline">
-                    Đăng ký
+                    Sign up
                   </button>
                 </>
               ) : (
                 <button onClick={() => switchMode('signin')} className="font-semibold text-white hover:underline">
-                  ← Quay lại đăng nhập
+                  ← Back to sign in
                 </button>
               )}
             </p>
@@ -209,18 +209,18 @@ function GoogleWaiting({ onCancel }: { onCancel(): void }): React.JSX.Element {
     <div className="flex flex-col items-center gap-4 py-6 text-center">
       <Loader2 size={36} className="animate-spin text-brand" />
       <div>
-        <div className="font-semibold">Đang chờ đăng nhập trên trình duyệt…</div>
+        <div className="font-semibold">Waiting for you to sign in in your browser…</div>
         <p className="mt-1 flex items-center justify-center gap-1 text-sm text-muted">
-          Hoàn tất trong tab vừa mở <ExternalLink size={14} />
+          Finish in the tab that just opened <ExternalLink size={14} />
         </p>
       </div>
       {slow && (
         <p className="text-xs text-muted">
-          Trình duyệt báo lỗi hoặc không quay lại launcher? Bấm Huỷ rồi thử lại, hoặc dùng email.
+          Browser showed an error or didn't return to the launcher? Cancel and try again, or use email.
         </p>
       )}
       <button onClick={onCancel} className="rounded-lg bg-white/10 px-4 py-2 text-sm hover:bg-white/20">
-        Huỷ
+        Cancel
       </button>
     </div>
   )

@@ -31,7 +31,9 @@ export const IPC = {
   installPrepare: 'install:prepare',
   installChooseFolder: 'install:choose-folder',
   appNavigate: 'app:navigate',
-  appQuit: 'app:quit'
+  appQuit: 'app:quit',
+  appConfirmQuit: 'app:confirm-quit',
+  storeClaim: 'store:claim'
 } as const
 
 /** Thông tin cho hộp thoại "Cài đặt game" trước khi tải. */
@@ -90,8 +92,14 @@ export interface LauncherApi {
     info(): Promise<AppInfo>
     /** Main yêu cầu chuyển trang (ví dụ bấm vào thông báo Windows). */
     onNavigate(cb: (path: string) => void): () => void
-    /** Thoát hẳn launcher (hỏi lại nếu đang tải). */
-    quit(): void
+    /** Thoát hẳn launcher. force = đã xác nhận (bỏ qua câu hỏi khi đang tải). */
+    quit(force?: boolean): void
+    /** Main hỏi xác nhận thoát vì còn game đang tải (danh sách tên game). */
+    onConfirmQuit(cb: (downloading: string[]) => void): () => void
+  }
+  store: {
+    /** Nhận game miễn phí vào Library. */
+    claim(gameId: string): Promise<ActionResult>
   }
   catalog: {
     games(): Promise<GameInfo[]>

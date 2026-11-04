@@ -7,7 +7,7 @@ import { isBusy, statusLabel } from '../lib/installStatus'
 import { useGameAction } from '../lib/useGameAction'
 
 /**
- * Nút hành động chính của một game: TẢI VỀ / CẬP NHẬT / CHƠI, hoặc thanh tiến trình
+ * Nút hành động chính của một game: GET / INSTALL / UPDATE / PLAY, hoặc thanh tiến trình
  * kèm tạm dừng · tiếp tục · huỷ khi đang tải.
  */
 export function PlayButton({
@@ -49,6 +49,9 @@ export function PlayButton({
           v{state.installedVersion} → v{state.latestVersion}
         </span>
       )}
+      {!game.owned && !game.isFree && !state?.installedVersion && (
+        <span className="text-center text-xs text-white/60">Purchases are coming soon.</span>
+      )}
       {error && <span className="rounded-lg bg-red-500/15 px-3 py-2 text-xs text-red-300">{error}</span>}
     </div>
   )
@@ -81,20 +84,20 @@ function ProgressPanel({ gameId, state, large }: { gameId: string; state: Instal
           <div className="truncate text-xs text-muted">
             {showBytes ? `${formatBytes(done)} / ${formatBytes(total)}` : ' '}
             {state.status === 'downloading' && state.speed ? ` · ${formatBytes(state.speed)}/s` : ''}
-            {eta !== null && eta > 0 ? ` · còn ${formatDuration(eta)}` : ''}
+            {eta !== null && eta > 0 ? ` · ${formatDuration(eta)} left` : ''}
           </div>
         </div>
         <div className="flex shrink-0 gap-1">
           {paused ? (
-            <IconButton label="Tiếp tục" onClick={act(() => api.start(gameId))}>
+            <IconButton label="Resume" onClick={act(() => api.start(gameId))}>
               <Play size={16} fill="currentColor" />
             </IconButton>
           ) : (
-            <IconButton label="Tạm dừng" onClick={act(() => api.pause(gameId))} disabled={!canPause}>
+            <IconButton label="Pause" onClick={act(() => api.pause(gameId))} disabled={!canPause}>
               <Pause size={16} fill="currentColor" />
             </IconButton>
           )}
-          <IconButton label="Huỷ" onClick={act(() => api.cancel(gameId))} disabled={state.status === 'installing'}>
+          <IconButton label="Cancel" onClick={act(() => api.cancel(gameId))} disabled={state.status === 'installing'}>
             <X size={16} />
           </IconButton>
         </div>

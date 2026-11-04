@@ -13,8 +13,8 @@ export default function NewsArticle(): React.JSX.Element {
   const item = news.find((n) => n.id === id)
   const html = useMemo(() => sanitizeArticle(item?.bodyHtml ?? ''), [item?.bodyHtml])
 
-  if (loading) return <div className="p-8 text-muted">Đang tải…</div>
-  if (!item) return <div className="p-8 text-muted">Không tìm thấy bài viết.</div>
+  if (loading) return <div className="p-8 text-muted">Loading…</div>
+  if (!item) return <div className="p-8 text-muted">Article not found.</div>
 
   const game = item.gameId ? games.find((g) => g.id === item.gameId) : undefined
   const more = news.filter((n) => n.id !== item.id && (!item.gameId || n.gameId === item.gameId)).slice(0, 3)
@@ -35,7 +35,7 @@ export default function NewsArticle(): React.JSX.Element {
           onClick={() => navigate(-1)}
           className="absolute top-5 left-6 inline-flex items-center gap-2 rounded-lg bg-black/40 px-3 py-1.5 text-sm backdrop-blur hover:bg-black/60"
         >
-          <ArrowLeft size={16} /> Quay lại
+          <ArrowLeft size={16} /> Back
         </button>
       </div>
 
@@ -65,13 +65,13 @@ export default function NewsArticle(): React.JSX.Element {
             rel="noopener noreferrer"
             className="mt-8 inline-flex items-center gap-2 rounded-lg bg-white/10 px-4 py-2 text-sm hover:bg-white/20"
           >
-            Đọc bài gốc <ExternalLink size={14} />
+            Read the full post <ExternalLink size={14} />
           </a>
         )}
 
         {more.length > 0 && (
           <section className="mt-14 border-t border-line pt-8">
-            <h2 className="mb-4 font-display text-xl font-bold">Tin khác</h2>
+            <h2 className="mb-4 font-display text-xl font-bold">More news</h2>
             <NewsList news={more} games={games} />
           </section>
         )}

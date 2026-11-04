@@ -24,7 +24,7 @@ export default function Login(): React.JSX.Element {
     setError(null)
     const { error: err } = await supabase.auth.signInWithPassword({ email, password })
     setBusy(false)
-    if (err) setError(err.code === 'invalid_credentials' ? 'Email hoặc mật khẩu không đúng.' : errorText(err))
+    if (err) setError(err.code === 'invalid_credentials' ? 'Incorrect email or password.' : errorText(err))
   }
 
   return (
@@ -33,12 +33,12 @@ export default function Login(): React.JSX.Element {
         <div className="mb-1 flex items-center gap-2 text-lg font-bold">
           <Logo size={24} /> Orostride CMS
         </div>
-        <p className="mb-6 text-sm text-muted">Dành cho thành viên studio. Đăng nhập bằng tài khoản đã được cấp quyền admin.</p>
+        <p className="mb-6 text-sm text-muted">For studio members. Sign in with an account that has admin access.</p>
         <button
           onClick={() => void google()}
           className="mb-5 flex w-full items-center justify-center gap-2 rounded-lg bg-white py-2.5 font-semibold text-[#1f1f1f] hover:bg-white/90"
         >
-          Đăng nhập bằng Google
+          Sign in with Google
         </button>
         <form onSubmit={(e) => void submit(e)} className="flex flex-col gap-3">
           <input
@@ -52,7 +52,7 @@ export default function Login(): React.JSX.Element {
           <input
             type="password"
             required
-            placeholder="Mật khẩu"
+            placeholder="Password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             className="rounded-lg border border-line bg-bg px-3 py-2.5 outline-none focus:border-brand"
@@ -62,7 +62,7 @@ export default function Login(): React.JSX.Element {
             disabled={busy}
             className="flex items-center justify-center gap-2 rounded-lg bg-brand py-2.5 font-bold text-white hover:bg-brand-hover disabled:opacity-60"
           >
-            {busy && <Loader2 size={16} className="animate-spin" />} Đăng nhập
+            {busy && <Loader2 size={16} className="animate-spin" />} Sign in
           </button>
         </form>
       </div>

@@ -5,11 +5,13 @@ import App from './App'
 import { AuthProvider } from './state/auth'
 import { CatalogProvider } from './state/catalog'
 import { InstallDialogProvider } from './state/installDialog'
+import { ConfirmProvider } from './state/confirm'
 import './index.css'
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <HashRouter>
+      <ConfirmProvider>
       <AuthProvider>
         <CatalogProvider>
           <InstallDialogProvider>
@@ -17,6 +19,7 @@ createRoot(document.getElementById('root')!).render(
           </InstallDialogProvider>
         </CatalogProvider>
       </AuthProvider>
+      </ConfirmProvider>
     </HashRouter>
   </StrictMode>
 )

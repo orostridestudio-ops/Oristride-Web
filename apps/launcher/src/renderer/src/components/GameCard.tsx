@@ -20,16 +20,16 @@ export function GameCard({ game, state }: { game: GameInfo; state?: InstallState
   const subtitle = busy
     ? `${statusLabel(state)} · ${pct}%`
     : status === 'update-available'
-      ? `Có bản v${state?.latestVersion}`
+      ? `Update to v${state?.latestVersion}`
       : status === 'running'
-        ? 'Đang chạy'
+        ? 'Running'
         : status === 'error'
-          ? 'Lỗi — bấm Thử lại'
+          ? 'Error — click Retry'
           : state?.installedVersion
-            ? `Đã cài · v${state.installedVersion}`
+            ? `Installed · v${state.installedVersion}`
             : game.latestVersion
               ? `${game.sizeBytes ? formatBytes(game.sizeBytes) : `v${game.latestVersion}`}`
-              : 'Sắp ra mắt'
+              : 'Coming soon'
 
   return (
     <div className="group flex flex-col gap-2">
@@ -50,7 +50,7 @@ export function GameCard({ game, state }: { game: GameInfo; state?: InstallState
                   : 'bg-red-500/90 text-white'
             }`}
           >
-            {status === 'update-available' ? 'Cập nhật' : status === 'running' ? 'Đang chạy' : 'Lỗi'}
+            {status === 'update-available' ? 'Update' : status === 'running' ? 'Running' : 'Error'}
           </span>
         )}
 
@@ -60,8 +60,8 @@ export function GameCard({ game, state }: { game: GameInfo; state?: InstallState
             <div className="mb-2 flex items-center justify-between text-xs">
               <span className="font-semibold">{pct}%</span>
               <button
-                aria-label={status === 'paused' ? 'Tiếp tục' : 'Tạm dừng'}
-                title={status === 'paused' ? 'Tiếp tục' : 'Tạm dừng'}
+                aria-label={status === 'paused' ? 'Resume' : 'Pause'}
+                title={status === 'paused' ? 'Resume' : 'Pause'}
                 onClick={(e) => {
                   e.preventDefault()
                   void (status === 'paused' ? api.start(game.id) : api.pause(game.id))

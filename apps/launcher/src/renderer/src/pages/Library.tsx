@@ -1,12 +1,13 @@
 import { useMemo, useState } from 'react'
-import { Search, X } from 'lucide-react'
+import { Link } from 'react-router-dom'
+import { Search, Store, X } from 'lucide-react'
 import { useCatalog } from '../state/catalog'
 import { GameCard } from '../components/GameCard'
 import { isBusy } from '../lib/installStatus'
 
 type Filter = 'all' | 'installed'
 
-/** Bỏ dấu tiếng Việt để tìm "sky" hay "nong trai" đều ra. */
+/** Bỏ dấu để tìm không phân biệt dấu. */
 const fold = (s: string): string =>
   s
     .normalize('NFD')
@@ -14,19 +15,21 @@ const fold = (s: string): string =>
     .replace(/đ/gi, 'd')
     .toLowerCase()
 
+/** Library = game người chơi sở hữu (đã Get / đã mua), cộng game đã cài sẵn trên máy. */
 export default function Library(): React.JSX.Element {
   const { games, installs, loading } = useCatalog()
   const [filter, setFilter] = useState<Filter>('all')
   const [query, setQuery] = useState('')
 
-  const isMine = (id: string): boolean => Boolean(installs[id]?.installedVersion) || isBusy(installs[id]?.status)
-  const mineCount = games.filter((g) => isMine(g.id)).length
+  const isInstalled = (id: string): boolean => Boolean(installs[id]?.installedVersion) || isBusy(installs[id]?.status)
+  const mine = games.filter((g) => g.owned || isInstalled(g.id))
+  const installedCount = mine.filter((g) => isInstalled(g.id)).length
 
   const shown = useMemo(() => {
     const q = fold(query.trim())
-    return games.filter(
+    return mine.filter(
       (g) =>
-        (filter === 'all' || isMine(g.id)) &&
+        (filter === 'all' || isInstalled(g.id)) &&
         (!q || fold(g.title).includes(q) || g.tags.some((t) => fold(t).includes(q)))
     )
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -35,13 +38,13 @@ export default function Library(): React.JSX.Element {
   return (
     <div className="px-8 py-6">
       <div className="mb-6 flex flex-wrap items-center gap-4">
-        <h1 className="mr-auto font-display text-3xl font-bold">Thư viện</h1>
+        <h1 className="mr-auto font-display text-3xl font-bold">Library</h1>
         <div className="flex rounded-lg bg-panel p-1 text-sm">
           <Tab active={filter === 'all'} onClick={() => setFilter('all')}>
-            Tất cả <span className="text-muted">{games.length}</span>
+            All <span className="text-muted">{mine.length}</span>
           </Tab>
           <Tab active={filter === 'installed'} onClick={() => setFilter('installed')}>
-            Đã cài <span className="text-muted">{mineCount}</span>
+            Installed <span className="text-muted">{installedCount}</span>
           </Tab>
         </div>
         <div className="relative w-64">
@@ -49,12 +52,12 @@ export default function Library(): React.JSX.Element {
           <input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Tìm game…"
+            placeholder="Search your games…"
             className="w-full rounded-lg border border-line bg-panel py-2 pr-8 pl-9 text-sm outline-none focus:border-brand"
           />
           {query && (
             <button
-              aria-label="Xoá tìm kiếm"
+              aria-label="Clear search"
               onClick={() => setQuery('')}
               className="absolute top-1/2 right-2 -translate-y-1/2 rounded p-0.5 text-muted hover:text-white"
             >
@@ -73,9 +76,20 @@ export default function Library(): React.JSX.Element {
             </div>
           ))}
         </div>
+      ) : mine.length === 0 ? (
+        <div className="flex flex-col items-center gap-4 rounded-2xl border border-dashed border-line py-20 text-center">
+          <Store size={40} className="text-muted" />
+          <div>
+            <div className="font-display text-xl font-bold">Your library is empty</div>
+            <p className="mt-1 text-sm text-muted">Get a game from the Store and it will show up here.</p>
+          </div>
+          <Link to="/" className="rounded-lg bg-brand px-5 py-2.5 text-sm font-bold text-white hover:bg-brand-hover">
+            Browse the Store
+          </Link>
+        </div>
       ) : shown.length === 0 ? (
         <div className="grid place-items-center rounded-xl border border-dashed border-line py-20 text-center text-muted">
-          {query ? `Không có game nào khớp "${query}".` : filter === 'installed' ? 'Bạn chưa cài game nào.' : 'Chưa có game.'}
+          {query ? `No games match "${query}".` : 'No installed games yet.'}
         </div>
       ) : (
         <div className="grid grid-cols-[repeat(auto-fill,minmax(180px,1fr))] gap-6">

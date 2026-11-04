@@ -19,6 +19,13 @@ export interface GameInfo {
   sizeBytes?: number
   tags: string[]
   featured?: boolean
+  /** Miễn phí → người chơi bấm Get để thêm vào Library. */
+  isFree: boolean
+  /** Giá theo đơn vị nhỏ nhất của tiền tệ (USD: cent). Chỉ có nghĩa khi isFree = false. */
+  priceCents: number
+  currency: string
+  /** Người chơi đang đăng nhập đã sở hữu game này (có trong Library). */
+  owned: boolean
 }
 
 export interface NewsItem {

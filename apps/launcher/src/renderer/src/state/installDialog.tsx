@@ -91,20 +91,20 @@ function InstallDialog({ game, onClose }: { game: GameInfo; onClose(started: boo
           <div className="absolute inset-0 bg-gradient-to-t from-panel to-transparent" />
           <button
             onClick={() => onClose(false)}
-            aria-label="Đóng hộp thoại cài đặt"
+            aria-label="Close install dialog"
             className="absolute top-3 right-3 grid size-8 place-items-center rounded-full bg-black/40 hover:bg-black/60"
           >
             <X size={16} />
           </button>
           <div className="absolute bottom-3 left-6">
-            <div className="text-xs font-semibold tracking-wide text-muted uppercase">Cài đặt</div>
+            <div className="text-xs font-semibold tracking-wide text-muted uppercase">Install</div>
             <div className="font-display text-2xl font-bold">{game.title}</div>
           </div>
         </div>
 
         <div className="flex flex-col gap-5 p-6">
           <div>
-            <div className="mb-1.5 text-xs font-semibold text-muted uppercase">Thư mục cài</div>
+            <div className="mb-1.5 text-xs font-semibold text-muted uppercase">Install location</div>
             <div className="flex gap-2">
               <div
                 className="flex min-w-0 flex-1 items-center gap-2 rounded-lg border border-line bg-bg px-3 py-2 text-sm"
@@ -118,15 +118,15 @@ function InstallDialog({ game, onClose }: { game: GameInfo; onClose(started: boo
                 disabled={busy}
                 className="rounded-lg bg-white/10 px-4 text-sm hover:bg-white/20"
               >
-                Đổi…
+                Change…
               </button>
             </div>
           </div>
 
           <div className="grid grid-cols-2 gap-3">
-            <Stat label="Dung lượng cần" value={plan ? (plan.requiredBytes != null ? formatBytes(plan.requiredBytes) : '—') : '…'} />
+            <Stat label="Download size" value={plan ? (plan.requiredBytes != null ? formatBytes(plan.requiredBytes) : '—') : '…'} />
             <Stat
-              label="Còn trống trên ổ"
+              label="Free space on drive"
               value={plan ? (plan.freeBytes != null ? formatBytes(plan.freeBytes) : '—') : '…'}
               warn={notEnough}
               icon={<HardDrive size={14} />}
@@ -136,7 +136,7 @@ function InstallDialog({ game, onClose }: { game: GameInfo; onClose(started: boo
           {notEnough && (
             <div className="flex gap-2 rounded-lg bg-red-500/15 px-3 py-2 text-sm text-red-300">
               <AlertTriangle size={16} className="mt-0.5 shrink-0" />
-              Ổ đĩa không đủ chỗ. Hãy chọn thư mục ở ổ khác hoặc dọn bớt dung lượng.
+              Not enough free space. Choose a folder on another drive or free up some space.
             </div>
           )}
 
@@ -147,14 +147,14 @@ function InstallDialog({ game, onClose }: { game: GameInfo; onClose(started: boo
               onChange={(e) => setShortcut(e.target.checked)}
               className="size-4 accent-[var(--color-brand)]"
             />
-            Tạo shortcut ngoài Desktop
+            Create desktop shortcut
           </label>
 
           {error && <div className="rounded-lg bg-red-500/15 px-3 py-2 text-sm text-red-300">{error}</div>}
 
           <div className="flex justify-end gap-2 pt-1">
             <button onClick={() => onClose(false)} disabled={busy} className="rounded-lg px-4 py-2.5 text-sm text-muted hover:text-white">
-              Huỷ
+              Cancel
             </button>
             <button
               onClick={() => void install()}
@@ -162,7 +162,7 @@ function InstallDialog({ game, onClose }: { game: GameInfo; onClose(started: boo
               className="flex items-center gap-2 rounded-lg bg-brand px-6 py-2.5 text-sm font-bold tracking-wide text-white hover:bg-brand-hover disabled:opacity-50"
             >
               {busy ? <Loader2 size={16} className="animate-spin" /> : <Download size={16} />}
-              CÀI ĐẶT
+              INSTALL
             </button>
           </div>
         </div>

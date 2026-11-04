@@ -8,8 +8,8 @@ const ALLOWED = ['image/png', 'image/jpeg', 'image/webp', 'image/gif']
  * Tên file ngẫu nhiên để không bao giờ ghi đè ảnh cũ (link cũ trong bài viết vẫn sống).
  */
 export async function uploadImage(file: File, folder: string): Promise<string> {
-  if (!ALLOWED.includes(file.type)) throw new Error('Chỉ nhận ảnh PNG, JPG, WEBP hoặc GIF.')
-  if (file.size > MAX_BYTES) throw new Error('Ảnh lớn hơn 10 MB. Hãy nén bớt (ví dụ squoosh.app).')
+  if (!ALLOWED.includes(file.type)) throw new Error('Only PNG, JPG, WEBP or GIF images are allowed.')
+  if (file.size > MAX_BYTES) throw new Error('Image is larger than 10 MB. Compress it first (e.g. squoosh.app).')
   const ext = file.type.split('/')[1]!.replace('jpeg', 'jpg')
   const now = new Date()
   const path = `${folder}/${now.getFullYear()}/${String(now.getMonth() + 1).padStart(2, '0')}/${crypto.randomUUID()}.${ext}`
@@ -19,7 +19,7 @@ export async function uploadImage(file: File, folder: string): Promise<string> {
     upsert: false
   })
   if (error) {
-    if (/row-level security|unauthorized|403/i.test(error.message)) throw new Error('Tài khoản không có quyền upload ảnh.')
+    if (/row-level security|unauthorized|403/i.test(error.message)) throw new Error('Your account is not allowed to upload images.')
     throw new Error(error.message)
   }
   return supabase.storage.from('media').getPublicUrl(path).data.publicUrl

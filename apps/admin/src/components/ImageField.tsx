@@ -54,7 +54,7 @@ export function ImageField({
             <img src={value} alt="" className="absolute inset-0 size-full object-cover" />
             <button
               type="button"
-              title="Bỏ ảnh"
+              title="Remove image"
               onClick={(e) => {
                 e.stopPropagation()
                 onChange(null)
@@ -67,7 +67,7 @@ export function ImageField({
         ) : (
           <div className="flex flex-col items-center gap-1 p-4 text-center text-xs text-muted">
             {busy ? <Loader2 className="animate-spin" /> : <ImagePlus />}
-            {busy ? 'Đang upload…' : 'Bấm hoặc kéo thả ảnh vào đây'}
+            {busy ? 'Uploading…' : 'Click or drop an image here'}
           </div>
         )}
         {busy && value && (

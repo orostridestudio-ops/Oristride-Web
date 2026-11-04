@@ -7,11 +7,11 @@ import { isAbsolute, resolve, sep } from 'node:path'
  */
 export function safeJoin(root: string, relPath: string): string {
   if (!relPath || isAbsolute(relPath) || /^[a-zA-Z]:/.test(relPath) || relPath.includes('\0')) {
-    throw new Error(`Đường dẫn không hợp lệ trong manifest: ${relPath}`)
+    throw new Error(`Invalid path in manifest: ${relPath}`)
   }
   const base = resolve(root)
   const full = resolve(base, relPath)
-  if (!full.startsWith(base + sep)) throw new Error(`Đường dẫn thoát khỏi thư mục cài: ${relPath}`)
+  if (!full.startsWith(base + sep)) throw new Error(`Path escapes the install folder: ${relPath}`)
   return full
 }
 

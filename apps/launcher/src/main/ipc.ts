@@ -1,6 +1,6 @@
 import { app, BrowserWindow, ipcMain, type IpcMainEvent, type IpcMainInvokeEvent } from 'electron'
 import { IPC, type AppInfo } from '@shared/ipc'
-import { getGames, getNews } from './services/catalog'
+import { claimFreeGame, getGames, getNews } from './services/catalog'
 import { CDN_URL } from './services/config'
 import {
   cancelInstall,
@@ -27,7 +27,7 @@ import {
 } from './services/auth'
 
 function str(value: unknown, max = 320): string {
-  if (typeof value !== 'string' || value.length > max) throw new Error('Tham số không hợp lệ')
+  if (typeof value !== 'string' || value.length > max) throw new Error('Invalid argument')
   return value
 }
 
@@ -35,7 +35,7 @@ const winOf = (e: IpcMainEvent | IpcMainInvokeEvent): BrowserWindow | null => Br
 
 /** gameId đến từ renderer → kiểm tra dạng trước khi dùng. */
 function gameIdArg(value: unknown): string {
-  if (typeof value !== 'string' || !/^[a-z0-9][a-z0-9-]{1,48}$/.test(value)) throw new Error('gameId không hợp lệ')
+  if (typeof value !== 'string' || !/^[a-z0-9][a-z0-9-]{1,48}$/.test(value)) throw new Error('Invalid gameId')
   return value
 }
 
@@ -61,6 +61,7 @@ export function registerIpc(): void {
 
   ipcMain.handle(IPC.catalogGames, () => getGames())
   ipcMain.handle(IPC.catalogNews, () => getNews())
+  ipcMain.handle(IPC.storeClaim, (_e, id) => claimFreeGame(gameIdArg(id)))
 
   ipcMain.handle(IPC.installStates, () => getInstallStates())
   ipcMain.handle(IPC.installStart, (_e, id, opts) => {
@@ -74,16 +75,16 @@ export function registerIpc(): void {
     prepareInstall(gameIdArg(id), typeof root === 'string' ? str(root, 260) : undefined)
   )
   ipcMain.handle(IPC.installChooseFolder, (e, def) =>
-    pickFolder(winOf(e), typeof def === 'string' ? def : '', 'Chọn thư mục cài game')
+    pickFolder(winOf(e), typeof def === 'string' ? def : '', 'Choose install folder')
   )
-  ipcMain.on(IPC.appQuit, () => void requestQuit())
+  ipcMain.on(IPC.appQuit, (_e, force) => requestQuit(force === true))
   ipcMain.handle(IPC.settingsUpdate, (_e, patch) =>
     updateSettings({ closeToTray: typeof patch?.closeToTray === 'boolean' ? patch.closeToTray : undefined })
   )
   ipcMain.handle(IPC.installPause, (_e, id) => pauseInstall(gameIdArg(id)))
   ipcMain.handle(IPC.installCancel, (_e, id) => cancelInstall(gameIdArg(id)))
   ipcMain.handle(IPC.installVerify, (_e, id) => verifyGame(gameIdArg(id)))
-  ipcMain.handle(IPC.installUninstall, (e, id) => uninstallGame(gameIdArg(id), winOf(e)))
+  ipcMain.handle(IPC.installUninstall, (_e, id) => uninstallGame(gameIdArg(id)))
   ipcMain.handle(IPC.installOpenFolder, (_e, id) => openInstallFolder(gameIdArg(id)))
   ipcMain.handle(IPC.gamePlay, (e, id) => playGame(gameIdArg(id), winOf(e)))
 

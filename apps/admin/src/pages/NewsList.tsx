@@ -7,9 +7,9 @@ import { errorText, supabase, type GameRow, type NewsRow } from '../lib/supabase
 type Filter = 'all' | 'published' | 'scheduled' | 'draft'
 
 export function newsStatus(n: Pick<NewsRow, 'published' | 'published_at'>): { label: string; cls: string; key: Filter } {
-  if (!n.published) return { label: 'Nháp', cls: 'bg-white/10 text-muted', key: 'draft' }
-  if (new Date(n.published_at) > new Date()) return { label: 'Hẹn giờ', cls: 'bg-sky-500/15 text-sky-300', key: 'scheduled' }
-  return { label: 'Đã đăng', cls: 'bg-green-500/15 text-green-300', key: 'published' }
+  if (!n.published) return { label: 'Draft', cls: 'bg-white/10 text-muted', key: 'draft' }
+  if (new Date(n.published_at) > new Date()) return { label: 'Scheduled', cls: 'bg-sky-500/15 text-sky-300', key: 'scheduled' }
+  return { label: 'Published', cls: 'bg-green-500/15 text-green-300', key: 'published' }
 }
 
 export default function NewsList(): React.JSX.Element {
@@ -34,19 +34,19 @@ export default function NewsList(): React.JSX.Element {
   return (
     <div className="mx-auto max-w-5xl p-8">
       <div className="mb-6 flex items-center justify-between">
-        <h1 className="font-display text-3xl font-bold">Tin tức</h1>
+        <h1 className="font-display text-3xl font-bold">News</h1>
         <Link to="/news/new" className="flex items-center gap-2 rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white hover:bg-brand-hover">
-          <Plus size={16} /> Viết bài mới
+          <Plus size={16} /> New article
         </Link>
       </div>
 
       <div className="mb-4 flex gap-1">
         {(
           [
-            ['all', 'Tất cả'],
-            ['published', 'Đã đăng'],
-            ['scheduled', 'Hẹn giờ'],
-            ['draft', 'Nháp']
+            ['all', 'All'],
+            ['published', 'Published'],
+            ['scheduled', 'Scheduled'],
+            ['draft', 'Drafts']
           ] as const
         ).map(([k, label]) => (
           <button
@@ -63,7 +63,7 @@ export default function NewsList(): React.JSX.Element {
       {rows === null ? (
         <Loader2 className="animate-spin text-muted" />
       ) : shown.length === 0 ? (
-        <p className="text-sm text-muted">Chưa có bài nào.</p>
+        <p className="text-sm text-muted">No articles yet.</p>
       ) : (
         <ul className="flex flex-col gap-2">
           {shown.map((n) => {
@@ -86,9 +86,9 @@ export default function NewsList(): React.JSX.Element {
                           {game.title}
                         </span>
                       ) : (
-                        <span>Tin chung</span>
+                        <span>Studio news</span>
                       )}
-                      <span>{new Date(n.published_at).toLocaleString('vi-VN', { dateStyle: 'short', timeStyle: 'short' })}</span>
+                      <span>{new Date(n.published_at).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short' })}</span>
                     </div>
                     <div className="truncate font-semibold">{n.title}</div>
                     <div className="truncate text-sm text-muted">{n.summary || '—'}</div>

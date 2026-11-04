@@ -5,8 +5,8 @@ import { supabase } from '../lib/supabase'
 import { Logo } from './Logo'
 
 const NAV = [
-  { to: '/news', label: 'Tin tức', icon: Newspaper },
-  { to: '/games', label: 'Game', icon: Gamepad2 }
+  { to: '/news', label: 'News', icon: Newspaper },
+  { to: '/games', label: 'Games', icon: Gamepad2 }
 ]
 
 export function Layout(): React.JSX.Element {
@@ -47,7 +47,7 @@ export function Layout(): React.JSX.Element {
             <div className="truncate text-xs text-muted">{session?.user.email}</div>
           </div>
           <button
-            title="Đăng xuất"
+            title="Sign out"
             onClick={() => void supabase.auth.signOut()}
             className="rounded-md p-2 text-muted hover:bg-white/5 hover:text-white"
           >

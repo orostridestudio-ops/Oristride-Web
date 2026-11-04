@@ -21,8 +21,16 @@ export interface GameRow {
   featured: boolean
   sort_order: number
   published: boolean
+  is_free: boolean
+  /** Đơn vị nhỏ nhất của tiền tệ (USD: cent, VND: đồng). */
+  price_cents: number
+  currency: string
   updated_at?: string
 }
+
+/** Số đơn vị nhỏ nhất trong 1 đơn vị tiền tệ (giống launcher). */
+export const MINOR_UNITS: Record<string, number> = { VND: 1, JPY: 1, KRW: 1 }
+export const minorUnits = (currency: string): number => MINOR_UNITS[currency] ?? 100
 
 export interface NewsRow {
   id: string
@@ -39,11 +47,11 @@ export interface NewsRow {
 
 /** Lỗi Supabase → câu dễ hiểu. */
 export function errorText(err: { message?: string; code?: string } | null | undefined): string {
-  const msg = err?.message ?? 'Lỗi không rõ'
+  const msg = err?.message ?? 'Unknown error'
   if (err?.code === '42501' || /row-level security|permission denied/i.test(msg)) {
-    return 'Tài khoản không có quyền admin cho thao tác này.'
+    return 'Your account is not allowed to do this (admin only).'
   }
-  if (err?.code === '23505') return 'Mã (id) này đã tồn tại.'
-  if (/fetch|network/i.test(msg)) return 'Không kết nối được Supabase. Kiểm tra mạng.'
+  if (err?.code === '23505') return 'This id already exists.'
+  if (/fetch|network/i.test(msg)) return 'Can\'t reach Supabase. Check your connection.'
   return msg
 }

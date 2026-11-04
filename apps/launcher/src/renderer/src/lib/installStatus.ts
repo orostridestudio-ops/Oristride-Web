@@ -9,22 +9,22 @@ export function isBusy(status: InstallStatus | undefined): boolean {
 export function statusLabel(state: InstallState | undefined): string {
   switch (state?.status) {
     case 'downloading':
-      return state.installedVersion ? 'Đang cập nhật' : 'Đang tải'
+      return state.installedVersion ? 'Updating' : 'Downloading'
     case 'verifying':
-      return state.job === 'verify' ? 'Đang kiểm tra file' : 'Đang chuẩn bị'
+      return state.job === 'verify' ? 'Verifying files' : 'Preparing'
     case 'installing':
-      return 'Đang cài đặt'
+      return 'Installing'
     case 'paused':
-      return 'Đã tạm dừng'
+      return 'Paused'
     case 'installed':
-      return 'Đã cài'
+      return 'Installed'
     case 'update-available':
-      return 'Có cập nhật'
+      return 'Update available'
     case 'running':
-      return 'Đang chạy'
+      return 'Running'
     case 'error':
-      return 'Lỗi'
+      return 'Error'
     default:
-      return 'Chưa cài'
+      return 'Not installed'
   }
 }

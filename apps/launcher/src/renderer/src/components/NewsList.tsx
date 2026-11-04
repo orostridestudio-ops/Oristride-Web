@@ -12,7 +12,7 @@ export function NewsList({
   /** Bản gọn (cột bên Trang chủ): ảnh nhỏ hơn. */
   compact?: boolean
 }): React.JSX.Element {
-  if (news.length === 0) return <p className="text-sm text-muted">Chưa có tin tức.</p>
+  if (news.length === 0) return <p className="text-sm text-muted">No news yet.</p>
   const gameById = new Map(games.map((g) => [g.id, g]))
 
   return (
