@@ -36,7 +36,7 @@ export default function GameDetail(): React.JSX.Element {
             <h1 className="font-display text-6xl font-black tracking-tight">{game.title}</h1>
             <p className="mt-2 text-lg text-white/80">{game.tagline}</p>
           </div>
-          <PlayButton gameId={game.id} state={install} />
+          <PlayButton game={game} state={install} />
         </div>
       </section>
 

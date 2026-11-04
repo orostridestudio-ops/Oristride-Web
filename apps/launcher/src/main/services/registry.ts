@@ -11,6 +11,8 @@ export interface InstallRecord {
   installPath: string
   size: number
   installedAt: string
+  /** Shortcut ngoài Desktop do launcher tạo (xoá khi gỡ game). */
+  shortcutPath?: string
 }
 
 type Registry = Record<string, InstallRecord>

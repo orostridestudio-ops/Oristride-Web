@@ -31,6 +31,23 @@ body {
   overflow: hidden;
 }
 
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Viền focus rõ ràng khi dùng bàn phím (Tab) */
+:focus-visible {
+  outline: 2px solid var(--color-brand);
+  outline-offset: 2px;
+}
+
 /* Vùng kéo cửa sổ cho thanh tiêu đề tự vẽ */
 .drag {
   -webkit-app-region: drag;

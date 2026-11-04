@@ -97,14 +97,37 @@ function broadcastUser(user: AuthUser | null): void {
 }
 
 let listening = false
+/** Người chơi renderer đang hiển thị (id) — chỉ gửi lại khi thật sự đổi. */
+let lastBroadcastId: string | null | undefined
+
 function ensureListener(): void {
   if (listening) return
   listening = true
   supabase().auth.onAuthStateChange((event, session) => {
-    if (event === 'SIGNED_IN' || event === 'SIGNED_OUT' || event === 'USER_UPDATED') {
-      broadcastUser(toAuthUser(session?.user))
+    if (event === 'SIGNED_OUT') {
+      lastBroadcastId = null
+      broadcastUser(null)
+      return
+    }
+    // TOKEN_REFRESHED / INITIAL_SESSION: phiên vừa khôi phục được (ví dụ lượt làm mới đầu tiên
+    // lúc khởi động bị lỗi mạng, lượt tự làm mới sau đó thành công) → báo cho giao diện.
+    const user = toAuthUser(session?.user)
+    if (user && (event === 'SIGNED_IN' || event === 'USER_UPDATED' || user.id !== lastBroadcastId)) {
+      lastBroadcastId = user.id
+      broadcastUser(user)
     }
   })
+}
+
+/** Người chơi trong phiên đã lưu trên máy (không cần mạng). */
+async function storedUser(): Promise<AuthUser | null> {
+  const raw = (await loadStore())['oro-auth']
+  if (!raw) return null
+  try {
+    return toAuthUser((JSON.parse(raw) as { user?: User }).user)
+  } catch {
+    return null
+  }
 }
 
 /** Lỗi Supabase → câu tiếng Việt cho người chơi. */
@@ -133,9 +156,23 @@ function friendly(err: { code?: string; message?: string; status?: number } | nu
 
 export async function getCurrentUser(): Promise<AuthUser | null> {
   ensureListener()
-  // getSession đọc phiên đã lưu và tự làm mới token nếu sắp hết hạn.
-  const { data } = await supabase().auth.getSession()
-  return toAuthUser(data.session?.user)
+  // getSession đọc phiên đã lưu và tự làm mới token nếu đã hết hạn.
+  const { data, error } = await supabase().auth.getSession()
+  if (error) console.warn('[auth] getSession:', error.name, error.message)
+  const user = toAuthUser(data.session?.user)
+  if (user) {
+    lastBroadcastId = user.id
+    return user
+  }
+  // Làm mới thất bại vì mạng (mất mạng, máy chủ chậm lúc khởi động) nhưng phiên vẫn còn trên máy:
+  // vẫn cho vào launcher (chơi được game đã cài). supabase-js tự thử làm mới lại sau đó.
+  // Nếu refresh token bị thu hồi thật, supabase-js xoá phiên khỏi bộ lưu → storedUser() trả null.
+  const offline = await storedUser()
+  if (offline) {
+    console.warn('[auth] dùng phiên đã lưu, sẽ làm mới token khi có mạng')
+    lastBroadcastId = offline.id
+  }
+  return offline
 }
 
 export async function signIn(email: string, password: string): Promise<ActionResult> {

@@ -6,6 +6,11 @@ directories:
 files:
   - out/**
   - package.json
+# Icon cửa sổ / khay hệ thống (đọc từ process.resourcesPath khi đã đóng gói)
+extraResources:
+  - from: resources
+    to: .
+    filter: ['*.png']
 win:
   target:
     - target: nsis

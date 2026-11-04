@@ -3,6 +3,7 @@ import { useCatalog } from '../state/catalog'
 import { GameArt } from '../components/GameArt'
 import { PlayButton } from '../components/PlayButton'
 import { NewsList } from '../components/NewsList'
+import { GameCard } from '../components/GameCard'
 
 export default function Home(): React.JSX.Element {
   const { games, news, installs, loading } = useCatalog()
@@ -25,26 +26,16 @@ export default function Home(): React.JSX.Element {
             <h1 className="font-display text-5xl font-black tracking-tight">{featured.title}</h1>
             <p className="mt-2 text-lg text-white/80">{featured.tagline}</p>
           </div>
-          <PlayButton gameId={featured.id} state={installs[featured.id]} />
+          <PlayButton game={featured} state={installs[featured.id]} />
         </div>
       </section>
 
       <div className="grid grid-cols-1 gap-8 xl:grid-cols-[1fr_360px]">
         <section>
           <SectionTitle title="Game của studio" link="/library" />
-          <div className="grid grid-cols-2 gap-4 lg:grid-cols-3">
+          <div className="grid grid-cols-[repeat(auto-fill,minmax(170px,1fr))] gap-5">
             {games.map((g) => (
-              <Link
-                key={g.id}
-                to={`/games/${g.id}`}
-                className="group overflow-hidden rounded-xl border border-line bg-panel transition hover:-translate-y-1 hover:border-white/20"
-              >
-                <GameArt game={g} variant="cover" className="aspect-[3/4] w-full" />
-                <div className="p-3">
-                  <div className="font-semibold">{g.title}</div>
-                  <div className="text-xs text-muted">{g.tags.join(' · ')}</div>
-                </div>
-              </Link>
+              <GameCard key={g.id} game={g} state={installs[g.id]} />
             ))}
           </div>
         </section>

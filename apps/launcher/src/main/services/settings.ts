@@ -5,11 +5,12 @@ import type { AppSettings } from '@shared/ipc'
 
 interface StoredSettings {
   installRoot?: string
+  closeToTray?: boolean
 }
 
 const file = (): string => join(app.getPath('userData'), 'settings.json')
 
-function defaultInstallRoot(): string {
+export function defaultInstallRoot(): string {
   if (process.platform === 'win32') return join(process.env.SystemDrive ?? 'C:', '\\', 'Orostride Games')
   return join(app.getPath('home'), 'Orostride Games')
 }
@@ -36,6 +37,11 @@ export async function getInstallRoot(): Promise<string> {
   return (await load()).installRoot ?? defaultInstallRoot()
 }
 
+/** Đọc đồng bộ từ cache (đã nạp lúc khởi động) — dùng trong sự kiện đóng cửa sổ. */
+export function closeToTraySync(): boolean {
+  return cache?.closeToTray ?? true
+}
+
 /** Dung lượng trống của ổ chứa `dir` (đi ngược lên thư mục cha gần nhất đang tồn tại). */
 export async function freeBytesAt(dir: string): Promise<number | null> {
   let current = dir
@@ -52,21 +58,37 @@ export async function freeBytesAt(dir: string): Promise<number | null> {
 }
 
 export async function getSettings(): Promise<AppSettings> {
-  const installRoot = await getInstallRoot()
-  return { installRoot, freeBytes: await freeBytesAt(installRoot) }
+  const s = await load()
+  const installRoot = s.installRoot ?? defaultInstallRoot()
+  return { installRoot, freeBytes: await freeBytesAt(installRoot), closeToTray: s.closeToTray ?? true }
 }
 
-/** Mở hộp thoại chọn thư mục. Chỉ ảnh hưởng tới game cài mới; game đã cài giữ nguyên chỗ cũ. */
-export async function chooseInstallRoot(win: BrowserWindow | null): Promise<AppSettings> {
-  const current = await getInstallRoot()
+export async function updateSettings(patch: Partial<Pick<AppSettings, 'closeToTray'>>): Promise<AppSettings> {
+  const next = { ...(await load()) }
+  if (typeof patch.closeToTray === 'boolean') next.closeToTray = patch.closeToTray
+  await save(next)
+  return getSettings()
+}
+
+/** Hộp thoại chọn một thư mục. */
+export async function pickFolder(win: BrowserWindow | null, defaultPath: string, title: string): Promise<string | null> {
   const opts = {
-    title: 'Chọn thư mục cài game',
-    defaultPath: current,
+    title,
+    defaultPath,
     properties: ['openDirectory', 'createDirectory'] as Array<'openDirectory' | 'createDirectory'>
   }
   const result = win ? await dialog.showOpenDialog(win, opts) : await dialog.showOpenDialog(opts)
-  if (!result.canceled && result.filePaths[0]) {
-    await save({ ...(await load()), installRoot: result.filePaths[0] })
-  }
+  return result.canceled || !result.filePaths[0] ? null : result.filePaths[0]
+}
+
+/** Đổi thư mục cài mặc định. Chỉ ảnh hưởng game cài mới; game đã cài giữ nguyên chỗ cũ. */
+export async function chooseInstallRoot(win: BrowserWindow | null): Promise<AppSettings> {
+  const picked = await pickFolder(win, await getInstallRoot(), 'Chọn thư mục cài game mặc định')
+  if (picked) await save({ ...(await load()), installRoot: picked })
   return getSettings()
+}
+
+/** Nạp settings vào cache lúc khởi động. */
+export async function initSettings(): Promise<void> {
+  await load()
 }

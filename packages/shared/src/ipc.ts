@@ -26,8 +26,28 @@ export const IPC = {
   authResetPassword: 'auth:reset-password',
   authSignInWithGoogle: 'auth:sign-in-google',
   authCancelGoogle: 'auth:cancel-google',
-  authSignOut: 'auth:sign-out'
+  authSignOut: 'auth:sign-out',
+  settingsUpdate: 'settings:update',
+  installPrepare: 'install:prepare',
+  installChooseFolder: 'install:choose-folder',
+  appNavigate: 'app:navigate',
+  appQuit: 'app:quit'
 } as const
+
+/** Thông tin cho hộp thoại "Cài đặt game" trước khi tải. */
+export interface InstallPlan {
+  /** Thư mục cha sẽ chứa game (mặc định trong Cài đặt, hoặc người chơi vừa chọn). */
+  installRoot: string
+  /** Thư mục game thực tế: <installRoot>/<Tên game> */
+  installPath: string
+  requiredBytes: number | null
+  freeBytes: number | null
+}
+
+export interface InstallOptions {
+  installRoot?: string
+  desktopShortcut?: boolean
+}
 
 /** Thông tin người chơi hiển thị trong launcher (không chứa token). */
 export interface AuthUser {
@@ -52,6 +72,8 @@ export interface AppSettings {
   installRoot: string
   /** Dung lượng trống của ổ chứa installRoot (byte), null nếu không đọc được. */
   freeBytes: number | null
+  /** Bấm X → thu xuống khay hệ thống thay vì thoát (mặc định bật). */
+  closeToTray: boolean
 }
 
 /** Kết quả của một hành động: lỗi được trả về dạng dữ liệu để renderer hiển thị. */
@@ -66,6 +88,10 @@ export interface LauncherApi {
   }
   app: {
     info(): Promise<AppInfo>
+    /** Main yêu cầu chuyển trang (ví dụ bấm vào thông báo Windows). */
+    onNavigate(cb: (path: string) => void): () => void
+    /** Thoát hẳn launcher (hỏi lại nếu đang tải). */
+    quit(): void
   }
   catalog: {
     games(): Promise<GameInfo[]>
@@ -74,8 +100,12 @@ export interface LauncherApi {
   install: {
     states(): Promise<InstallState[]>
     onStateChanged(cb: (state: InstallState) => void): () => void
-    /** Tải mới, cập nhật, hoặc tiếp tục sau khi tạm dừng / lỗi. */
-    start(gameId: string): Promise<ActionResult>
+    /** Thông tin cho hộp thoại cài đặt (chỗ cài, dung lượng cần / còn trống). */
+    prepare(gameId: string, installRoot?: string): Promise<InstallPlan>
+    /** Hộp thoại chọn thư mục; null nếu huỷ. */
+    chooseFolder(defaultPath: string): Promise<string | null>
+    /** Tải mới, cập nhật, hoặc tiếp tục sau khi tạm dừng / lỗi. `options` chỉ dùng khi cài mới. */
+    start(gameId: string, options?: InstallOptions): Promise<ActionResult>
     pause(gameId: string): Promise<ActionResult>
     cancel(gameId: string): Promise<ActionResult>
     /** Kiểm tra sha256 toàn bộ file và tải lại file hỏng/thiếu. */
@@ -89,6 +119,7 @@ export interface LauncherApi {
   settings: {
     get(): Promise<AppSettings>
     chooseInstallRoot(): Promise<AppSettings>
+    update(patch: Partial<Pick<AppSettings, 'closeToTray'>>): Promise<AppSettings>
   }
   auth: {
     /** Người chơi đang đăng nhập (đã khôi phục phiên từ lần trước nếu còn hạn), hoặc null. */

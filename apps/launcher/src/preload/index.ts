@@ -10,7 +10,13 @@ const api: LauncherApi = {
     close: () => ipcRenderer.send(IPC.windowClose)
   },
   app: {
-    info: () => ipcRenderer.invoke(IPC.appInfo)
+    info: () => ipcRenderer.invoke(IPC.appInfo),
+    onNavigate: (cb) => {
+      const listener = (_: IpcRendererEvent, path: string): void => cb(path)
+      ipcRenderer.on(IPC.appNavigate, listener)
+      return () => ipcRenderer.removeListener(IPC.appNavigate, listener)
+    },
+    quit: () => ipcRenderer.send(IPC.appQuit)
   },
   catalog: {
     games: () => ipcRenderer.invoke(IPC.catalogGames),
@@ -23,7 +29,9 @@ const api: LauncherApi = {
       ipcRenderer.on(IPC.installStateChanged, listener)
       return () => ipcRenderer.removeListener(IPC.installStateChanged, listener)
     },
-    start: (id) => ipcRenderer.invoke(IPC.installStart, id),
+    prepare: (id, root) => ipcRenderer.invoke(IPC.installPrepare, id, root),
+    chooseFolder: (def) => ipcRenderer.invoke(IPC.installChooseFolder, def),
+    start: (id, opts) => ipcRenderer.invoke(IPC.installStart, id, opts),
     pause: (id) => ipcRenderer.invoke(IPC.installPause, id),
     cancel: (id) => ipcRenderer.invoke(IPC.installCancel, id),
     verify: (id) => ipcRenderer.invoke(IPC.installVerify, id),
@@ -35,7 +43,8 @@ const api: LauncherApi = {
   },
   settings: {
     get: () => ipcRenderer.invoke(IPC.settingsGet),
-    chooseInstallRoot: () => ipcRenderer.invoke(IPC.settingsChooseInstallRoot)
+    chooseInstallRoot: () => ipcRenderer.invoke(IPC.settingsChooseInstallRoot),
+    update: (patch) => ipcRenderer.invoke(IPC.settingsUpdate, patch)
   },
   auth: {
     getUser: () => ipcRenderer.invoke(IPC.authGetUser),

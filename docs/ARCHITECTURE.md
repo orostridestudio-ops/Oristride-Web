@@ -31,6 +31,9 @@ E:\Launcher
 │     │     ├─ registry.ts        installs.json: game nào đã cài, bản nào, ở đâu
 │     │     ├─ settings.ts        settings.json: thư mục cài, dung lượng trống
 │     │     ├─ paths.ts           safeJoin: chặn đường dẫn độc hại trong manifest
+│     │     ├─ shell.ts           Khay hệ thống, thông báo Windows, tiến trình taskbar, hỏi khi thoát
+│     │     ├─ windowState.ts     Nhớ kích thước / vị trí cửa sổ
+│     │     ├─ auth.ts            Supabase Auth (Google, email), phiên mã hoá, dùng phiên đã lưu khi mất mạng
 │     │     └─ updater.ts         Tự cập nhật launcher
 │     ├─ preload/                 Cầu nối an toàn: expose `window.launcher`
 │     └─ renderer/                Giao diện React

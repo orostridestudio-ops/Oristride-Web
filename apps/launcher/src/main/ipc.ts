@@ -12,7 +12,10 @@ import {
   uninstallGame,
   verifyGame
 } from './services/installs'
-import { chooseInstallRoot, getSettings } from './services/settings'
+import { chooseInstallRoot, getSettings, pickFolder, updateSettings } from './services/settings'
+import { requestQuit } from './services/shell'
+import { prepareInstall } from './services/installs'
+import type { InstallOptions } from '@shared/ipc'
 import {
   cancelGoogleSignIn,
   getCurrentUser,
@@ -60,7 +63,23 @@ export function registerIpc(): void {
   ipcMain.handle(IPC.catalogNews, () => getNews())
 
   ipcMain.handle(IPC.installStates, () => getInstallStates())
-  ipcMain.handle(IPC.installStart, (_e, id) => startInstall(gameIdArg(id)))
+  ipcMain.handle(IPC.installStart, (_e, id, opts) => {
+    const o = (opts ?? {}) as InstallOptions
+    return startInstall(gameIdArg(id), {
+      installRoot: typeof o.installRoot === 'string' ? str(o.installRoot, 260) : undefined,
+      desktopShortcut: o.desktopShortcut === true
+    })
+  })
+  ipcMain.handle(IPC.installPrepare, (_e, id, root) =>
+    prepareInstall(gameIdArg(id), typeof root === 'string' ? str(root, 260) : undefined)
+  )
+  ipcMain.handle(IPC.installChooseFolder, (e, def) =>
+    pickFolder(winOf(e), typeof def === 'string' ? def : '', 'Chọn thư mục cài game')
+  )
+  ipcMain.on(IPC.appQuit, () => void requestQuit())
+  ipcMain.handle(IPC.settingsUpdate, (_e, patch) =>
+    updateSettings({ closeToTray: typeof patch?.closeToTray === 'boolean' ? patch.closeToTray : undefined })
+  )
   ipcMain.handle(IPC.installPause, (_e, id) => pauseInstall(gameIdArg(id)))
   ipcMain.handle(IPC.installCancel, (_e, id) => cancelInstall(gameIdArg(id)))
   ipcMain.handle(IPC.installVerify, (_e, id) => verifyGame(gameIdArg(id)))

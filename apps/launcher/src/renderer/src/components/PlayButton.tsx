@@ -1,73 +1,38 @@
 import { useState } from 'react'
-import { Download, Gamepad2, Loader2, Pause, Play, RefreshCw, RotateCcw, X } from 'lucide-react'
-import type { InstallState } from '@shared/catalog'
+import { Loader2, Pause, Play, X } from 'lucide-react'
+import type { GameInfo, InstallState } from '@shared/catalog'
 import type { ActionResult } from '@shared/ipc'
 import { formatBytes, formatDuration } from '../lib/format'
 import { isBusy, statusLabel } from '../lib/installStatus'
+import { useGameAction } from '../lib/useGameAction'
 
 /**
  * Nút hành động chính của một game: TẢI VỀ / CẬP NHẬT / CHƠI, hoặc thanh tiến trình
  * kèm tạm dừng · tiếp tục · huỷ khi đang tải.
  */
 export function PlayButton({
-  gameId,
+  game,
   state,
   size = 'lg'
 }: {
-  gameId: string
+  game: GameInfo
   state?: InstallState
   size?: 'lg' | 'md'
 }): React.JSX.Element {
-  const [pending, setPending] = useState(false)
-  const [actionError, setActionError] = useState<string | null>(null)
-  const api = window.launcher
+  const action = useGameAction(game, state)
   const status = state?.status ?? 'not-installed'
   const sizing = size === 'lg' ? 'h-14 min-w-56 px-8 text-lg' : 'h-11 min-w-40 px-5 text-sm'
 
-  const act = async (fn: () => Promise<ActionResult>): Promise<void> => {
-    setPending(true)
-    setActionError(null)
-    try {
-      const r = await fn()
-      if (!r.ok) setActionError(r.error)
-    } finally {
-      setPending(false)
-    }
-  }
+  if (isBusy(status) && state) return <ProgressPanel gameId={game.id} state={state} large={size === 'lg'} />
 
-  if (isBusy(status) && state) {
-    return (
-      <ProgressPanel
-        state={state}
-        large={size === 'lg'}
-        onPause={() => act(() => api.install.pause(gameId))}
-        onResume={() => act(() => api.install.start(gameId))}
-        onCancel={() => act(() => api.install.cancel(gameId))}
-        error={actionError}
-      />
-    )
-  }
-
-  const errorText = actionError ?? (status === 'error' ? state?.error : null)
-
-  const config = {
-    'not-installed': { label: 'TẢI VỀ', Icon: Download, run: () => api.install.start(gameId) },
-    'update-available': { label: 'CẬP NHẬT', Icon: RefreshCw, run: () => api.install.start(gameId) },
-    installed: { label: 'CHƠI', Icon: Play, run: () => api.game.play(gameId) },
-    running: { label: 'ĐANG CHẠY', Icon: Gamepad2, run: null },
-    error: { label: 'THỬ LẠI', Icon: RotateCcw, run: () => api.install.start(gameId) }
-  }[status as 'installed'] ?? { label: 'TẢI VỀ', Icon: Download, run: () => api.install.start(gameId) }
-
-  const { label, Icon, run } = config
-  const disabled = pending || !run
-
+  const { label, Icon, run, pending, error, passive } = action
   return (
     <div className="flex max-w-80 flex-col items-stretch gap-2">
       <button
-        onClick={run ? () => act(run) : undefined}
-        disabled={disabled}
+        onClick={run ? () => void run() : undefined}
+        disabled={pending || !run}
         className={`inline-flex items-center justify-center gap-3 rounded-xl font-display font-bold tracking-wider text-white shadow-lg transition ${sizing} ${
-          status === 'running'
+          passive
             ? 'cursor-default bg-white/10 shadow-none'
             : 'bg-brand shadow-brand/30 hover:-translate-y-0.5 hover:bg-brand-hover active:translate-y-0 disabled:translate-y-0 disabled:opacity-70'
         }`}
@@ -84,26 +49,20 @@ export function PlayButton({
           v{state.installedVersion} → v{state.latestVersion}
         </span>
       )}
-      {errorText && <span className="rounded-lg bg-red-500/15 px-3 py-2 text-xs text-red-300">{errorText}</span>}
+      {error && <span className="rounded-lg bg-red-500/15 px-3 py-2 text-xs text-red-300">{error}</span>}
     </div>
   )
 }
 
-function ProgressPanel({
-  state,
-  large,
-  onPause,
-  onResume,
-  onCancel,
-  error
-}: {
-  state: InstallState
-  large: boolean
-  onPause(): void
-  onResume(): void
-  onCancel(): void
-  error: string | null
-}): React.JSX.Element {
+function ProgressPanel({ gameId, state, large }: { gameId: string; state: InstallState; large: boolean }): React.JSX.Element {
+  const api = window.launcher.install
+  const [error, setError] = useState<string | null>(null)
+  const act = (fn: () => Promise<ActionResult>) => async (): Promise<void> => {
+    setError(null)
+    const r = await fn()
+    if (!r.ok) setError(r.error)
+  }
+
   const pct = Math.floor((state.progress ?? 0) * 100)
   const paused = state.status === 'paused'
   const showBytes = state.status === 'downloading' || (paused && state.bytesTotal)
@@ -127,15 +86,15 @@ function ProgressPanel({
         </div>
         <div className="flex shrink-0 gap-1">
           {paused ? (
-            <IconButton label="Tiếp tục" onClick={onResume}>
+            <IconButton label="Tiếp tục" onClick={act(() => api.start(gameId))}>
               <Play size={16} fill="currentColor" />
             </IconButton>
           ) : (
-            <IconButton label="Tạm dừng" onClick={onPause} disabled={!canPause}>
+            <IconButton label="Tạm dừng" onClick={act(() => api.pause(gameId))} disabled={!canPause}>
               <Pause size={16} fill="currentColor" />
             </IconButton>
           )}
-          <IconButton label="Huỷ" onClick={onCancel} disabled={state.status === 'installing'}>
+          <IconButton label="Huỷ" onClick={act(() => api.cancel(gameId))} disabled={state.status === 'installing'}>
             <X size={16} />
           </IconButton>
         </div>

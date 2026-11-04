@@ -56,6 +56,32 @@ export default function Settings(): React.JSX.Element {
       </section>
 
       <section className="mb-6 rounded-xl border border-line bg-panel p-5">
+        <h2 className="mb-3 font-semibold">Khi đóng cửa sổ</h2>
+        <label className="flex cursor-pointer items-start gap-3">
+          <button
+            type="button"
+            role="switch"
+            aria-checked={settings?.closeToTray ?? true}
+            onClick={() =>
+              void window.launcher.settings.update({ closeToTray: !(settings?.closeToTray ?? true) }).then(setSettings)
+            }
+            className={`relative mt-0.5 h-5 w-9 shrink-0 rounded-full transition ${settings?.closeToTray ?? true ? 'bg-brand' : 'bg-white/15'}`}
+          >
+            <span
+              className={`absolute top-0.5 size-4 rounded-full bg-white transition-all ${settings?.closeToTray ?? true ? 'left-[18px]' : 'left-0.5'}`}
+            />
+          </button>
+          <span>
+            <span className="block text-sm font-medium">Thu nhỏ xuống khay hệ thống thay vì thoát</span>
+            <span className="block text-xs text-muted">
+              Launcher chạy nền để báo khi có bản cập nhật. Khi đang tải game, launcher luôn chạy nền cho tới khi tải xong.
+              Thoát hẳn: menu tài khoản → Thoát launcher, hoặc chuột phải biểu tượng ở khay.
+            </span>
+          </span>
+        </label>
+      </section>
+
+      <section className="mb-6 rounded-xl border border-line bg-panel p-5">
         <div className="mb-3 flex items-baseline justify-between">
           <h2 className="font-semibold">Game đã cài</h2>
           <span className="text-xs text-muted">Tổng {formatBytes(totalInstalled)}</span>
