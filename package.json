@@ -1,0 +1,11 @@
+{
+  "name": "rocket-launcher",
+  "private": true,
+  "workspaces": ["apps/*", "packages/*", "tools/*"],
+  "scripts": {
+    "dev": "npm run dev -w @launcher/app",
+    "build": "npm run build -w @launcher/app",
+    "typecheck": "npm run typecheck -w @launcher/app",
+    "dist": "npm run dist -w @launcher/app"
+  }
+}

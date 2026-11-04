@@ -1,0 +1,8 @@
+{
+  "name": "@launcher/shared",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Kiểu dữ liệu dùng chung giữa launcher, CLI publisher và backend",
+  "main": "src/index.ts",
+  "types": "src/index.ts"
+}

@@ -1,0 +1,23 @@
+appId: com.rocketgamestudio.launcher
+productName: Rocket Launcher
+directories:
+  output: dist
+  buildResources: build
+files:
+  - out/**
+  - package.json
+win:
+  target:
+    - target: nsis
+      arch: [x64]
+  # TODO: thêm chứng chỉ ký code khi có pháp nhân (certificateFile / azureSignOptions)
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: always
+  shortcutName: Rocket Launcher
+# Kênh tự cập nhật launcher (electron-updater). Khi lên R2 đổi url sang domain CDN thật.
+publish:
+  provider: generic
+  url: http://localhost:8080/launcher
