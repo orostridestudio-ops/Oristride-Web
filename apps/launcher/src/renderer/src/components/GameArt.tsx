@@ -13,7 +13,8 @@ export function GameArt({
   variant: 'cover' | 'banner'
   className?: string
 }): React.JSX.Element {
-  const url = variant === 'banner' ? game.bannerUrl : game.coverUrl
+  // Thiếu loại ảnh này thì dùng loại kia (cắt vừa khung) trước khi rơi về nền màu.
+  const url = variant === 'banner' ? (game.bannerUrl ?? game.coverUrl) : (game.coverUrl ?? game.bannerUrl)
   if (url) {
     return <img src={url} alt={game.title} className={`object-cover ${className}`} draggable={false} />
   }
