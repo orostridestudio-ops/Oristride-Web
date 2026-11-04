@@ -12,7 +12,6 @@ import { closeToTraySync } from './settings'
 let mainWindow: BrowserWindow | null = null
 let tray: Tray | null = null
 let quitting = false
-let trayHintShown = false
 let hasActiveDownloads: () => string[] = () => []
 
 export function resourcePath(name: string): string {
@@ -51,10 +50,6 @@ export function attachMainWindow(win: BrowserWindow, activeDownloads: () => stri
     if (closeToTraySync() || hasActiveDownloads().length > 0) {
       e.preventDefault()
       win.hide()
-      if (!trayHintShown && tray) {
-        trayHintShown = true
-        notify('Orostride is still running', 'The launcher was minimized to the system tray. Right-click the tray icon to quit.')
-      }
     }
   })
 
