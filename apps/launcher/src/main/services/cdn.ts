@@ -19,8 +19,15 @@ async function getJson<T>(key: string, timeoutMs = 10_000): Promise<T> {
   return (await res.json()) as T
 }
 
-export function fetchLatest(gameId: string): Promise<LatestPointer> {
-  return getJson<LatestPointer>(`games/${gameId}/latest.json`)
+export async function fetchLatest(gameId: string): Promise<LatestPointer> {
+  try {
+    return await getJson<LatestPointer>(`games/${gameId}/latest.json`)
+  } catch (err) {
+    if (err instanceof CdnError && err.message.startsWith('Máy chủ chưa có dữ liệu')) {
+      throw new CdnError('Game này chưa có bản phát hành nào để tải.')
+    }
+    throw err
+  }
 }
 
 export async function fetchManifest(pointer: LatestPointer): Promise<GameManifest> {

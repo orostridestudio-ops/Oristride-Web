@@ -1,5 +1,20 @@
 # Phát hành game bằng publisher
 
+## Thêm một game mới vào launcher (2 bước)
+
+1. **Supabase → Table Editor → `games` → Insert row**: điền `id` (chữ thường, gạch ngang, ví dụ
+   `star-quest`), `title`, `tagline`, `description`, `accent` (màu `#rrggbb`), `tags`,
+   `sort_order`. Tích `featured` nếu muốn lên banner Trang chủ. Game hiện ngay trong launcher
+   (dạng "Sắp ra mắt") — bỏ tích `published` nếu muốn giấu tới ngày ra mắt.
+2. **Phát hành bản build** bằng publisher với **cùng `id`**:
+   `npm.cmd run publish-game -- --game star-quest --version 1.0.0 --dir <thư mục build>`
+
+Tin tức: **Table Editor → `news` → Insert row** (`game_id` để trống = tin chung; đặt
+`published_at` ở tương lai để hẹn giờ đăng). Launcher tự thấy thay đổi khi người chơi quay lại
+cửa sổ, hoặc tối đa sau 5 phút. Cấu trúc bảng: `supabase/migrations/`.
+
+## Publisher
+
 Publisher đưa một bản build game (thư mục chứa file `.exe`) lên kho chứa: tính sha256
 từng file, chỉ upload file chưa có, ghi `manifest.json`, cuối cùng mới đổi `latest.json`.
 Người chơi chỉ thấy bản mới khi mọi file đã lên đủ.

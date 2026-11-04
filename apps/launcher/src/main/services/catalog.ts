@@ -1,88 +1,150 @@
+import { mkdir, readFile, rename, writeFile } from 'node:fs/promises'
+import { join } from 'node:path'
+import { app } from 'electron'
 import type { GameInfo, NewsItem } from '@shared/catalog'
 import type { GameManifest } from '@shared/manifest'
+import { supabase } from './auth'
 import { fetchLatest, fetchManifest } from './cdn'
 
 /**
  * Danh mục game & tin tức.
- * Thông tin hiển thị (tên, mô tả, màu…) vẫn là dữ liệu giả — bước sau lấy từ Supabase.
- * Phiên bản mới nhất và dung lượng thì đọc thật từ kho (latest.json + manifest).
+ * - Mô tả game, tin tức: bảng `games`, `news` trên Supabase (studio sửa trong dashboard).
+ * - Phiên bản mới nhất, dung lượng: kho file (latest.json + manifest do publish-game tạo).
+ * - Bản sao lần đọc gần nhất được lưu ở userData/catalog-cache.json để launcher vẫn hiện
+ *   danh sách khi mất mạng.
  */
-const MOCK_GAMES: GameInfo[] = [
-  {
-    id: 'sky-raiders',
-    title: 'Sky Raiders',
-    tagline: 'Bắn máy bay arcade tốc độ cao',
-    description:
-      'Điều khiển phi đội qua những bầu trời rực lửa, nâng cấp vũ khí và đánh bại những con trùm khổng lồ. Game mẫu dùng để thử toàn bộ luồng tải → cập nhật → chơi.',
-    developer: 'Orostride Studio',
-    accent: '#f97316',
-    latestVersion: '1.0.0',
-    sizeBytes: 67 * 1024 * 1024,
-    executable: 'SkyRaiders.exe',
-    tags: ['Hành động', 'Arcade'],
-    featured: true
-  },
-  {
-    id: 'mystic-farm',
-    title: 'Mystic Farm',
-    tagline: 'Nông trại phép thuật thư giãn',
-    description:
-      'Trồng cây thần kỳ, nuôi sinh vật huyền bí và xây dựng ngôi làng của riêng bạn. Game mẫu thứ hai để thử cập nhật nhiều phiên bản.',
-    developer: 'Orostride Studio',
-    accent: '#22c55e',
-    latestVersion: '0.3.1',
-    sizeBytes: 40 * 1024 * 1024,
-    executable: 'MysticFarm.exe',
-    tags: ['Mô phỏng', 'Thư giãn']
-  }
-]
 
-const MOCK_NEWS: NewsItem[] = [
-  {
-    id: 'n1',
-    gameId: 'sky-raiders',
-    title: 'Sky Raiders 1.0 chính thức ra mắt',
-    summary: 'Phiên bản đầy đủ với 12 màn chơi, 5 trùm và chế độ vô tận.',
-    publishedAt: '2026-11-01'
-  },
-  {
-    id: 'n2',
-    gameId: 'mystic-farm',
-    title: 'Mystic Farm: mùa thu hoạch sắp đến',
-    summary: 'Bản cập nhật tới sẽ thêm 8 loại cây mới, sửa lỗi lưu game và tối ưu hiệu năng.',
-    publishedAt: '2026-10-25'
-  },
-  {
-    id: 'n3',
-    title: 'Chào mừng tới Orostride Launcher',
-    summary: 'Nơi tải, cập nhật và chơi tất cả game của Orostride Studio.',
-    publishedAt: '2026-10-20'
-  }
-]
+interface GameRow {
+  id: string
+  title: string
+  tagline: string
+  description: string
+  developer: string
+  accent: string
+  cover_url: string | null
+  banner_url: string | null
+  tags: string[]
+  featured: boolean
+}
 
-/** Manifest mới nhất trên kho của từng game (lần đọc gần nhất). */
+interface NewsRow {
+  id: string
+  game_id: string | null
+  title: string
+  summary: string
+  image_url: string | null
+  url: string | null
+  published_at: string
+}
+
+interface CatalogCache {
+  savedAt: string
+  games: GameInfo[]
+  news: NewsItem[]
+}
+
+const cacheFile = (): string => join(app.getPath('userData'), 'catalog-cache.json')
+
+let games: GameInfo[] = []
+let news: NewsItem[] = []
+let loadedFromDisk = false
 const latestManifests = new Map<string, GameManifest>()
 let lastRefresh = 0
 let refreshing: Promise<void> | null = null
 
-async function refreshFromCdn(): Promise<void> {
+function toGame(r: GameRow): GameInfo {
+  return {
+    id: r.id,
+    title: r.title,
+    tagline: r.tagline,
+    description: r.description,
+    developer: r.developer,
+    accent: r.accent,
+    coverUrl: r.cover_url ?? undefined,
+    bannerUrl: r.banner_url ?? undefined,
+    tags: r.tags ?? [],
+    featured: r.featured
+  }
+}
+
+function toNews(r: NewsRow): NewsItem {
+  return {
+    id: r.id,
+    gameId: r.game_id ?? undefined,
+    title: r.title,
+    summary: r.summary,
+    publishedAt: r.published_at,
+    imageUrl: r.image_url ?? undefined,
+    url: r.url ?? undefined
+  }
+}
+
+async function loadDiskCache(): Promise<void> {
+  if (loadedFromDisk) return
+  loadedFromDisk = true
+  try {
+    const cache = JSON.parse(await readFile(cacheFile(), 'utf8')) as CatalogCache
+    if (games.length === 0) games = cache.games ?? []
+    if (news.length === 0) news = cache.news ?? []
+  } catch {
+    // chưa có cache — lần chạy đầu
+  }
+}
+
+async function saveDiskCache(): Promise<void> {
+  const data: CatalogCache = { savedAt: new Date().toISOString(), games, news }
+  await mkdir(app.getPath('userData'), { recursive: true })
+  await writeFile(cacheFile() + '.tmp', JSON.stringify(data))
+  await rename(cacheFile() + '.tmp', cacheFile())
+}
+
+async function refreshFromSupabase(): Promise<boolean> {
+  const db = supabase()
+  const [g, n] = await Promise.all([
+    db
+      .from('games')
+      .select('id,title,tagline,description,developer,accent,cover_url,banner_url,tags,featured')
+      .order('sort_order', { ascending: true })
+      .order('title', { ascending: true }),
+    db
+      .from('news')
+      .select('id,game_id,title,summary,image_url,url,published_at')
+      .order('published_at', { ascending: false })
+      .limit(50)
+  ])
+  if (g.error || n.error) {
+    console.warn('[catalog] Supabase:', g.error?.message ?? n.error?.message)
+    return false
+  }
+  games = (g.data as GameRow[]).map(toGame)
+  news = (n.data as NewsRow[]).map(toNews)
+  return true
+}
+
+async function refreshManifests(): Promise<void> {
   await Promise.all(
-    MOCK_GAMES.map(async (g) => {
+    games.map(async (g) => {
       try {
-        const manifest = await fetchManifest(await fetchLatest(g.id))
-        latestManifests.set(g.id, manifest)
+        latestManifests.set(g.id, await fetchManifest(await fetchLatest(g.id)))
       } catch (err) {
+        // Game chưa phát hành bản nào, hoặc kho không truy cập được.
         console.warn(`[catalog] ${g.id}:`, (err as Error).message)
       }
     })
   )
+}
+
+async function refreshAll(): Promise<void> {
+  await loadDiskCache()
+  if (await refreshFromSupabase()) await saveDiskCache().catch(() => undefined)
+  await refreshManifests()
   lastRefresh = Date.now()
 }
 
-/** Đọc lại kho nếu dữ liệu đã cũ hơn `maxAgeMs`. */
+/** Đọc lại Supabase + kho file nếu dữ liệu đã cũ hơn `maxAgeMs`. */
 export async function ensureFresh(maxAgeMs = 30_000): Promise<void> {
   if (Date.now() - lastRefresh < maxAgeMs) return
-  refreshing ??= refreshFromCdn().finally(() => (refreshing = null))
+  refreshing ??= refreshAll().finally(() => (refreshing = null))
   await refreshing
 }
 
@@ -96,9 +158,9 @@ export function setLatestManifest(manifest: GameManifest): void {
 
 export async function getGames(): Promise<GameInfo[]> {
   await ensureFresh()
-  return MOCK_GAMES.map((g) => {
+  return games.map((g) => {
     const m = latestManifests.get(g.id)
-    return m ? { ...g, latestVersion: m.version, sizeBytes: m.totalSize, executable: m.executable } : g
+    return m ? { ...g, latestVersion: m.version, sizeBytes: m.totalSize } : g
   })
 }
 
@@ -107,5 +169,6 @@ export async function getGame(gameId: string): Promise<GameInfo | undefined> {
 }
 
 export async function getNews(): Promise<NewsItem[]> {
-  return MOCK_NEWS
+  await ensureFresh()
+  return news
 }

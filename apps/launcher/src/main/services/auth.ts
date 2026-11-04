@@ -63,7 +63,8 @@ const encryptedStorage: SupportedStorage = {
 
 let client: SupabaseClient | null = null
 
-function supabase(): SupabaseClient {
+/** Client Supabase dùng chung (đọc dữ liệu bằng quyền của người chơi đang đăng nhập, hoặc anon). */
+export function supabase(): SupabaseClient {
   client ??= createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
     auth: {
       storage: encryptedStorage,

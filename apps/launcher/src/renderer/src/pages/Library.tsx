@@ -38,7 +38,12 @@ export default function Library(): React.JSX.Element {
                 <div className="min-w-0">
                   <div className="truncate font-semibold">{g.title}</div>
                   <div className="text-xs text-muted">
-                    v{state?.installedVersion ?? g.latestVersion} · {formatBytes(state?.installedSize ?? g.sizeBytes)}
+                    {(() => {
+                      const v = state?.installedVersion ?? g.latestVersion
+                      const size = state?.installedSize ?? g.sizeBytes
+                      if (!v) return 'Sắp ra mắt'
+                      return `v${v}${size ? ` · ${formatBytes(size)}` : ''}`
+                    })()}
                   </div>
                 </div>
                 <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs ${BADGE[status] ?? 'bg-white/5 text-muted'}`}>

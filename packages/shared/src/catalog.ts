@@ -1,4 +1,8 @@
-/** Thông tin game hiển thị trong launcher (sau này lấy từ bảng `games` trên Supabase). */
+/**
+ * Thông tin game hiển thị trong launcher.
+ * Phần mô tả lấy từ bảng `games` trên Supabase; phiên bản / dung lượng lấy từ kho file
+ * (manifest) — chưa có nếu game chưa được phát hành hoặc không kết nối được kho.
+ */
 export interface GameInfo {
   id: string
   title: string
@@ -9,12 +13,10 @@ export interface GameInfo {
   accent: string
   coverUrl?: string
   bannerUrl?: string
-  /** Phiên bản mới nhất đang phát hành. */
-  latestVersion: string
-  /** Tổng dung lượng bản cài (byte). */
-  sizeBytes: number
-  /** Đường dẫn tương đối tới file chạy trong thư mục cài, ví dụ `MyGame.exe`. */
-  executable: string
+  /** Phiên bản mới nhất đang phát hành (từ latest.json). */
+  latestVersion?: string
+  /** Tổng dung lượng bản cài (byte, từ manifest). */
+  sizeBytes?: number
   tags: string[]
   featured?: boolean
 }

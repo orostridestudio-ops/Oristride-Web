@@ -50,9 +50,9 @@ export default function GameDetail(): React.JSX.Element {
         <aside className="flex h-fit flex-col gap-4">
           <div className="rounded-xl border border-line bg-panel p-5 text-sm">
             <Info label="Trạng thái" value={statusLabel(install)} />
-            <Info label="Phiên bản mới nhất" value={`v${game.latestVersion}`} />
+            <Info label="Phiên bản mới nhất" value={game.latestVersion ? `v${game.latestVersion}` : '—'} />
             <Info label="Phiên bản đã cài" value={install?.installedVersion ? `v${install.installedVersion}` : '—'} />
-            <Info label="Dung lượng" value={formatBytes(install?.installedSize ?? game.sizeBytes)} />
+            <Info label="Dung lượng" value={install?.installedSize ?? game.sizeBytes ? formatBytes(install?.installedSize ?? game.sizeBytes ?? 0) : '—'} />
             <Info label="Nhà phát triển" value={game.developer} />
             <Info label="Thể loại" value={game.tags.join(', ')} />
           </div>
