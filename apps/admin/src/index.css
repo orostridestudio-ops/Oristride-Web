@@ -1,0 +1,45 @@
+@import 'tailwindcss';
+@plugin '@tailwindcss/typography';
+
+@theme {
+  --font-sans: 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif;
+  --font-display: 'Segoe UI Variable Display', 'Segoe UI', system-ui, sans-serif;
+  --color-bg: #0b0d12;
+  --color-panel: #12151d;
+  --color-panel-2: #181c26;
+  --color-line: #232836;
+  --color-muted: #8a91a5;
+  --color-text: #e8eaf0;
+  --color-brand: #ff5a36;
+  --color-brand-hover: #ff7352;
+  --color-gold: #f5b83d;
+}
+
+html,
+body,
+#root {
+  min-height: 100%;
+}
+body {
+  margin: 0;
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Trình soạn thảo Tiptap */
+.tiptap {
+  outline: none;
+  min-height: 420px;
+}
+.tiptap p.is-editor-empty:first-child::before {
+  content: attr(data-placeholder);
+  color: var(--color-muted);
+  float: left;
+  height: 0;
+  pointer-events: none;
+}
+.tiptap img.ProseMirror-selectednode {
+  outline: 3px solid var(--color-brand);
+}

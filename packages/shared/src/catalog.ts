@@ -26,6 +26,8 @@ export interface NewsItem {
   gameId?: string
   title: string
   summary: string
+  /** Nội dung bài (HTML từ CMS) — renderer phải lọc trước khi hiển thị. */
+  bodyHtml?: string
   publishedAt: string
   imageUrl?: string
   url?: string

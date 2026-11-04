@@ -50,7 +50,7 @@ export default function Home(): React.JSX.Element {
         </section>
         <section>
           <SectionTitle title="Tin tức mới" link="/news" />
-          <NewsList news={news.slice(0, 3)} games={games} />
+          <NewsList news={news.slice(0, 4)} games={games} compact />
         </section>
       </div>
     </div>

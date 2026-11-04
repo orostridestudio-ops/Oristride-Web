@@ -9,10 +9,11 @@
   "scripts": {
     "dev": "npm run dev -w @launcher/app",
     "build": "npm run build -w @launcher/app",
-    "typecheck": "npm run typecheck -w @launcher/app && tsc -p tools/tsconfig.json",
+    "typecheck": "npm run typecheck -w @launcher/app && npm run typecheck -w @launcher/admin && tsc -p tools/tsconfig.json",
     "dist": "npm run dist -w @launcher/app",
     "cdn": "node tools/dev-cdn/src/server.ts",
     "publish-game": "node tools/publisher/src/cli.ts",
-    "samples": "node tools/sample-games/src/make-samples.ts"
+    "samples": "node tools/sample-games/src/make-samples.ts",
+    "admin": "npm run dev -w @launcher/admin"
   }
 }

@@ -7,6 +7,7 @@ import Home from './pages/Home'
 import Library from './pages/Library'
 import GameDetail from './pages/GameDetail'
 import News from './pages/News'
+import NewsArticle from './pages/NewsArticle'
 import Settings from './pages/Settings'
 
 function Shell(): React.JSX.Element {
@@ -37,6 +38,7 @@ export default function App(): React.JSX.Element {
           <Route path="library" element={<Library />} />
           <Route path="games/:id" element={<GameDetail />} />
           <Route path="news" element={<News />} />
+          <Route path="news/:id" element={<NewsArticle />} />
           <Route path="settings" element={<Settings />} />
         </Route>
         <Route path="*" element={<Navigate to="/" replace />} />

@@ -32,6 +32,7 @@ interface NewsRow {
   game_id: string | null
   title: string
   summary: string
+  body_html: string
   image_url: string | null
   url: string | null
   published_at: string
@@ -73,6 +74,7 @@ function toNews(r: NewsRow): NewsItem {
     gameId: r.game_id ?? undefined,
     title: r.title,
     summary: r.summary,
+    bodyHtml: r.body_html || undefined,
     publishedAt: r.published_at,
     imageUrl: r.image_url ?? undefined,
     url: r.url ?? undefined
@@ -108,7 +110,7 @@ async function refreshFromSupabase(): Promise<boolean> {
       .order('title', { ascending: true }),
     db
       .from('news')
-      .select('id,game_id,title,summary,image_url,url,published_at')
+      .select('id,game_id,title,summary,body_html,image_url,url,published_at')
       .order('published_at', { ascending: false })
       .limit(50)
   ])
