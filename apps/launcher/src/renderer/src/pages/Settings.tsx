@@ -18,7 +18,7 @@ export default function Settings(): React.JSX.Element {
         <div className="flex gap-3">
           <input
             readOnly
-            value={'C:\\Rocket Games'}
+            value={'C:\\Orostride Games'}
             className="flex-1 rounded-lg border border-line bg-bg px-3 py-2 text-sm text-muted"
           />
           <button disabled className="rounded-lg bg-white/10 px-4 text-sm text-muted" title="Sắp có">

@@ -1,5 +1,5 @@
 {
-  "name": "rocket-launcher",
+  "name": "orostride-launcher",
   "private": true,
   "workspaces": ["apps/*", "packages/*", "tools/*"],
   "scripts": {

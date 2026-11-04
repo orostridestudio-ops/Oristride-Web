@@ -7,3 +7,4 @@ dist/
 # local dev CDN storage & sample builds output
 .dev-cdn/
 sample-games/**/build/
+*.tsbuildinfo

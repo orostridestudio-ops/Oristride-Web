@@ -1,4 +1,4 @@
-# Kiến trúc Rocket Launcher
+# Kiến trúc Orostride Launcher
 
 ## Quyết định đã chốt
 
@@ -69,7 +69,7 @@ thay đổi thường xuyên thì mới thêm chunk vào manifest (`schemaVersio
 
 ## Mở game Unity
 
-Launcher chạy `<thư mục cài>/<executable>` với tham số `--rocket-token=<token>`.
+Launcher chạy `<thư mục cài>/<executable>` với tham số `--oro-token=<token>`.
 Trong Unity đọc bằng `System.Environment.GetCommandLineArgs()`.
 Lưu ý: tham số dòng lệnh có thể bị process khác trên máy nhìn thấy, nên token nên là
 **token ngắn hạn, dùng một lần**; game đổi nó lấy phiên đăng nhập thật qua backend.

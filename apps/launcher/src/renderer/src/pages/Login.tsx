@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { Navigate, useNavigate } from 'react-router-dom'
-import { Rocket } from 'lucide-react'
+import { Logo } from '../components/Logo'
 import { useAuth } from '../state/auth'
 
 export default function Login(): React.JSX.Element {
@@ -31,7 +31,7 @@ export default function Login(): React.JSX.Element {
         className="relative w-96 rounded-2xl border border-line bg-panel/90 p-8 shadow-2xl backdrop-blur"
       >
         <div className="mb-6 flex items-center gap-2">
-          <Rocket className="text-brand" />
+          <Logo size={24} />
           <h1 className="font-display text-2xl font-bold">Đăng nhập</h1>
         </div>
         <label className="mb-1 block text-xs font-semibold text-muted uppercase">Email</label>

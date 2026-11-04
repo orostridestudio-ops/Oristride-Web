@@ -1,9 +1,9 @@
 {
   "name": "@launcher/app",
-  "productName": "Rocket Launcher",
+  "productName": "Orostride Launcher",
   "version": "0.1.0",
   "private": true,
-  "description": "Rocket Game Studio launcher",
+  "description": "Orostride Studio launcher",
   "main": "./out/main/index.js",
   "scripts": {
     "dev": "electron-vite dev",
@@ -33,5 +33,5 @@
   "dependencies": {
     "electron-updater": "^6.8.11"
   },
-  "author": "Rocket Game Studio"
+  "author": "Orostride Studio"
 }

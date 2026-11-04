@@ -1,13 +1,13 @@
-import { Minus, Rocket, Square, X } from 'lucide-react'
+import { Minus, Square, X } from 'lucide-react'
+import { Logo } from './Logo'
 
 export function TitleBar(): React.JSX.Element {
   const w = window.launcher.window
   return (
     <header className="drag flex h-10 shrink-0 items-center justify-between border-b border-line bg-bg pl-4">
       <div className="flex items-center gap-2 text-sm font-semibold tracking-wide">
-        <Rocket size={16} className="text-brand" />
-        <span>ROCKET</span>
-        <span className="text-muted">LAUNCHER</span>
+        <Logo size={16} />
+        <span className="tracking-[0.2em]">OROSTRIDE</span>
       </div>
       <div className="no-drag flex h-full">
         <WinButton label="Thu nhỏ" onClick={w.minimize}>

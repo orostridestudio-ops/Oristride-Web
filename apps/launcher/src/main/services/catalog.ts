@@ -11,7 +11,7 @@ const MOCK_GAMES: GameInfo[] = [
     tagline: 'Bắn máy bay arcade tốc độ cao',
     description:
       'Điều khiển phi đội qua những bầu trời rực lửa, nâng cấp vũ khí và đánh bại những con trùm khổng lồ. Game mẫu dùng để thử toàn bộ luồng tải → cập nhật → chơi.',
-    developer: 'Rocket Game Studio',
+    developer: 'Orostride Studio',
     accent: '#f97316',
     latestVersion: '1.0.0',
     sizeBytes: 420 * 1024 * 1024,
@@ -25,7 +25,7 @@ const MOCK_GAMES: GameInfo[] = [
     tagline: 'Nông trại phép thuật thư giãn',
     description:
       'Trồng cây thần kỳ, nuôi sinh vật huyền bí và xây dựng ngôi làng của riêng bạn. Game mẫu thứ hai để thử cập nhật nhiều phiên bản.',
-    developer: 'Rocket Game Studio',
+    developer: 'Orostride Studio',
     accent: '#22c55e',
     latestVersion: '0.3.2',
     sizeBytes: 1.2 * 1024 * 1024 * 1024,
@@ -51,8 +51,8 @@ const MOCK_NEWS: NewsItem[] = [
   },
   {
     id: 'n3',
-    title: 'Chào mừng tới Rocket Launcher',
-    summary: 'Nơi tải, cập nhật và chơi tất cả game của Rocket Game Studio.',
+    title: 'Chào mừng tới Orostride Launcher',
+    summary: 'Nơi tải, cập nhật và chơi tất cả game của Orostride Studio.',
     publishedAt: '2026-10-20'
   }
 ]

@@ -14,7 +14,7 @@ function createMainWindow(): BrowserWindow {
     show: false,
     frame: false, // thanh tiêu đề tự vẽ trong React
     backgroundColor: '#0b0d12',
-    title: 'Rocket Launcher',
+    title: 'Orostride Launcher',
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
       contextIsolation: true,
@@ -53,7 +53,7 @@ if (!app.requestSingleInstanceLock()) {
   })
 
   app.whenReady().then(() => {
-    app.setAppUserModelId('com.rocketgamestudio.launcher')
+    app.setAppUserModelId('com.orostride.launcher')
     registerIpc()
     mainWindow = createMainWindow()
     initAutoUpdater()

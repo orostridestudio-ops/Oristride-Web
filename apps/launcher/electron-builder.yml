@@ -1,5 +1,5 @@
-appId: com.rocketgamestudio.launcher
-productName: Rocket Launcher
+appId: com.orostride.launcher
+productName: Orostride Launcher
 directories:
   output: dist
   buildResources: build
@@ -16,7 +16,7 @@ nsis:
   perMachine: false
   allowToChangeInstallationDirectory: true
   createDesktopShortcut: always
-  shortcutName: Rocket Launcher
+  shortcutName: Orostride Launcher
 # Kênh tự cập nhật launcher (electron-updater). Khi lên R2 đổi url sang domain CDN thật.
 publish:
   provider: generic

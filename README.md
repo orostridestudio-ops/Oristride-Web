@@ -1,6 +1,6 @@
-# Rocket Launcher
+# Orostride Launcher
 
-Launcher cài trên máy để phát hành game của Rocket Game Studio.
+Launcher cài trên máy để phát hành game của Orostride Studio.
 Kiến trúc và cấu trúc thư mục: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## Chạy
