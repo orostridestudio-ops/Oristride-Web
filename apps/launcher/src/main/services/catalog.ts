@@ -14,7 +14,7 @@ const MOCK_GAMES: GameInfo[] = [
     developer: 'Orostride Studio',
     accent: '#f97316',
     latestVersion: '1.0.0',
-    sizeBytes: 420 * 1024 * 1024,
+    sizeBytes: 67 * 1024 * 1024,
     executable: 'SkyRaiders.exe',
     tags: ['Hành động', 'Arcade'],
     featured: true
@@ -27,8 +27,8 @@ const MOCK_GAMES: GameInfo[] = [
       'Trồng cây thần kỳ, nuôi sinh vật huyền bí và xây dựng ngôi làng của riêng bạn. Game mẫu thứ hai để thử cập nhật nhiều phiên bản.',
     developer: 'Orostride Studio',
     accent: '#22c55e',
-    latestVersion: '0.3.2',
-    sizeBytes: 1.2 * 1024 * 1024 * 1024,
+    latestVersion: '0.3.1',
+    sizeBytes: 40 * 1024 * 1024,
     executable: 'MysticFarm.exe',
     tags: ['Mô phỏng', 'Thư giãn']
   }

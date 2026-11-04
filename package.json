@@ -1,11 +1,18 @@
 {
   "name": "orostride-launcher",
   "private": true,
-  "workspaces": ["apps/*", "packages/*", "tools/*"],
+  "workspaces": [
+    "apps/*",
+    "packages/*",
+    "tools/*"
+  ],
   "scripts": {
     "dev": "npm run dev -w @launcher/app",
     "build": "npm run build -w @launcher/app",
-    "typecheck": "npm run typecheck -w @launcher/app",
-    "dist": "npm run dist -w @launcher/app"
+    "typecheck": "npm run typecheck -w @launcher/app && tsc -p tools/tsconfig.json",
+    "dist": "npm run dist -w @launcher/app",
+    "cdn": "node tools/dev-cdn/src/server.ts",
+    "publish-game": "node tools/publisher/src/cli.ts",
+    "samples": "node tools/sample-games/src/make-samples.ts"
   }
 }

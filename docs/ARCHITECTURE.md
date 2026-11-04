@@ -34,10 +34,12 @@ E:\Launcher
 │        └─ src/{components,pages,state,lib}
 ├─ packages/shared/               Kiểu dữ liệu dùng chung (catalog, manifest, IPC)
 ├─ tools/
-│  ├─ publisher/                  [sắp làm] CLI: thư mục build → manifest → upload
-│  └─ dev-cdn/                    [sắp làm] file server local thay cho R2 (hỗ trợ Range)
-├─ sample-games/                  [sắp làm] 2 game mẫu để thử tải → cập nhật → chơi
-└─ docs/
+│  ├─ publisher/                  CLI: thư mục build → manifest → upload (dev-cdn / R2), rollback
+│  ├─ dev-cdn/                    File server local thay cho R2 (Range, giới hạn tốc độ)
+│  └─ sample-games/               Sinh build giả bố cục Unity + exe giả nhận token
+├─ sample-games/build/            (không commit) build mẫu được sinh ra
+├─ .dev-cdn/                      (không commit) dữ liệu kho của dev-cdn
+└─ docs/                          ARCHITECTURE.md, PUBLISHING.md
 ```
 
 Nguyên tắc: **renderer không bao giờ đụng trực tiếp vào file hay mạng**. Mọi việc nặng
