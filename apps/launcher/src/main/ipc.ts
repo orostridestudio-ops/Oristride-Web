@@ -13,6 +13,20 @@ import {
   verifyGame
 } from './services/installs'
 import { chooseInstallRoot, getSettings } from './services/settings'
+import {
+  cancelGoogleSignIn,
+  getCurrentUser,
+  resetPassword,
+  signIn,
+  signInWithGoogle,
+  signOut,
+  signUp
+} from './services/auth'
+
+function str(value: unknown, max = 320): string {
+  if (typeof value !== 'string' || value.length > max) throw new Error('Tham số không hợp lệ')
+  return value
+}
 
 const winOf = (e: IpcMainEvent | IpcMainInvokeEvent): BrowserWindow | null => BrowserWindow.fromWebContents(e.sender)
 
@@ -56,4 +70,12 @@ export function registerIpc(): void {
 
   ipcMain.handle(IPC.settingsGet, () => getSettings())
   ipcMain.handle(IPC.settingsChooseInstallRoot, (e) => chooseInstallRoot(winOf(e)))
+
+  ipcMain.handle(IPC.authGetUser, () => getCurrentUser())
+  ipcMain.handle(IPC.authSignIn, (_e, email, password) => signIn(str(email), str(password, 256)))
+  ipcMain.handle(IPC.authSignUp, (_e, email, password, name) => signUp(str(email), str(password, 256), str(name, 64)))
+  ipcMain.handle(IPC.authResetPassword, (_e, email) => resetPassword(str(email)))
+  ipcMain.handle(IPC.authSignInWithGoogle, (e) => signInWithGoogle(winOf(e)))
+  ipcMain.handle(IPC.authCancelGoogle, () => cancelGoogleSignIn())
+  ipcMain.handle(IPC.authSignOut, () => signOut())
 }

@@ -1,5 +1,4 @@
 import { spawn, type ChildProcess } from 'node:child_process'
-import { randomBytes } from 'node:crypto'
 import { mkdir, rm, rmdir, stat } from 'node:fs/promises'
 import { join, parse, resolve } from 'node:path'
 import { BrowserWindow, dialog, shell } from 'electron'
@@ -20,6 +19,7 @@ import {
   type InstallRecord
 } from './registry'
 import { getInstallRoot } from './settings'
+import { getAccessToken } from './auth'
 
 type JobKind = 'install' | 'verify'
 
@@ -294,11 +294,13 @@ export async function openInstallFolder(gameId: string): Promise<ActionResult> {
 }
 
 /**
- * Token đăng nhập truyền cho game. Bản dev: chuỗi ngẫu nhiên.
- * Khi có Supabase: xin backend một token ngắn hạn, dùng một lần, gắn với tài khoản người chơi.
+ * Token đăng nhập truyền cho game: access token Supabase của người chơi (JWT, hết hạn sau ~1 giờ).
+ * Game kiểm tra bằng cách gọi Supabase `auth.getUser(token)` hoặc xác minh JWT.
+ * Nâng cấp sau: đổi sang mã dùng một lần do Edge Function cấp, vì tham số dòng lệnh có thể bị
+ * process khác trên máy đọc được.
  */
-function issueGameToken(): string {
-  return `dev_${randomBytes(24).toString('base64url')}`
+async function issueGameToken(): Promise<string | null> {
+  return getAccessToken()
 }
 
 export async function playGame(gameId: string, win: BrowserWindow | null): Promise<ActionResult> {
@@ -318,7 +320,10 @@ export async function playGame(gameId: string, win: BrowserWindow | null): Promi
   }
   if (!(await stat(exe).catch(() => null))) return fail(`Thiếu file chạy ${manifest.executable}. Hãy chạy "Kiểm tra file".`)
 
-  const child = spawn(exe, [`--oro-token=${issueGameToken()}`], {
+  const token = await issueGameToken()
+  if (!token) return fail('Phiên đăng nhập đã hết hạn. Hãy đăng xuất rồi đăng nhập lại.')
+
+  const child = spawn(exe, [`--oro-token=${token}`], {
     cwd: rec.installPath,
     detached: true,
     stdio: 'ignore',

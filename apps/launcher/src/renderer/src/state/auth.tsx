@@ -1,45 +1,37 @@
-import { createContext, useContext, useState, type ReactNode } from 'react'
-
-export interface User {
-  id: string
-  displayName: string
-  email: string
-}
+import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
+import type { AuthUser } from '@shared/ipc'
 
 interface AuthContextValue {
-  user: User | null
-  /** MVP: đăng nhập giả, chấp nhận mọi email. Bước sau: Supabase Auth. */
-  signIn(email: string): Promise<void>
-  signOut(): void
+  /** undefined = đang khôi phục phiên lúc mở launcher; null = chưa đăng nhập. */
+  user: AuthUser | null | undefined
+  signOut(): Promise<void>
 }
 
-const STORAGE_KEY = 'launcher.fakeUser'
 const AuthContext = createContext<AuthContextValue | null>(null)
 
-function loadUser(): User | null {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY)
-    return raw ? (JSON.parse(raw) as User) : null
-  } catch {
-    return null
-  }
-}
-
+/**
+ * Trạng thái đăng nhập lấy từ main process (Supabase Auth). Token không bao giờ đi qua đây —
+ * renderer chỉ biết người chơi là ai để hiển thị.
+ */
 export function AuthProvider({ children }: { children: ReactNode }): React.JSX.Element {
-  const [user, setUser] = useState<User | null>(loadUser)
+  const [user, setUser] = useState<AuthUser | null | undefined>(undefined)
 
-  const signIn = async (email: string): Promise<void> => {
-    const fake: User = { id: 'dev-user', email, displayName: email.split('@')[0] || 'Player' }
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(fake))
-    setUser(fake)
-  }
+  useEffect(() => {
+    let alive = true
+    void window.launcher.auth.getUser().then((u) => alive && setUser(u))
+    const off = window.launcher.auth.onUserChanged((u) => setUser(u))
+    return () => {
+      alive = false
+      off()
+    }
+  }, [])
 
-  const signOut = (): void => {
-    localStorage.removeItem(STORAGE_KEY)
+  const signOut = async (): Promise<void> => {
+    await window.launcher.auth.signOut()
     setUser(null)
   }
 
-  return <AuthContext.Provider value={{ user, signIn, signOut }}>{children}</AuthContext.Provider>
+  return <AuthContext.Provider value={{ user, signOut }}>{children}</AuthContext.Provider>
 }
 
 export function useAuth(): AuthContextValue {

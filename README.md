@@ -4,6 +4,7 @@ Launcher cài trên máy để phát hành game của Orostride Studio.
 
 - Kiến trúc và cấu trúc thư mục: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
 - Phát hành game (publisher, dev-cdn, R2): [docs/PUBLISHING.md](docs/PUBLISHING.md)
+- Đăng nhập (Supabase, Google): [docs/AUTH.md](docs/AUTH.md)
 
 ## Chạy
 
@@ -22,4 +23,4 @@ npm run cdn                                  # server file ở http://localhost:
 npm run publish-game -- --help               # hướng dẫn phát hành bản build thật
 ```
 
-Đăng nhập ở chế độ phát triển là giả: nhập email bất kỳ.
+Đăng nhập dùng Supabase thật (email hoặc Google) — xem docs/AUTH.md.

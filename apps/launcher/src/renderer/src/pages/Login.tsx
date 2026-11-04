@@ -1,64 +1,238 @@
-import { useState, type FormEvent } from 'react'
-import { Navigate, useNavigate } from 'react-router-dom'
+import { useEffect, useState, type FormEvent } from 'react'
+import { Navigate } from 'react-router-dom'
+import { ExternalLink, Loader2, MailCheck } from 'lucide-react'
 import { Logo } from '../components/Logo'
 import { useAuth } from '../state/auth'
 
+type Mode = 'signin' | 'signup' | 'reset'
+
+const TITLES: Record<Mode, string> = { signin: 'Đăng nhập', signup: 'Tạo tài khoản', reset: 'Quên mật khẩu' }
+
 export default function Login(): React.JSX.Element {
-  const { user, signIn } = useAuth()
-  const navigate = useNavigate()
+  const { user } = useAuth()
+  const [mode, setMode] = useState<Mode>('signin')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const [displayName, setDisplayName] = useState('')
+  const [busy, setBusy] = useState<'form' | 'google' | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const [notice, setNotice] = useState<string | null>(null)
 
   if (user) return <Navigate to="/" replace />
 
-  const onSubmit = async (e: FormEvent): Promise<void> => {
-    e.preventDefault()
-    await signIn(email.trim() || 'player@dev.local')
-    navigate('/', { replace: true })
+  const switchMode = (m: Mode): void => {
+    setMode(m)
+    setError(null)
+    setNotice(null)
   }
 
+  const onSubmit = async (e: FormEvent): Promise<void> => {
+    e.preventDefault()
+    setError(null)
+    setNotice(null)
+    setBusy('form')
+    try {
+      const auth = window.launcher.auth
+      if (mode === 'signin') {
+        const r = await auth.signIn(email, password)
+        if (!r.ok) setError(r.error)
+      } else if (mode === 'signup') {
+        if (password.length < 6) {
+          setError('Mật khẩu cần ít nhất 6 ký tự.')
+          return
+        }
+        const r = await auth.signUp(email, password, displayName)
+        if (!r.ok) setError(r.error)
+        else if (r.needsEmailConfirmation) {
+          setNotice(`Đã gửi email xác nhận tới ${email}. Bấm link trong email rồi quay lại đây đăng nhập.`)
+          setMode('signin')
+          setPassword('')
+        }
+      } else {
+        const r = await auth.resetPassword(email)
+        if (!r.ok) setError(r.error)
+        else setNotice(`Nếu ${email} đã đăng ký, bạn sẽ nhận được email hướng dẫn đặt lại mật khẩu.`)
+      }
+    } finally {
+      setBusy(null)
+    }
+  }
+
+  const onGoogle = async (): Promise<void> => {
+    setError(null)
+    setNotice(null)
+    setBusy('google')
+    try {
+      const r = await window.launcher.auth.signInWithGoogle()
+      if (!r.ok) setError(r.error)
+    } finally {
+      setBusy(null)
+    }
+  }
+
+  const input =
+    'mb-4 w-full rounded-lg border border-line bg-bg px-3 py-2.5 outline-none focus:border-brand disabled:opacity-50'
+  const label = 'mb-1 block text-xs font-semibold text-muted uppercase'
+
   return (
-    <div className="relative grid flex-1 place-items-center overflow-hidden">
+    <div className="relative grid flex-1 place-items-center overflow-auto py-8">
       <div
         className="pointer-events-none absolute inset-0"
         style={{
           background:
-            'radial-gradient(60% 60% at 80% 20%, #ff5a3633 0%, transparent 60%), radial-gradient(50% 60% at 10% 90%, #6d5dfc22 0%, transparent 60%)'
+            'radial-gradient(60% 60% at 80% 20%, #ff5a3633 0%, transparent 60%), radial-gradient(50% 60% at 10% 90%, #f5b83d1a 0%, transparent 60%)'
         }}
       />
-      <form
-        onSubmit={onSubmit}
-        className="relative w-96 rounded-2xl border border-line bg-panel/90 p-8 shadow-2xl backdrop-blur"
-      >
-        <div className="mb-6 flex items-center gap-2">
-          <Logo size={24} />
-          <h1 className="font-display text-2xl font-bold">Đăng nhập</h1>
+      <div className="relative w-[400px] rounded-2xl border border-line bg-panel/90 p-8 shadow-2xl backdrop-blur">
+        <div className="mb-6 flex items-center gap-3">
+          <Logo size={28} />
+          <h1 className="font-display text-2xl font-bold">{TITLES[mode]}</h1>
         </div>
-        <label className="mb-1 block text-xs font-semibold text-muted uppercase">Email</label>
-        <input
-          type="email"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          placeholder="ban@vidu.com"
-          className="mb-4 w-full rounded-lg border border-line bg-bg px-3 py-2.5 outline-none focus:border-brand"
-        />
-        <label className="mb-1 block text-xs font-semibold text-muted uppercase">Mật khẩu</label>
-        <input
-          type="password"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          className="mb-6 w-full rounded-lg border border-line bg-bg px-3 py-2.5 outline-none focus:border-brand"
-        />
-        <button
-          type="submit"
-          className="w-full rounded-lg bg-brand py-3 font-bold tracking-wide text-white hover:bg-brand-hover"
-        >
-          ĐĂNG NHẬP
-        </button>
-        <p className="mt-4 text-center text-xs text-muted">
-          Chế độ phát triển: đăng nhập giả, mọi email đều được chấp nhận.
-        </p>
-      </form>
+
+        {busy === 'google' ? (
+          <GoogleWaiting onCancel={() => void window.launcher.auth.cancelGoogle()} />
+        ) : (
+          <>
+            {mode !== 'reset' && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => void onGoogle()}
+                  disabled={busy !== null}
+                  className="flex w-full items-center justify-center gap-3 rounded-lg bg-white py-2.5 font-semibold text-[#1f1f1f] transition hover:bg-white/90 disabled:opacity-50"
+                >
+                  <GoogleIcon />
+                  Tiếp tục với Google
+                </button>
+                <div className="my-5 flex items-center gap-3 text-xs text-muted">
+                  <div className="h-px flex-1 bg-line" />
+                  hoặc dùng email
+                  <div className="h-px flex-1 bg-line" />
+                </div>
+              </>
+            )}
+
+            <form onSubmit={(e) => void onSubmit(e)}>
+              {mode === 'signup' && (
+                <>
+                  <label className={label}>Tên hiển thị</label>
+                  <input
+                    value={displayName}
+                    onChange={(e) => setDisplayName(e.target.value)}
+                    maxLength={32}
+                    placeholder="Tên trong game"
+                    className={input}
+                    disabled={busy !== null}
+                  />
+                </>
+              )}
+              <label className={label}>Email</label>
+              <input
+                type="email"
+                required
+                autoFocus
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="ban@vidu.com"
+                className={input}
+                disabled={busy !== null}
+              />
+              {mode !== 'reset' && (
+                <>
+                  <div className="flex items-baseline justify-between">
+                    <label className={label}>Mật khẩu</label>
+                    {mode === 'signin' && (
+                      <button type="button" onClick={() => switchMode('reset')} className="text-xs text-muted hover:text-white">
+                        Quên mật khẩu?
+                      </button>
+                    )}
+                  </div>
+                  <input
+                    type="password"
+                    required
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder={mode === 'signup' ? 'Ít nhất 6 ký tự' : ''}
+                    autoComplete={mode === 'signup' ? 'new-password' : 'current-password'}
+                    className={input}
+                    disabled={busy !== null}
+                  />
+                </>
+              )}
+
+              {error && <div className="mb-4 rounded-lg bg-red-500/15 px-3 py-2 text-sm text-red-300">{error}</div>}
+              {notice && (
+                <div className="mb-4 flex gap-2 rounded-lg bg-green-500/10 px-3 py-2 text-sm text-green-300">
+                  <MailCheck size={18} className="mt-0.5 shrink-0" />
+                  {notice}
+                </div>
+              )}
+
+              <button
+                type="submit"
+                disabled={busy !== null}
+                className="flex w-full items-center justify-center gap-2 rounded-lg bg-brand py-3 font-bold tracking-wide text-white hover:bg-brand-hover disabled:opacity-60"
+              >
+                {busy === 'form' && <Loader2 size={18} className="animate-spin" />}
+                {mode === 'signin' ? 'ĐĂNG NHẬP' : mode === 'signup' ? 'TẠO TÀI KHOẢN' : 'GỬI EMAIL ĐẶT LẠI'}
+              </button>
+            </form>
+
+            <p className="mt-5 text-center text-sm text-muted">
+              {mode === 'signin' ? (
+                <>
+                  Chưa có tài khoản?{' '}
+                  <button onClick={() => switchMode('signup')} className="font-semibold text-white hover:underline">
+                    Đăng ký
+                  </button>
+                </>
+              ) : (
+                <button onClick={() => switchMode('signin')} className="font-semibold text-white hover:underline">
+                  ← Quay lại đăng nhập
+                </button>
+              )}
+            </p>
+          </>
+        )}
+      </div>
     </div>
+  )
+}
+
+function GoogleWaiting({ onCancel }: { onCancel(): void }): React.JSX.Element {
+  const [slow, setSlow] = useState(false)
+  useEffect(() => {
+    const t = window.setTimeout(() => setSlow(true), 30_000)
+    return () => window.clearTimeout(t)
+  }, [])
+  return (
+    <div className="flex flex-col items-center gap-4 py-6 text-center">
+      <Loader2 size={36} className="animate-spin text-brand" />
+      <div>
+        <div className="font-semibold">Đang chờ đăng nhập trên trình duyệt…</div>
+        <p className="mt-1 flex items-center justify-center gap-1 text-sm text-muted">
+          Hoàn tất trong tab vừa mở <ExternalLink size={14} />
+        </p>
+      </div>
+      {slow && (
+        <p className="text-xs text-muted">
+          Trình duyệt báo lỗi hoặc không quay lại launcher? Bấm Huỷ rồi thử lại, hoặc dùng email.
+        </p>
+      )}
+      <button onClick={onCancel} className="rounded-lg bg-white/10 px-4 py-2 text-sm hover:bg-white/20">
+        Huỷ
+      </button>
+    </div>
+  )
+}
+
+function GoogleIcon(): React.JSX.Element {
+  return (
+    <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true">
+      <path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z" />
+      <path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z" />
+      <path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z" />
+      <path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z" />
+    </svg>
   )
 }

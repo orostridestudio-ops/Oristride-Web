@@ -18,8 +18,27 @@ export const IPC = {
   installOpenFolder: 'install:open-folder',
   gamePlay: 'game:play',
   settingsGet: 'settings:get',
-  settingsChooseInstallRoot: 'settings:choose-install-root'
+  settingsChooseInstallRoot: 'settings:choose-install-root',
+  authGetUser: 'auth:get-user',
+  authUserChanged: 'auth:user-changed',
+  authSignIn: 'auth:sign-in',
+  authSignUp: 'auth:sign-up',
+  authResetPassword: 'auth:reset-password',
+  authSignInWithGoogle: 'auth:sign-in-google',
+  authCancelGoogle: 'auth:cancel-google',
+  authSignOut: 'auth:sign-out'
 } as const
+
+/** Thông tin người chơi hiển thị trong launcher (không chứa token). */
+export interface AuthUser {
+  id: string
+  email: string
+  displayName: string
+  avatarUrl?: string
+  provider: string
+}
+
+export type SignUpResult = ActionResult & { needsEmailConfirmation?: boolean }
 
 export interface AppInfo {
   version: string
@@ -70,5 +89,17 @@ export interface LauncherApi {
   settings: {
     get(): Promise<AppSettings>
     chooseInstallRoot(): Promise<AppSettings>
+  }
+  auth: {
+    /** Người chơi đang đăng nhập (đã khôi phục phiên từ lần trước nếu còn hạn), hoặc null. */
+    getUser(): Promise<AuthUser | null>
+    onUserChanged(cb: (user: AuthUser | null) => void): () => void
+    signIn(email: string, password: string): Promise<ActionResult>
+    signUp(email: string, password: string, displayName: string): Promise<SignUpResult>
+    resetPassword(email: string): Promise<ActionResult>
+    /** Mở trình duyệt để đăng nhập Google; resolve khi xong, bị huỷ, hoặc hết 5 phút. */
+    signInWithGoogle(): Promise<ActionResult>
+    cancelGoogle(): Promise<void>
+    signOut(): Promise<void>
   }
 }

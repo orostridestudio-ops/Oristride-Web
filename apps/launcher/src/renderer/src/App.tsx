@@ -11,6 +11,10 @@ import Settings from './pages/Settings'
 
 function Shell(): React.JSX.Element {
   const { user } = useAuth()
+  if (user === undefined) {
+    // Đang khôi phục phiên đăng nhập lần trước.
+    return <div className="grid flex-1 place-items-center text-sm text-muted">Đang kết nối…</div>
+  }
   if (!user) return <Navigate to="/login" replace />
   return (
     <div className="flex min-h-0 flex-1">

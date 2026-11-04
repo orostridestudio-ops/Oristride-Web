@@ -73,11 +73,23 @@ export function Sidebar(): React.JSX.Element {
       <ActiveDownloads />
 
       <div className="flex items-center gap-3 border-t border-line p-3">
-        <div className="grid size-9 place-items-center rounded-full bg-brand/20 text-sm font-bold text-brand uppercase">
-          {user?.displayName.slice(0, 1)}
-        </div>
+        {user?.avatarUrl ? (
+          <img
+            src={user.avatarUrl}
+            alt=""
+            referrerPolicy="no-referrer"
+            className="size-9 rounded-full object-cover"
+            draggable={false}
+          />
+        ) : (
+          <div className="grid size-9 place-items-center rounded-full bg-brand/20 text-sm font-bold text-brand uppercase">
+            {user?.displayName.slice(0, 1)}
+          </div>
+        )}
         <div className="min-w-0 flex-1">
-          <div className="truncate text-sm font-semibold">{user?.displayName}</div>
+          <div className="truncate text-sm font-semibold" title={user?.email}>
+            {user?.displayName}
+          </div>
           <div className="flex items-center gap-1.5 text-xs text-muted">
             <span className="size-1.5 rounded-full bg-green-500" />
             Trực tuyến
