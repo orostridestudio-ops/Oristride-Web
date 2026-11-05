@@ -24,7 +24,7 @@ nsis:
   allowToChangeInstallationDirectory: true
   createDesktopShortcut: always
   shortcutName: Orostride Launcher
-# Kênh tự cập nhật launcher (electron-updater). Khi lên R2 đổi url sang domain CDN thật.
+# Kênh tự cập nhật launcher (electron-updater). scripts/dist.mjs thay url bằng <ORO_CDN_URL>/launcher.
 publish:
   provider: generic
   url: http://localhost:8080/launcher

@@ -5,7 +5,7 @@
 ```bash
 npm.cmd run release:launcher                    # 0.1.1 → 0.1.2, build, upload lên dev-cdn
 npm.cmd run release:launcher -- --version 0.2.0
-npm.cmd run release:launcher -- --target r2     # khi đã có R2
+npm.cmd run release:launcher -- --target r2     # lên R2 (xem mục Lên Cloudflare R2)
 ```
 
 Script tăng số phiên bản trong `apps/launcher/package.json`, build file cài và upload
@@ -82,11 +82,43 @@ dùng lại 8 file (~47 MB).
 
 ## Lên Cloudflare R2
 
-1. Tạo bucket trên Cloudflare (R2 → Create bucket), ví dụ `orostride-games`.
-2. R2 → Manage API tokens → tạo token quyền **Object Read & Write** cho bucket đó.
-3. Copy `.env.example` thành `.env` ở gốc repo và điền thông tin (file `.env` không được commit).
-4. Gắn custom domain hoặc bật public URL cho bucket để launcher tải được, ví dụ `https://cdn.orostride.com`.
-5. Phát hành bằng `--target r2`.
+R2 không tính phí băng thông tải về (egress), chỉ tính dung lượng lưu (10 GB đầu miễn phí) và số lượt
+gọi API — hợp với launcher vì người chơi tải nhiều.
+
+### Cài đặt một lần
+
+1. **Tạo bucket**: Cloudflare dashboard → **R2 Object Storage** → **Create bucket**, tên `orostride-games`,
+   Location: Automatic. (Lần đầu dùng R2 phải bấm kích hoạt và thêm phương thức thanh toán, dù dùng trong hạn miễn phí.)
+2. **Bật tải công khai** (bucket → **Settings** → **Public access**), chọn một trong hai:
+   - **Custom domain** (nên dùng khi phát hành thật): cần domain đang quản lý DNS trên Cloudflare,
+     ví dụ `cdn.orostride.com`. Có cache CDN, không giới hạn lượt tải.
+   - **R2.dev subdomain** (để thử): bấm *Allow access*, được địa chỉ `https://pub-xxxx.r2.dev`.
+     Cloudflare giới hạn tốc độ địa chỉ này, không dùng cho người chơi thật.
+3. **Tạo API token**: R2 Object Storage → **Manage API tokens** → **Create API token** →
+   quyền **Object Read & Write**, áp dụng cho bucket `orostride-games`. Copy *Access Key ID* và
+   *Secret Access Key* (chỉ hiện một lần). *Account ID* nằm ở trang R2 Overview.
+4. **Điền `.env`** ở gốc repo (xem `.env.example`): `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`,
+   `R2_SECRET_ACCESS_KEY`, `R2_BUCKET`, và `ORO_CDN_URL` = địa chỉ công khai ở bước 2.
+5. **Kiểm tra**: `npm.cmd run r2:check` — upload thử, tải lại qua địa chỉ công khai, thử tải một đoạn
+   (Range), rồi xoá file thử.
+
+### Phát hành
+
+```bash
+npm.cmd run publish-game -- --game sky-raiders --version 1.0.0 --dir <thư mục build> --target r2
+npm.cmd run release:launcher -- --target r2
+```
+
+`ORO_CDN_URL` được **gắn vào launcher lúc build**: launcher build sau khi đặt biến này tải game và tự
+cập nhật từ R2; launcher build trước đó vẫn trỏ về `localhost:8080`, nên người đang dùng bản cũ phải cài
+lại một lần bằng file cài mới. `release:launcher` báo lỗi nếu `--target` không khớp `ORO_CDN_URL`
+(ví dụ build trỏ về R2 mà upload lên dev-cdn).
+
+Muốn quay lại dev-cdn trên máy để thử: xoá (hoặc comment) dòng `ORO_CDN_URL` trong `.env`.
 
 Cache: file nội dung và `manifest.json` được đặt `immutable` (cache vĩnh viễn, vì tên theo hash /
-phiên bản không bao giờ đổi nội dung); `latest.json` đặt `no-cache` để người chơi thấy bản mới ngay.
+phiên bản không bao giờ đổi nội dung); `latest.json` và `latest.yml` đặt `no-cache` để người chơi thấy
+bản mới ngay.
+
+Bảo mật: `R2_SECRET_ACCESS_KEY` chỉ nằm trong `.env` trên máy người phát hành, không bao giờ nằm trong
+launcher. Launcher chỉ đọc qua địa chỉ công khai.

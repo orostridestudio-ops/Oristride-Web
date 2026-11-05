@@ -36,6 +36,7 @@ Không đặt `ORO_WORK_DIR` thì dùng các thư mục trong repo (đã nằm t
 npm run samples -- --clean --publish first   # tạo 2 game mẫu + phát hành bản đầu
 npm run cdn                                  # server file ở http://localhost:8080
 npm run publish-game -- --help               # hướng dẫn phát hành bản build thật
+npm run r2:check                             # kiểm tra cấu hình Cloudflare R2 (docs/PUBLISHING.md)
 ```
 
 Đăng nhập dùng Supabase thật (email hoặc Google) — xem docs/AUTH.md.

@@ -93,8 +93,13 @@ async function main(): Promise<void> {
 
   let storage: Storage
   if (a.target === 'local') storage = new LocalStorage(a['cdn-root'] ?? CDN_ROOT)
-  else if (a.target === 'r2') storage = R2Storage.fromEnv()
-  else fail(`--target không hợp lệ: ${a.target} (dùng local hoặc r2)`)
+  else if (a.target === 'r2') {
+    try {
+      storage = R2Storage.fromEnv()
+    } catch (err) {
+      fail((err as Error).message)
+    }
+  } else fail(`--target không hợp lệ: ${a.target} (dùng local hoặc r2)`)
 
   if (a['set-latest']) {
     await setLatest(storage, a.game, a['set-latest'])

@@ -26,3 +26,10 @@ export const CDN_ROOT = process.env.DEV_CDN_ROOT
 export const SAMPLES_ROOT = WORK_DIR ? resolve(WORK_DIR, 'samples') : resolve(REPO_ROOT, 'sample-games/build')
 
 export const LAUNCHER_BUILD_DIR = WORK_DIR ? resolve(WORK_DIR, 'builds', 'launcher') : resolve(REPO_ROOT, 'apps/launcher/dist')
+
+/**
+ * Địa chỉ công khai của kho game mà launcher tải về (gắn vào lúc build launcher).
+ * Đặt ORO_CDN_URL trong .env khi đã có R2 (vd: https://cdn.orostride.com); bỏ trống = dev-cdn trên máy.
+ */
+export const PUBLIC_CDN_URL = (process.env.ORO_CDN_URL || 'http://localhost:8080').replace(/\/+$/, '')
+export const CDN_IS_LOCAL = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(PUBLIC_CDN_URL)

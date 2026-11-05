@@ -1,8 +1,8 @@
 /**
- * Địa chỉ kho game. Lúc phát triển là dev-cdn trên máy (npm run cdn).
- * Khi lên R2: đặt ORO_CDN_URL hoặc đổi giá trị mặc định này sang domain CDN thật.
+ * Địa chỉ kho game (Cloudflare R2, hoặc dev-cdn http://localhost:8080 khi phát triển).
+ * Gắn vào lúc build từ ORO_CDN_URL trong .env ở gốc repo; biến môi trường ORO_CDN_URL lúc chạy vẫn ghi đè được.
  */
-export const CDN_URL = (process.env.ORO_CDN_URL ?? 'http://localhost:8080').replace(/\/+$/, '')
+export const CDN_URL = (process.env.ORO_CDN_URL || __ORO_CDN_URL__).replace(/\/+$/, '')
 
 /**
  * Supabase (tài khoản người chơi). Publishable key là key công khai, được phép nằm trong app:

@@ -157,6 +157,11 @@ export class R2Storage implements Storage {
     )
   }
 
+  async delete(key: string): Promise<void> {
+    const { s3, client } = await this.load()
+    await client.send(new s3.DeleteObjectCommand({ Bucket: this.cfg.bucket, Key: key }))
+  }
+
   async getJson<T>(key: string): Promise<T | null> {
     const { s3, client } = await this.load()
     try {

@@ -14,7 +14,7 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 import { LocalStorage, R2Storage, type Storage } from './storage.ts'
-import { CDN_ROOT, LAUNCHER_BUILD_DIR, REPO_ROOT } from './workdir.ts'
+import { CDN_IS_LOCAL, CDN_ROOT, LAUNCHER_BUILD_DIR, PUBLIC_CDN_URL, REPO_ROOT } from './workdir.ts'
 
 const APP_DIR = resolve(REPO_ROOT, 'apps/launcher')
 const PKG = resolve(APP_DIR, 'package.json')
@@ -41,8 +41,21 @@ const { values: a } = parseArgs({
 
 let storage: Storage
 if (a.target === 'local') storage = new LocalStorage(a['cdn-root'] ?? CDN_ROOT)
-else if (a.target === 'r2') storage = R2Storage.fromEnv()
-else fail(`--target không hợp lệ: ${a.target}`)
+else if (a.target === 'r2') {
+  try {
+    storage = R2Storage.fromEnv()
+  } catch (err) {
+    fail((err as Error).message)
+  }
+} else fail(`--target không hợp lệ: ${a.target}`)
+
+// Launcher build ra sẽ tự cập nhật từ <ORO_CDN_URL>/launcher, nên phải upload đúng vào kho đó.
+if (a.target === 'r2' && CDN_IS_LOCAL) {
+  fail('Đang phát hành lên R2 nhưng ORO_CDN_URL trong .env chưa đặt (launcher sẽ trỏ về localhost). Đặt ORO_CDN_URL = địa chỉ công khai của bucket.')
+}
+if (a.target === 'local' && !CDN_IS_LOCAL) {
+  fail(`ORO_CDN_URL đang là ${PUBLIC_CDN_URL} nhưng --target là local. Dùng --target r2, hoặc bỏ ORO_CDN_URL khỏi .env khi thử với dev-cdn.`)
+}
 
 const pkg = JSON.parse(readFileSync(PKG, 'utf8')) as { version: string }
 const current = pkg.version

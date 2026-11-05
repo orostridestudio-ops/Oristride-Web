@@ -23,7 +23,7 @@ E:\Launcher
 │     │  ├─ index.ts              Tạo cửa sổ, chỉ cho chạy 1 launcher
 │     │  ├─ ipc.ts                Đăng ký các handler IPC
 │     │  └─ services/
-│     │     ├─ config.ts          Địa chỉ kho (ORO_CDN_URL), số luồng tải, số lần thử lại
+│     │     ├─ config.ts          Địa chỉ kho (ORO_CDN_URL, gắn lúc build), số luồng tải, số lần thử lại
 │     │     ├─ catalog.ts         Danh sách game/tin tức (giả → Supabase) + bản mới nhất từ kho
 │     │     ├─ cdn.ts             Đọc latest.json / manifest.json từ kho
 │     │     ├─ patcher.ts         PatchJob: kiểm tra → tải (Range, thử lại, sha256) → cài
