@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { ArrowLeft, Loader2 } from 'lucide-react'
+import { ArrowLeft, Loader2, Trash2, UploadCloud } from 'lucide-react'
 import { Banner, Field, inputClass, Toggle } from '../components/Form'
 import { ImageField } from '../components/ImageField'
 import { ScreenshotsField } from '../components/ScreenshotsField'
 import { errorText, minorUnits, supabase, type GameRow } from '../lib/supabase'
+import { deleteGamePermanently } from '../lib/deleteGame'
+import { fmtBytes } from '../lib/releases'
 
 const ID_RE = /^[a-z0-9][a-z0-9-]{1,48}$/
 
@@ -54,6 +56,8 @@ export default function GameEdit(): React.JSX.Element {
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [saved, setSaved] = useState<string | null>(null)
+  const [confirmDelete, setConfirmDelete] = useState('')
+  const [deleting, setDeleting] = useState(false)
 
   useEffect(() => {
     if (isNew) return
@@ -73,11 +77,27 @@ export default function GameEdit(): React.JSX.Element {
       })
   }, [id, isNew])
 
-  if (!g) return <div className="p-8">{error ? <Banner kind="error">{error}</Banner> : <Loader2 className="animate-spin text-muted" />}</div>
+  if (!g)
+    return <div className="p-8">{error ? <Banner kind="error">{error}</Banner> : <Loader2 className="animate-spin text-muted" />}</div>
 
   const set = <K extends keyof GameRow>(k: K, v: GameRow[K]): void => {
     setG({ ...g, [k]: v })
     setSaved(null)
+  }
+
+  const removeGame = async (): Promise<void> => {
+    if (!window.confirm(`Permanently delete ${g.title}? Builds, news and ownership will be gone. This cannot be undone.`)) return
+    setDeleting(true)
+    setError(null)
+    try {
+      const r = await deleteGamePermanently(g)
+      const freed = r.cleanup?.freedBytes ? ` Freed ${fmtBytes(r.cleanup.freedBytes)} on the CDN.` : ''
+      const img = r.imageError ? ` Some images could not be removed: ${r.imageError}` : ''
+      navigate('/games', { replace: true, state: { notice: `Deleted ${g.title}.${freed}${img}` } })
+    } catch (err) {
+      setError((err as Error).message)
+      setDeleting(false)
+    }
   }
 
   const save = async (): Promise<void> => {
@@ -116,13 +136,23 @@ export default function GameEdit(): React.JSX.Element {
           </Link>
           <h1 className="font-display text-2xl font-bold">{isNew ? 'New game' : g.title}</h1>
         </div>
-        <button
-          disabled={saving}
-          onClick={() => void save()}
-          className="flex items-center gap-2 rounded-lg bg-brand px-5 py-2 text-sm font-semibold text-white hover:bg-brand-hover disabled:opacity-50"
-        >
-          {saving && <Loader2 size={14} className="animate-spin" />} Save
-        </button>
+        <div className="flex items-center gap-2">
+          {!isNew && (
+            <Link
+              to={`/games/${id}/releases`}
+              className="flex items-center gap-2 rounded-lg bg-white/10 px-4 py-2 text-sm font-semibold hover:bg-white/15"
+            >
+              <UploadCloud size={14} /> Builds & releases
+            </Link>
+          )}
+          <button
+            disabled={saving}
+            onClick={() => void save()}
+            className="flex items-center gap-2 rounded-lg bg-brand px-5 py-2 text-sm font-semibold text-white hover:bg-brand-hover disabled:opacity-50"
+          >
+            {saving && <Loader2 size={14} className="animate-spin" />} Save
+          </button>
+        </div>
       </div>
 
       <div className="mb-4 flex flex-col gap-2">
@@ -137,7 +167,11 @@ export default function GameEdit(): React.JSX.Element {
               value={g.title}
               onChange={(e) => {
                 const title = e.target.value
-                setG({ ...g, title, id: isNew && !idTouched ? slugify(title) : g.id })
+                setG({
+                  ...g,
+                  title,
+                  id: isNew && !idTouched ? slugify(title) : g.id
+                })
               }}
               className={inputClass}
             />
@@ -147,10 +181,11 @@ export default function GameEdit(): React.JSX.Element {
             hint={
               isNew ? (
                 <>
-                  Can't be changed later. Use exactly this id when publishing builds: <code className="text-gold">--game {g.id || 'game-id'}</code>
+                  Can't be changed later. Use exactly this id when publishing builds:{' '}
+                  <code className="text-gold">--game {g.id || 'game-id'}</code>
                 </>
               ) : (
-                'The game id can\'t be changed.'
+                "The game id can't be changed."
               )
             }
           >
@@ -185,7 +220,9 @@ export default function GameEdit(): React.JSX.Element {
                 value={g.requirements}
                 onChange={(e) => set('requirements', e.target.value)}
                 rows={5}
-                placeholder={'OS: Windows 10 64-bit\nProcessor: Intel Core i5\nMemory: 8 GB RAM\nGraphics: GTX 960\nStorage: 2 GB available space'}
+                placeholder={
+                  'OS: Windows 10 64-bit\nProcessor: Intel Core i5\nMemory: 8 GB RAM\nGraphics: GTX 960\nStorage: 2 GB available space'
+                }
                 className={`${inputClass} font-mono text-xs`}
               />
             </Field>
@@ -201,12 +238,22 @@ export default function GameEdit(): React.JSX.Element {
           <div className="grid grid-cols-2 gap-4">
             <Field label="Accent color" hint="Used when there is no image.">
               <div className="flex gap-2">
-                <input type="color" value={g.accent} onChange={(e) => set('accent', e.target.value)} className="h-9 w-12 cursor-pointer rounded border border-line bg-bg" />
+                <input
+                  type="color"
+                  value={g.accent}
+                  onChange={(e) => set('accent', e.target.value)}
+                  className="h-9 w-12 cursor-pointer rounded border border-line bg-bg"
+                />
                 <input value={g.accent} onChange={(e) => set('accent', e.target.value)} className={`${inputClass} font-mono`} />
               </div>
             </Field>
             <Field label="Sort order" hint="Lower numbers come first.">
-              <input type="number" value={g.sort_order} onChange={(e) => set('sort_order', Number(e.target.value) || 0)} className={inputClass} />
+              <input
+                type="number"
+                value={g.sort_order}
+                onChange={(e) => set('sort_order', Number(e.target.value) || 0)}
+                className={inputClass}
+              />
             </Field>
           </div>
           <div className="flex flex-col gap-3 rounded-xl border border-line bg-panel p-4">
@@ -216,7 +263,12 @@ export default function GameEdit(): React.JSX.Element {
               checked={g.published}
               onChange={(v) => set('published', v)}
             />
-            <Toggle label="Featured" hint="Shown in the big banner on the Store page." checked={g.featured} onChange={(v) => set('featured', v)} />
+            <Toggle
+              label="Featured"
+              hint="Shown in the big banner on the Store page."
+              checked={g.featured}
+              onChange={(v) => set('featured', v)}
+            />
           </div>
           <div className="flex flex-col gap-3 rounded-xl border border-line bg-panel p-4">
             <Toggle
@@ -267,6 +319,32 @@ export default function GameEdit(): React.JSX.Element {
           />
         </aside>
       </div>
+
+      {!isNew && (
+        <section className="mt-12 rounded-xl border border-red-500/30 p-5">
+          <h2 className="mb-1 font-semibold text-red-300">Delete game permanently</h2>
+          <p className="mb-4 text-sm text-muted">
+            For demo and test games. Deletes all builds on the CDN, this game page and its images, its news posts, and the list of players
+            who own it. <b className="text-white">This cannot be undone.</b> To only take a real game down, use <i>Delete all builds</i> on
+            the Builds &amp; releases page instead (keeps who owns it).
+          </p>
+          <div className="flex items-center gap-2">
+            <input
+              value={confirmDelete}
+              onChange={(e) => setConfirmDelete(e.target.value)}
+              placeholder={`Type ${id} to confirm`}
+              className={`${inputClass} max-w-xs`}
+            />
+            <button
+              disabled={confirmDelete !== id || deleting}
+              onClick={() => void removeGame()}
+              className="flex items-center gap-2 rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white hover:bg-red-500 disabled:opacity-40"
+            >
+              {deleting ? <Loader2 size={14} className="animate-spin" /> : <Trash2 size={14} />} Delete game
+            </button>
+          </div>
+        </section>
+      )}
     </div>
   )
 }

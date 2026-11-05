@@ -16,6 +16,7 @@
     "samples": "node tools/sample-games/src/make-samples.ts",
     "admin": "npm run dev -w @launcher/admin",
     "release:launcher": "node tools/publisher/src/release-launcher.ts",
-    "r2:check": "node tools/publisher/src/r2-check.ts"
+    "r2:check": "node tools/publisher/src/r2-check.ts",
+    "deploy:admin": "npm run deploy -w @launcher/admin"
   }
 }

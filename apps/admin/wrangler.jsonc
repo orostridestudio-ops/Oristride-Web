@@ -1,0 +1,23 @@
+// Orostride CMS trên Cloudflare Workers: giao diện (dist/) + API phát hành game (worker/index.ts).
+// Deploy: npm.cmd run deploy -w @launcher/admin   →   https://admin.orostride.com
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "orostride-admin",
+  "main": "worker/index.ts",
+  "compatibility_date": "2026-10-20",
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
+  },
+  // Ghi thẳng vào bucket qua binding: không cần key R2 trong Worker.
+  "r2_buckets": [{ "binding": "BUCKET", "bucket_name": "orostride-games" }],
+  // Publishable key là key công khai (giống trong launcher); quyền admin do Supabase kiểm tra.
+  "vars": {
+    "SUPABASE_URL": "https://zhqmkmntivuijgrzzdvi.supabase.co",
+    "SUPABASE_KEY": "sb_publishable_735Bxp4u6x8jztMEwm4EQA__Wp4eeAP"
+  },
+  "routes": [{ "pattern": "admin.orostride.com", "custom_domain": true }],
+  "observability": { "enabled": true }
+}

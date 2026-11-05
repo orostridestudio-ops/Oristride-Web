@@ -8,3 +8,4 @@ dist/
 .dev-cdn/
 sample-games/**/build/
 *.tsbuildinfo
+.wrangler/

@@ -1,19 +1,64 @@
-# Orostride CMS — soạn tin tức & quản lý game
+# Orostride CMS — tin tức, thông tin game, đăng bản build
 
-Trang web nội bộ (`apps/admin`) để studio viết bài và sửa thông tin game, không cần đụng vào
-Supabase dashboard. Dữ liệu nằm ở chính project Supabase của launcher; ảnh lưu ở Supabase Storage
-(bucket `media`, công khai để launcher hiển thị).
+**https://admin.orostride.com** — trang web nội bộ (`apps/admin`) để studio viết bài, sửa thông tin
+game và **đăng bản build game** mà không cần terminal hay Supabase dashboard. Thông tin game và tin
+tức nằm ở project Supabase của launcher; ảnh ở Supabase Storage (bucket `media`); file game ở R2.
 
-```bash
-npm.cmd run admin        # mở ở http://localhost:5174
-```
+## Đăng bản build game (cho GD)
+
+1. Mở **admin.orostride.com** → đăng nhập → **Games** → chọn game → **Builds & releases**.
+   (Game mới: tạo ở **New game** trước, điền thông tin, bật *Visible* khi muốn hiện trong Store.)
+2. **Kéo thả thư mục build Unity** vào khung (thư mục chứa file `.exe` và `_Data`), hoặc bấm
+   **Choose folder**. Thư mục `*_BurstDebugInformation_DoNotShip` tự được bỏ qua.
+3. Kiểm tra **Version** (tự gợi ý số tiếp theo) và **Game executable** → **Publish**.
+4. Đợi thanh tiến trình chạy hết, **giữ tab mở**. Chỉ những file thay đổi so với các bản trước mới
+   được upload. Người chơi thấy nút **Update** trong vài phút.
+
+- Tắt *Make it the current version right away* → bản build được upload nhưng chưa phát hành; thử xong
+  bấm **Make current** trong danh sách.
+- Bản mới bị lỗi → bấm **Roll back to this** ở bản cũ trong danh sách.
+- Mỗi lần đăng phải dùng số phiên bản mới (kể cả khi bản cũ cùng số đã bị xoá thì cũng nên tăng số).
+
+### Xoá bản cũ / xoá cả game
+
+- **Thùng rác** cạnh một phiên bản: xoá bản đó (không xoá được bản *Current*). Người chơi không bị
+  ảnh hưởng — launcher luôn cập nhật lên bản Current — chỉ là không rollback về bản đó được nữa.
+  Nên giữ 2–3 bản gần nhất.
+- **Delete all builds** (cuối trang, phải gõ id game): xoá mọi phiên bản và **ẩn game khỏi Store**.
+  Thông tin game và danh sách người sở hữu vẫn giữ, đăng build mới là game sống lại. Người đã cài vẫn
+  chơi bản trên máy nhưng không tải lại / sửa file / cập nhật được.
+- File trên R2 được lưu theo hash và dùng chung giữa các phiên bản (và giữa các game có file giống
+  nhau), nên xoá phiên bản chỉ dọn những file **không còn bản nào dùng**. File mới upload trong 24 giờ
+  gần nhất được giữ lại (có thể thuộc bản đang upload dở) và sẽ được dọn ở lần xoá sau.
+
+### Xoá hẳn game demo / game đăng thử
+
+CMS → **Games** → chọn game → cuối trang **Delete game permanently** → gõ id game → **Delete game**.
+Xoá: mọi bản build trên R2, thông tin game, ảnh của game, tin tức của game, danh sách người sở hữu.
+**Không lấy lại được** — game thật muốn gỡ thì dùng *Delete all builds* (giữ người sở hữu).
+Cần chạy `supabase/migrations/20261105000000_delete_game.sql` trong SQL Editor một lần trước.
+
+## Cập nhật launcher
+
+1. Lập trình viên build: `npm.cmd run dist` (ở `E:\Launcher`, `.env` có `ORO_CDN_URL`), nhớ tăng
+   `version` trong `apps/launcher/package.json` trước. File ra ở `<ORO_WORK_DIR>\builds\launcher`.
+2. CMS → **Launcher** → kéo thả thư mục `builds\launcher` vào → **Publish launcher x.y.z**.
+   CMS kiểm tra file cài khớp `latest.yml` và phiên bản cao hơn bản hiện hành, upload file cài, rồi mới
+   đổi `latest.yml`. Launcher đã cài tự tải bản mới ở nền và cài khi khởi động lại.
+3. Launcher **không rollback được** (chỉ cập nhật lên số cao hơn): bản lỗi thì phát hành bản mới.
+   Xoá bản cũ bằng thùng rác; người đang ở bản đó sẽ tải nguyên file cài thay vì chỉ phần thay đổi.
+
+Cách cũ vẫn dùng được: `npm.cmd run release:launcher -- --target r2` (tự tăng số, build và upload).
+
+Đăng bằng CLI (`npm.cmd run publish-game -- ... --target r2`, xem PUBLISHING.md) vẫn dùng được
+song song; hai cách tạo ra cùng một kiểu dữ liệu trên R2.
 
 ## Cài đặt lần đầu (làm một lần)
 
 1. **Supabase → SQL Editor**: chạy `supabase/migrations/20261104010000_cms.sql`
    (bảng `admins`, cột `body_html`, quyền ghi cho admin, bucket ảnh `media`).
 2. **Supabase → Authentication → URL Configuration → Redirect URLs**: thêm
-   `http://localhost:5174/**` (khi đưa CMS lên mạng, thêm cả domain của nó, ví dụ `https://cms.orostride.com/**`).
+   `https://admin.orostride.com` và `http://localhost:5174/**` (bản chạy trên máy).
 3. Mở CMS, **đăng nhập một lần** (Google hoặc email). Màn hình sẽ báo "Chưa có quyền admin".
 4. **SQL Editor**: chạy `supabase/add-admin.sql` (đổi email nếu cần) → tải lại trang CMS.
 
@@ -36,7 +81,27 @@ Thêm biên tập viên khác: họ đăng nhập CMS một lần, rồi chạy 
   không chạy được.
 - Admin đăng nhập launcher sẽ thấy cả game đang ẩn (tiện kiểm tra trước khi ra mắt).
 
-## Đưa CMS lên mạng (sau)
+## Cách CMS chạy trên Cloudflare
 
-`npm.cmd run build -w @launcher/admin` tạo trang tĩnh ở `apps/admin/dist`. Đăng lên Cloudflare Pages
-(miễn phí) hoặc bất kỳ host tĩnh nào, rồi thêm domain đó vào Redirect URLs của Supabase.
+Một Cloudflare Worker (`apps/admin/worker/index.ts`, cấu hình `apps/admin/wrangler.jsonc`) phục vụ
+giao diện CMS và API `/api/*` để đăng bản build:
+
+- Worker ghi vào bucket R2 `orostride-games` qua binding — không có key R2 nào trong trình duyệt hay Worker.
+- Mỗi request `/api` phải kèm token đăng nhập Supabase; Worker hỏi Supabase `is_admin()` nên chỉ
+  tài khoản trong bảng `admins` đăng được build.
+- Trình duyệt tự tính sha256 từng file; file ≤ 64 MB upload một lần (R2 kiểm tra lại hash), file lớn
+  hơn chia phần 64 MB. Worker chỉ ghi manifest sau khi chắc chắn mọi file đã có trên R2.
+
+### Deploy bản mới của CMS
+
+```bash
+npx.cmd wrangler login                    # một lần trên mỗi máy
+npm.cmd run deploy:admin                  # build + deploy lên admin.orostride.com (chạy ở gốc repo)
+```
+
+### Chạy trên máy để sửa CMS
+
+```bash
+npm.cmd run api -w @launcher/admin    # Worker ở cổng 8787, R2 GIẢ LẬP trong <ORO_WORK_DIR>/wrangler (xoá là dọn file ngay)
+npm.cmd run admin                     # CMS ở http://localhost:5174 (gọi /api qua Worker ở trên)
+```

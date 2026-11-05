@@ -5,7 +5,7 @@ Launcher cài trên máy để phát hành game của Orostride Studio.
 - Kiến trúc và cấu trúc thư mục: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
 - Phát hành game (publisher, dev-cdn, R2): [docs/PUBLISHING.md](docs/PUBLISHING.md)
 - Đăng nhập (Supabase, Google): [docs/AUTH.md](docs/AUTH.md)
-- Viết tin tức, sửa thông tin game (CMS): [docs/CMS.md](docs/CMS.md) — `npm.cmd run admin`
+- CMS: viết tin tức, sửa thông tin game, đăng bản build — https://admin.orostride.com ([docs/CMS.md](docs/CMS.md))
 
 ## Chạy
 

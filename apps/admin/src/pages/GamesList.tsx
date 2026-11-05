@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import { Loader2, Plus, Star } from 'lucide-react'
 import { Banner } from '../components/Form'
 import { errorText, supabase, type GameRow } from '../lib/supabase'
@@ -7,6 +7,7 @@ import { errorText, supabase, type GameRow } from '../lib/supabase'
 export default function GamesList(): React.JSX.Element {
   const [rows, setRows] = useState<GameRow[] | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const notice = (useLocation().state as { notice?: string } | null)?.notice
 
   useEffect(() => {
     void supabase
@@ -24,14 +25,22 @@ export default function GamesList(): React.JSX.Element {
     <div className="mx-auto max-w-5xl p-8">
       <div className="mb-6 flex items-center justify-between">
         <h1 className="font-display text-3xl font-bold">Games</h1>
-        <Link to="/games/new" className="flex items-center gap-2 rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white hover:bg-brand-hover">
+        <Link
+          to="/games/new"
+          className="flex items-center gap-2 rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white hover:bg-brand-hover"
+        >
           <Plus size={16} /> New game
         </Link>
       </div>
       <p className="mb-4 text-sm text-muted">
-        Edit what players see in the Store. Game builds are published with <code className="text-gold">publish-game</code> using the same game id.
+        Edit what players see in the Store. Open a game and use <b className="text-white">Builds &amp; releases</b> to upload a new build.
       </p>
       {error && <Banner kind="error">{error}</Banner>}
+      {notice && (
+        <div className="mb-4">
+          <Banner kind="ok">{notice}</Banner>
+        </div>
+      )}
       {rows === null ? (
         <Loader2 className="animate-spin text-muted" />
       ) : (

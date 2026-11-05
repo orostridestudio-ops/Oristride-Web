@@ -4,10 +4,9 @@ import { readdir, stat } from 'node:fs/promises'
 import { join, relative, sep } from 'node:path'
 import { pipeline } from 'node:stream/promises'
 import type { ManifestFile } from '@launcher/shared'
+import { EXCLUDED_DIRS, EXCLUDED_FILES, objectKeyFor } from '../../../packages/shared/src/publishRules.ts'
 
-/** Thư mục Unity tạo ra khi build nhưng không được phát hành cho người chơi. */
-const DEFAULT_EXCLUDED_DIRS = [/_BurstDebugInformation_DoNotShip$/i, /_BackUpThisFolder_ButDontShipItWithYourGame$/i]
-const DEFAULT_EXCLUDED_FILES = [/^\.DS_Store$/, /^Thumbs\.db$/i, /^desktop\.ini$/i]
+export { objectKeyFor }
 
 export interface ScannedFile {
   /** Đường dẫn tương đối, dùng dấu `/`. */
@@ -26,10 +25,10 @@ export async function scanDir(rootDir: string): Promise<{ files: ScannedFile[]; 
       const abs = join(dir, entry.name)
       const rel = relative(rootDir, abs).split(sep).join('/')
       if (entry.isDirectory()) {
-        if (DEFAULT_EXCLUDED_DIRS.some((re) => re.test(entry.name))) skipped.push(rel + '/')
+        if (EXCLUDED_DIRS.some((re) => re.test(entry.name))) skipped.push(rel + '/')
         else await walk(abs)
       } else if (entry.isFile()) {
-        if (DEFAULT_EXCLUDED_FILES.some((re) => re.test(entry.name))) {
+        if (EXCLUDED_FILES.some((re) => re.test(entry.name))) {
           skipped.push(rel)
           continue
         }
@@ -52,10 +51,6 @@ export async function sha256File(absPath: string): Promise<string> {
   return hash.digest('hex')
 }
 
-/** Khoá lưu nội dung file theo hash: files/ab/abcdef… */
-export function objectKeyFor(sha256: string): string {
-  return `files/${sha256.slice(0, 2)}/${sha256}`
-}
 
 /** Hash nhiều file song song (giới hạn số luồng để không nghẽn đĩa). */
 export async function hashFiles(

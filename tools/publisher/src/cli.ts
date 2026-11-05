@@ -17,9 +17,7 @@ import type { GameManifest, LatestPointer, ManifestFile } from '@launcher/shared
 import { hashFiles, scanDir } from './scan.ts'
 import { LocalStorage, R2Storage, type Storage } from './storage.ts'
 import { CDN_ROOT } from './workdir.ts'
-
-const GAME_ID_RE = /^[a-z0-9][a-z0-9-]{1,48}$/
-const VERSION_RE = /^\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?$/
+import { executableCandidates, GAME_ID_RE, VERSION_RE } from '../../../packages/shared/src/publishRules.ts'
 
 const HELP = `Orostride publisher — đưa bản build game lên kho chứa
 
@@ -133,15 +131,11 @@ async function main(): Promise<void> {
   // 2. Xác định file chạy chính
   let executable = a.exe?.replaceAll('\\', '/')
   if (!executable) {
-    const candidates = scanned
-      .filter((f) => !f.path.includes('/') && f.path.toLowerCase().endsWith('.exe'))
-      .filter((f) => !/^UnityCrashHandler/i.test(f.path))
+    const candidates = executableCandidates(scanned.map((f) => f.path))
     if (candidates.length !== 1) {
-      fail(
-        `Không tự xác định được file chạy chính (tìm thấy: ${candidates.map((c) => c.path).join(', ') || 'không có'}). Dùng --exe <file>.`
-      )
+      fail(`Không tự xác định được file chạy chính (tìm thấy: ${candidates.join(', ') || 'không có'}). Dùng --exe <file>.`)
     }
-    executable = candidates[0]!.path
+    executable = candidates[0]!
   }
   if (!scanned.some((f) => f.path === executable)) fail(`Không có file chạy ${executable} trong thư mục build`)
 
