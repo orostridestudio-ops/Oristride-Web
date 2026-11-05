@@ -17,6 +17,8 @@
     "admin": "npm run dev -w @launcher/admin",
     "release:launcher": "node tools/publisher/src/release-launcher.ts",
     "r2:check": "node tools/publisher/src/r2-check.ts",
-    "deploy:admin": "npm run deploy -w @launcher/admin"
+    "deploy:admin": "npm run deploy -w @launcher/admin",
+    "admin:api": "npm run api -w @launcher/admin",
+    "branding": "node tools/branding/src/build.ts"
   }
 }
