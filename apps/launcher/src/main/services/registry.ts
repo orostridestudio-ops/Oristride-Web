@@ -13,6 +13,8 @@ export interface InstallRecord {
   installedAt: string
   /** Shortcut ngoài Desktop do launcher tạo (xoá khi gỡ game). */
   shortcutPath?: string
+  /** Lần mở game gần nhất (ISO) — để xếp game vừa chơi lên đầu. */
+  lastPlayedAt?: string
 }
 
 type Registry = Record<string, InstallRecord>

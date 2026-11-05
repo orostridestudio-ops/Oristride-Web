@@ -1,22 +1,26 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { NavLink, useLocation, useNavigate } from 'react-router-dom'
-import { Compass, LogOut, Newspaper, Power, RefreshCw, Settings } from 'lucide-react'
+import { LayoutGrid, LogOut, Newspaper, Power, RefreshCw, Settings, ShoppingBag } from 'lucide-react'
 import type { GameInfo, InstallState } from '@shared/catalog'
 import type { LauncherUpdate } from '@shared/ipc'
 import { useAuth } from '../state/auth'
 import { useCatalog } from '../state/catalog'
 import { useConfirm } from '../state/confirm'
 import { isBusy, statusLabel } from '../lib/installStatus'
+import { isInLibrary, sortByRecent } from '../lib/recent'
 import { GameArt } from './GameArt'
 import { Logo } from './Logo'
 
 /**
- * Cột trái của launcher: mỗi game của người chơi là một biểu tượng — bấm là tới thẳng nút Play.
- * Trên: Khám phá (game mới), Tin tức. Dưới: cập nhật launcher, Cài đặt, tài khoản.
+ * Cột trái của launcher: Store · Library · News, rồi biểu tượng các game của người chơi
+ * (game vừa chơi ở trên cùng — bấm là tới thẳng nút Play). Dưới: cập nhật launcher, Cài đặt, tài khoản.
  */
 export function Rail(): React.JSX.Element {
   const { games, installs } = useCatalog()
-  const mine = games.filter((g) => g.owned || Boolean(installs[g.id]?.installedVersion) || isBusy(installs[g.id]?.status))
+  const mine = sortByRecent(
+    games.filter((g) => isInLibrary(g, installs[g.id])),
+    installs
+  )
 
   return (
     <nav className="drag flex w-[76px] shrink-0 flex-col items-center border-r border-white/5 bg-rail py-3">
@@ -25,7 +29,8 @@ export function Rail(): React.JSX.Element {
       </NavLink>
 
       <div className="no-drag flex flex-col items-center gap-1.5">
-        <RailLink to="/discover" label="Discover games" icon={<Compass size={21} />} />
+        <RailLink to="/store" label="Store" icon={<ShoppingBag size={20} />} />
+        <RailLink to="/library" label="Library" sub="All your games" icon={<LayoutGrid size={20} />} />
         <RailLink to="/news" label="News" icon={<Newspaper size={20} />} />
       </div>
 
@@ -36,12 +41,12 @@ export function Rail(): React.JSX.Element {
           <GameIcon key={g.id} game={g} state={installs[g.id]} />
         ))}
         {mine.length === 0 && (
-          <Tip label="Your games show up here">
+          <Tip label="Your games show up here" sub="Get one from the Store">
             <NavLink
-              to="/discover"
+              to="/store"
               className="grid size-12 place-items-center rounded-2xl border border-dashed border-white/15 text-muted hover:border-brand hover:text-brand"
             >
-              <Compass size={18} />
+              <ShoppingBag size={18} />
             </NavLink>
           </Tip>
         )}
@@ -83,9 +88,9 @@ function Tip({ label, sub, children }: { label: string; sub?: string; children: 
   )
 }
 
-function RailLink({ to, label, icon }: { to: string; label: string; icon: ReactNode }): React.JSX.Element {
+function RailLink({ to, label, sub, icon }: { to: string; label: string; sub?: string; icon: ReactNode }): React.JSX.Element {
   return (
-    <Tip label={label}>
+    <Tip label={label} sub={sub}>
       <NavLink
         to={to}
         aria-label={label}

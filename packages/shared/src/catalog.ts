@@ -67,6 +67,8 @@ export interface InstallState {
   installPath?: string
   /** Dung lượng bản đã cài (byte). */
   installedSize?: number
+  /** Lần mở game gần nhất (ISO). */
+  lastPlayedAt?: string
   /** 0..1 */
   progress?: number
   bytesDone?: number

@@ -80,7 +80,7 @@ export default function Login(): React.JSX.Element {
         className="pointer-events-none absolute inset-0"
         style={{
           background:
-            'radial-gradient(60% 60% at 80% 20%, #f2b54426 0%, transparent 60%), radial-gradient(50% 60% at 10% 90%, #f5b83d1a 0%, transparent 60%)'
+            'radial-gradient(60% 60% at 80% 20%, #d6453526 0%, transparent 60%), radial-gradient(50% 60% at 10% 90%, #a8322a1a 0%, transparent 60%)'
         }}
       />
       <div className="relative w-[400px] rounded-2xl border border-line bg-panel/90 p-8 shadow-2xl backdrop-blur">

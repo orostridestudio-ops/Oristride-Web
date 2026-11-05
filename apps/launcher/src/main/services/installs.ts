@@ -78,7 +78,8 @@ async function baseState(gameId: string): Promise<InstallState> {
     installedVersion: rec.version,
     latestVersion: latest?.version,
     installPath: rec.installPath,
-    installedSize: rec.size
+    installedSize: rec.size,
+    lastPlayedAt: rec.lastPlayedAt
   }
 }
 
@@ -211,7 +212,8 @@ async function runJob(
       installPath,
       size: target.totalSize,
       installedAt: new Date().toISOString(),
-      shortcutPath
+      shortcutPath,
+      lastPlayedAt: prevRec?.lastPlayedAt
     }
     await setRecord(rec)
     console.log(`[installs] ${gameId} ${kind} done:`, result)
@@ -429,6 +431,7 @@ export async function playGame(gameId: string, win: BrowserWindow | null): Promi
   if (!started.ok) return started
 
   running.set(gameId, child)
+  await setRecord({ ...rec, lastPlayedAt: new Date().toISOString() })
   child.once('exit', () => {
     running.delete(gameId)
     void publish(gameId)

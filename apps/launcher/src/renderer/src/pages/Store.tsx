@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
-import { ArrowRight, Check, Search, X } from 'lucide-react'
+import { Link, useSearchParams } from 'react-router-dom'
+import { ArrowRight, Check, Search, Tag, X } from 'lucide-react'
 import type { GameInfo } from '@shared/catalog'
 import { useCatalog } from '../state/catalog'
 import { GameArt } from '../components/GameArt'
@@ -21,11 +21,27 @@ const FILTERS: { key: Filter; label: string }[] = [
 
 const fold = (s: string): string => s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/gi, 'd').toLowerCase()
 
-/** Khám phá: game nổi bật + lưới poster mọi game của studio + tin mới. */
-export default function Discover(): React.JSX.Element {
+/** Store: game nổi bật + lưới poster mọi game của studio (nhận / mua) + tin mới. */
+export default function Store(): React.JSX.Element {
   const { games, installs, news, loading } = useCatalog()
   const [filter, setFilter] = useState<Filter>('all')
   const [query, setQuery] = useState('')
+  // Thể loại đang lọc nằm trên đường dẫn (/store?tag=Action) — trang game bấm vào thể loại sẽ mở thẳng tới đây.
+  const [params, setParams] = useSearchParams()
+  const tag = params.get('tag')
+  const setTag = (t: string | null): void => setParams(t ? { tag: t } : {}, { replace: true })
+
+  /** Mọi thể loại của các game trong Store (không phân biệt hoa thường), sắp theo số game. */
+  const genres = useMemo(() => {
+    const count = new Map<string, { label: string; n: number }>()
+    for (const g of games)
+      for (const t of g.tags) {
+        const k = fold(t)
+        const c = count.get(k)
+        count.set(k, { label: c?.label ?? t, n: (c?.n ?? 0) + 1 })
+      }
+    return [...count.values()].sort((a, b) => b.n - a.n || a.label.localeCompare(b.label))
+  }, [games])
 
   const inLibrary = (g: GameInfo): boolean => g.owned || Boolean(installs[g.id]?.installedVersion)
 
@@ -41,8 +57,9 @@ export default function Discover(): React.JSX.Element {
               ? !(g.owned || installs[g.id]?.installedVersion)
               : true
       )
+      .filter((g) => !tag || g.tags.some((t) => fold(t) === fold(tag)))
       .filter((g) => !q || fold(g.title).includes(q) || g.tags.some((t) => fold(t).includes(q)))
-  }, [games, installs, filter, query])
+  }, [games, installs, filter, query, tag])
 
   if (loading) {
     return (
@@ -65,14 +82,14 @@ export default function Discover(): React.JSX.Element {
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <div className="text-xs font-semibold tracking-[0.25em] text-brand uppercase">Orostride Studio</div>
-          <h1 className="mt-1 font-display text-4xl font-black tracking-tight">Discover</h1>
+          <h1 className="mt-1 font-display text-4xl font-black tracking-tight">Store</h1>
         </div>
         <div className="relative w-80">
           <Search size={16} className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-muted" />
           <input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search games"
+            placeholder="Search the store"
             className="w-full rounded-full border border-line bg-panel py-2.5 pr-9 pl-11 text-sm outline-none focus:border-brand"
           />
           {query && (
@@ -87,10 +104,21 @@ export default function Discover(): React.JSX.Element {
         </div>
       </header>
 
-      {!query && spotlight.length > 0 && <Spotlight games={spotlight} />}
+      {!query && !tag && spotlight.length > 0 && <Spotlight games={spotlight} />}
 
       <section>
-        <div className="mb-6 flex flex-wrap gap-2">
+        {tag && (
+          <div className="mb-5 flex items-center gap-3">
+            <h2 className="font-display text-2xl font-bold">{genres.find((x) => fold(x.label) === fold(tag))?.label ?? tag} games</h2>
+            <button
+              onClick={() => setTag(null)}
+              className="flex items-center gap-1 rounded-full border border-line px-3 py-1 text-xs text-muted hover:border-white/25 hover:text-white"
+            >
+              <X size={12} /> Show all genres
+            </button>
+          </div>
+        )}
+        <div className="mb-4 flex flex-wrap gap-2">
           {FILTERS.map((f) => (
             <button
               key={f.key}
@@ -103,9 +131,36 @@ export default function Discover(): React.JSX.Element {
             </button>
           ))}
         </div>
+        {genres.length > 0 && (
+          <div className="mb-6 flex flex-wrap items-center gap-2">
+            <span className="mr-1 flex items-center gap-1.5 text-xs font-semibold tracking-[0.15em] text-muted uppercase">
+              <Tag size={13} /> Genres
+            </span>
+            {genres.map((x) => {
+              const active = !!tag && fold(tag) === fold(x.label)
+              return (
+                <button
+                  key={x.label}
+                  onClick={() => setTag(active ? null : x.label)}
+                  className={`rounded-full px-3 py-1 text-xs font-medium transition ${
+                    active ? 'bg-white text-black' : 'bg-white/5 text-white/70 hover:bg-white/10 hover:text-white'
+                  }`}
+                >
+                  {x.label} <span className={active ? 'text-black/50' : 'text-white/35'}>{x.n}</span>
+                </button>
+              )
+            })}
+          </div>
+        )}
         {list.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-line py-16 text-center text-sm text-muted">
-            {query ? `No games match "${query}".` : filter === 'new' ? "You've got every game we've made so far." : 'Nothing here yet.'}
+            {query
+              ? `No games match "${query}".`
+              : tag
+                ? `No ${tag} games match these filters yet.`
+                : filter === 'new'
+                  ? "You've got every game we've made so far."
+                  : 'Nothing here yet.'}
           </div>
         ) : (
           <div className="grid grid-cols-[repeat(auto-fill,minmax(190px,1fr))] gap-6">

@@ -9,7 +9,8 @@ import { useConfirm } from './state/confirm'
 import { isBusy } from './lib/installStatus'
 import { lastGame } from './lib/lastGame'
 import Login from './pages/Login'
-import Discover from './pages/Discover'
+import Store from './pages/Store'
+import Library from './pages/Library'
 import GamePage from './pages/GamePage'
 import News from './pages/News'
 import NewsArticle from './pages/NewsArticle'
@@ -70,14 +71,14 @@ function Shell(): React.JSX.Element {
   )
 }
 
-/** Mở launcher: quay lại game mở gần nhất, không có thì game đầu tiên của người chơi, không có nữa thì Khám phá. */
+/** Mở launcher: quay lại game mở gần nhất, không có thì game đầu tiên của người chơi, không có nữa thì Store. */
 function Home(): React.JSX.Element {
   const { games, installs, loading } = useCatalog()
   if (loading) return <div className="h-full" />
   const mine = games.filter((g) => g.owned || installs[g.id]?.installedVersion || isBusy(installs[g.id]?.status))
   const last = lastGame()
   const pick = mine.find((g) => g.id === last) ?? mine[0]
-  return <Navigate to={pick ? `/games/${pick.id}` : '/discover'} replace />
+  return <Navigate to={pick ? `/games/${pick.id}` : '/store'} replace />
 }
 
 /** Đường dẫn cũ /library/<id> (thông báo, bản cũ) → trang game. */
@@ -126,9 +127,10 @@ export default function App(): React.JSX.Element {
         <Route path="/login" element={<LoginScreen />} />
         <Route element={<Shell />}>
           <Route index element={<Home />} />
-          <Route path="discover" element={<Discover />} />
+          <Route path="store" element={<Store />} />
+          <Route path="discover" element={<Navigate to="/store" replace />} />
           <Route path="games/:id" element={<GamePage />} />
-          <Route path="library" element={<Navigate to="/" replace />} />
+          <Route path="library" element={<Library />} />
           <Route path="library/:id" element={<LegacyGameRedirect />} />
           <Route path="news" element={<News />} />
           <Route path="news/:id" element={<NewsArticle />} />

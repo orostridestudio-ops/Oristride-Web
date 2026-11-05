@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { ChevronLeft, ChevronRight, Compass, FolderOpen, MoreHorizontal, ShieldCheck, Trash2 } from 'lucide-react'
+import { ChevronLeft, ChevronRight, FolderOpen, MoreHorizontal, ShieldCheck, ShoppingBag, Trash2 } from 'lucide-react'
 import type { GameInfo, InstallState } from '@shared/catalog'
 import type { ActionResult } from '@shared/ipc'
 import { useCatalog } from '../state/catalog'
@@ -36,8 +36,8 @@ export default function GamePage(): React.JSX.Element {
       <div className="grid h-full place-items-center p-8 text-center">
         <div className="flex flex-col items-center gap-3">
           <div className="font-display text-2xl font-bold">This game isn't available</div>
-          <Link to="/discover" className="flex items-center gap-2 text-sm text-brand hover:underline">
-            <Compass size={16} /> Discover games
+          <Link to="/store" className="flex items-center gap-2 text-sm text-brand hover:underline">
+            <ShoppingBag size={16} /> Browse the store
           </Link>
         </div>
       </div>
@@ -88,9 +88,14 @@ export default function GamePage(): React.JSX.Element {
           {game.tags.length > 0 && (
             <div className="flex flex-wrap gap-1.5">
               {game.tags.map((t) => (
-                <span key={t} className="rounded-full border border-line px-3 py-1 text-xs text-white/70">
+                <Link
+                  key={t}
+                  to={`/store?tag=${encodeURIComponent(t)}`}
+                  title={`More ${t} games`}
+                  className="rounded-full border border-line px-3 py-1 text-xs text-white/70 transition hover:border-brand hover:text-white"
+                >
                   {t}
-                </span>
+                </Link>
               ))}
             </div>
           )}
@@ -138,7 +143,9 @@ function Hero({ game, state, inLibrary }: { game: GameInfo; state?: InstallState
         <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-semibold tracking-[0.18em] text-white/60 uppercase">
           <span className="text-brand">{game.developer}</span>
           {game.tags.slice(0, 3).map((t) => (
-            <span key={t}>· {t}</span>
+            <Link key={t} to={`/store?tag=${encodeURIComponent(t)}`} className="transition hover:text-white">
+              · {t}
+            </Link>
           ))}
         </div>
         <h1 className="max-w-3xl font-display text-6xl leading-[0.95] font-black tracking-tight drop-shadow-[0_4px_24px_rgba(0,0,0,0.6)]">

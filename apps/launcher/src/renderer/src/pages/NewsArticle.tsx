@@ -28,7 +28,7 @@ export default function NewsArticle(): React.JSX.Element {
         ) : (
           <div
             className="h-40 w-full"
-            style={{ background: `linear-gradient(160deg, ${game?.accent ?? '#f2b544'}55, transparent)` }}
+            style={{ background: `linear-gradient(160deg, ${game?.accent ?? '#d64535'}55, transparent)` }}
           />
         )}
         <div className="absolute inset-0 bg-gradient-to-t from-bg via-bg/20 to-transparent" />

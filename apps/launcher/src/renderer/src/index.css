@@ -5,7 +5,8 @@
   --font-sans: 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif;
   --font-display: 'Segoe UI Variable Display', 'Segoe UI', system-ui, sans-serif;
 
-  /* Mực tối hơi ấm + vàng kim (oro): nhận diện riêng của Orostride. */
+  /* Mực tối hơi ấm + đỏ son (màu logo Orostride Studio, Hoả sinh Thổ).
+     Logo dùng #A8322A; giao diện dùng tông sáng hơn để nổi trên nền tối. */
   --color-bg: #0c0c10;
   --color-rail: #08080b;
   --color-panel: #14141a;
@@ -13,10 +14,9 @@
   --color-line: #26262f;
   --color-muted: #8f8f9c;
   --color-text: #ecebef;
-  --color-brand: #f2b544;
-  --color-brand-hover: #f7c767;
-  /* Chữ trên nền vàng phải tối mới đọc được. */
-  --color-on-brand: #1c1406;
+  --color-brand: #d64535;
+  --color-brand-hover: #e35a4a;
+  --color-on-brand: #ffffff;
 }
 
 html,
