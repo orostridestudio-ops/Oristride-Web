@@ -28,7 +28,8 @@ const api: LauncherApi = {
       ipcRenderer.on(IPC.appUpdateChanged, listener)
       return () => ipcRenderer.removeListener(IPC.appUpdateChanged, listener)
     },
-    installUpdate: () => ipcRenderer.send(IPC.appInstallUpdate)
+    installUpdate: () => ipcRenderer.send(IPC.appInstallUpdate),
+    checkUpdate: () => ipcRenderer.invoke(IPC.appCheckUpdate)
   },
   store: {
     claim: (id) => ipcRenderer.invoke(IPC.storeClaim, id)

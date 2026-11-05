@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { FolderOpen, HardDrive } from 'lucide-react'
-import type { AppInfo, AppSettings } from '@shared/ipc'
+import { FolderOpen, HardDrive, RefreshCw } from 'lucide-react'
+import type { AppInfo, AppSettings, LauncherUpdate, UpdateCheckResult } from '@shared/ipc'
 import { useCatalog } from '../state/catalog'
 import { GameArt } from '../components/GameArt'
 import { formatBytes } from '../lib/format'
@@ -12,6 +12,9 @@ export default function Settings(): React.JSX.Element {
   const [info, setInfo] = useState<AppInfo | null>(null)
   const [settings, setSettings] = useState<AppSettings | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [update, setUpdate] = useState<LauncherUpdate>({ status: 'idle' })
+  const [checking, setChecking] = useState(false)
+  const [checkResult, setCheckResult] = useState<UpdateCheckResult | null>(null)
   const { games, installs } = useCatalog()
   const uninstall = useUninstall()
 
@@ -24,6 +27,32 @@ export default function Settings(): React.JSX.Element {
     void window.launcher.settings.get().then(setSettings)
   }, [installedKey])
 
+  useEffect(() => {
+    void window.launcher.app.updateState().then(setUpdate)
+    return window.launcher.app.onUpdateChanged(setUpdate)
+  }, [])
+
+  const checkNow = async (): Promise<void> => {
+    setChecking(true)
+    setCheckResult(await window.launcher.app.checkUpdate())
+    setChecking(false)
+  }
+
+  const updateText =
+    update.status === 'ready'
+      ? `Version ${update.version} is ready. Restart to finish updating.`
+      : update.status === 'downloading'
+        ? `Downloading version ${update.version ?? ''}… ${Math.round((update.progress ?? 0) * 100)}%`
+        : checking
+          ? 'Checking for updates…'
+          : !info?.isPackaged
+            ? 'Updates are only checked in the installed launcher.'
+            : checkResult?.result === 'up-to-date'
+              ? 'You have the latest version.'
+              : checkResult?.result === 'error'
+                ? (checkResult.message ?? 'Could not check for updates.')
+                : 'Updates download automatically in the background.'
+
   const totalInstalled = installedGames.reduce((s, g) => s + (installs[g.id]?.installedSize ?? 0), 0)
   const closeToTray = settings?.closeToTray ?? true
 
@@ -33,7 +62,11 @@ export default function Settings(): React.JSX.Element {
 
       <Section title="Downloads" description="New games are installed here. Games you already installed stay where they are.">
         <div className="flex gap-3">
-          <input readOnly value={settings?.installRoot ?? ''} className="flex-1 rounded-lg border border-line bg-bg px-3 py-2 text-sm text-muted" />
+          <input
+            readOnly
+            value={settings?.installRoot ?? ''}
+            className="flex-1 rounded-lg border border-line bg-bg px-3 py-2 text-sm text-muted"
+          />
           <button
             onClick={() => void window.launcher.settings.chooseInstallRoot().then(setSettings)}
             className="rounded-lg bg-white/10 px-4 text-sm hover:bg-white/20"
@@ -61,9 +94,8 @@ export default function Settings(): React.JSX.Element {
           <span>
             <span className="block text-sm font-medium">Minimize to system tray when closing the window</span>
             <span className="block text-xs leading-relaxed text-muted">
-              Keeps the launcher running in the background so it can notify you about updates. While a game is downloading, the
-              launcher always stays in the tray until the download finishes. To quit, use the account menu → Quit, or right-click
-              the tray icon.
+              Keeps the launcher running in the background so it can notify you about updates. While a game is downloading, the launcher
+              always stays in the tray until the download finishes. To quit, use the account menu → Quit, or right-click the tray icon.
             </span>
           </span>
         </label>
@@ -112,10 +144,32 @@ export default function Settings(): React.JSX.Element {
       </Section>
 
       <Section title="About">
-        <div className="text-sm text-muted">
-          Orostride Launcher {info?.version ?? '…'} · {info?.isPackaged ? 'Release build' : 'Development build'}
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <div className="text-sm">
+              Orostride Launcher <span className="font-semibold">{info?.version ?? '…'}</span>
+              {info && !info.isPackaged && <span className="text-muted"> · Development build</span>}
+            </div>
+            <div className="mt-1 text-xs text-muted">{updateText}</div>
+          </div>
+          {update.status === 'ready' ? (
+            <button
+              onClick={() => window.launcher.app.installUpdate()}
+              className="flex items-center gap-2 rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white hover:bg-brand-hover"
+            >
+              <RefreshCw size={14} /> Restart to update
+            </button>
+          ) : (
+            <button
+              disabled={checking || update.status === 'downloading' || !info?.isPackaged}
+              onClick={() => void checkNow()}
+              className="flex items-center gap-2 rounded-lg bg-white/10 px-4 py-2 text-sm font-semibold hover:bg-white/15 disabled:opacity-50"
+            >
+              <RefreshCw size={14} className={checking ? 'animate-spin' : ''} /> Check for updates
+            </button>
+          )}
         </div>
-        <div className="mt-1 text-xs text-muted">Game server: {info?.cdnUrl}</div>
+        <div className="mt-3 text-xs text-muted">Game server: {info?.cdnUrl}</div>
       </Section>
     </div>
   )

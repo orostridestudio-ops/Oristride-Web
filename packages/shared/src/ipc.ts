@@ -36,7 +36,8 @@ export const IPC = {
   storeClaim: 'store:claim',
   appUpdateState: 'app:update-state',
   appUpdateChanged: 'app:update-changed',
-  appInstallUpdate: 'app:install-update'
+  appInstallUpdate: 'app:install-update',
+  appCheckUpdate: 'app:check-update'
 } as const
 
 /** Trạng thái tự cập nhật của chính launcher. */
@@ -45,6 +46,13 @@ export interface LauncherUpdate {
   version?: string
   /** 0..1 khi đang tải */
   progress?: number
+}
+
+/** Kết quả bấm "Check for updates". skipped: vừa kiểm tra xong; unsupported: bản dev. */
+export interface UpdateCheckResult {
+  result: 'available' | 'up-to-date' | 'error' | 'skipped' | 'unsupported'
+  version?: string
+  message?: string
 }
 
 /** Thông tin cho hộp thoại "Cài đặt game" trước khi tải. */
@@ -112,6 +120,8 @@ export interface LauncherApi {
     onUpdateChanged(cb: (u: LauncherUpdate) => void): () => void
     /** Khởi động lại để cài bản launcher mới đã tải xong. */
     installUpdate(): void
+    /** Hỏi CDN ngay có bản launcher mới không (nút trong Settings). */
+    checkUpdate(): Promise<UpdateCheckResult>
   }
   store: {
     /** Nhận game miễn phí vào Library. */

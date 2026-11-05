@@ -89,7 +89,10 @@ if (!app.requestSingleInstanceLock()) {
   })
 
   app.whenReady().then(async () => {
-    app.setAppUserModelId('com.orostride.launcher')
+    // Bản dev dùng ID riêng: Windows gắn thông báo với shortcut theo ID này. Dùng chung ID với bản đã cài
+    // thì Windows có thể tạo/chọn shortcut "Electron" (electron.exe trong repo) và bấm thông báo của
+    // launcher thật lại mở ra cửa sổ Electron trống.
+    app.setAppUserModelId(app.isPackaged ? 'com.orostride.launcher' : 'com.orostride.launcher.dev')
     await initSettings()
     registerIpc()
     const gameId = launchArg(process.argv)

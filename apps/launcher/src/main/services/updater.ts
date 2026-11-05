@@ -1,12 +1,13 @@
 import { app, BrowserWindow } from 'electron'
 import { autoUpdater } from 'electron-updater'
-import { IPC, type LauncherUpdate } from '@shared/ipc'
+import { IPC, type LauncherUpdate, type UpdateCheckResult } from '@shared/ipc'
 import { markQuitting, notifyIfAway } from './shell'
 import { shutdownInstalls } from './installs'
 
 /**
  * Tự cập nhật launcher (không phải game) — giống Steam / Epic:
- * kiểm tra lúc mở và mỗi 2 giờ, tự tải bản mới ở nền, rồi hiện nút "Restart to update".
+ * kiểm tra lúc mở, mỗi 30 phút và khi người chơi quay lại cửa sổ (tối đa 1 lần / 10 phút),
+ * tự tải bản mới ở nền, rồi hiện nút "Restart to update". Settings có nút "Check for updates".
  * Người chơi không bấm thì bản mới tự cài khi thoát launcher.
  * Nguồn cập nhật: mục `publish` trong electron-builder.yml (dev-cdn / R2), phát hành bằng
  * `npm run release:launcher`. Chỉ chạy ở bản đã đóng gói.
@@ -54,9 +55,40 @@ export function initAutoUpdater(): void {
     if (state.status !== 'ready') setState({ status: 'idle' })
   })
 
-  const check = (): void => {
-    autoUpdater.checkForUpdates().catch((err: Error) => console.warn('[updater] check failed:', err.message))
+  setTimeout(() => void checkLauncherUpdate(true), 5_000)
+  setInterval(() => void checkLauncherUpdate(true), 30 * 60_000)
+  // Launcher thường chạy ngầm dưới khay cả ngày: hỏi lại mỗi khi người chơi mở cửa sổ.
+  app.on('browser-window-focus', () => void checkLauncherUpdate(false))
+}
+
+const FOCUS_THROTTLE_MS = 10 * 60_000
+let lastCheck = 0
+let inFlight: Promise<UpdateCheckResult> | null = null
+
+/**
+ * Hỏi CDN có bản launcher mới không (có thì tự tải ở nền).
+ * force = false: bỏ qua nếu vừa hỏi trong 10 phút (dùng khi cửa sổ được focus).
+ */
+export function checkLauncherUpdate(force: boolean): Promise<UpdateCheckResult> {
+  if (!app.isPackaged) return Promise.resolve({ result: 'unsupported' })
+  if (state.status === 'ready' || state.status === 'downloading') {
+    return Promise.resolve({ result: 'available', version: state.version })
   }
-  setTimeout(check, 5_000)
-  setInterval(check, 2 * 60 * 60_000)
+  if (inFlight) return inFlight
+  if (!force && Date.now() - lastCheck < FOCUS_THROTTLE_MS) return Promise.resolve({ result: 'skipped' })
+  lastCheck = Date.now()
+  inFlight = autoUpdater
+    .checkForUpdates()
+    .then((r): UpdateCheckResult => {
+      if (r?.isUpdateAvailable) return { result: 'available', version: r.updateInfo.version }
+      return { result: 'up-to-date', version: app.getVersion() }
+    })
+    .catch((err: Error): UpdateCheckResult => {
+      console.warn('[updater] check failed:', err.message)
+      return { result: 'error', message: 'Could not reach the update server. Check your connection.' }
+    })
+    .finally(() => {
+      inFlight = null
+    })
+  return inFlight
 }
