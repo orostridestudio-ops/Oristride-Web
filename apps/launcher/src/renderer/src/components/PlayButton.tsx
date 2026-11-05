@@ -31,10 +31,10 @@ export function PlayButton({
       <button
         onClick={run ? () => void run() : undefined}
         disabled={pending || !run}
-        className={`inline-flex items-center justify-center gap-3 rounded-xl font-display font-bold tracking-wider text-white shadow-lg transition ${sizing} ${
+        className={`inline-flex items-center justify-center gap-3 rounded-xl font-display font-bold tracking-wider shadow-lg transition ${sizing} ${
           passive
-            ? 'cursor-default bg-white/10 shadow-none'
-            : 'bg-brand shadow-brand/30 hover:-translate-y-0.5 hover:bg-brand-hover active:translate-y-0 disabled:translate-y-0 disabled:opacity-70'
+            ? 'cursor-default bg-white/10 text-white shadow-none'
+            : 'bg-brand text-on-brand shadow-brand/25 hover:-translate-y-0.5 hover:bg-brand-hover active:translate-y-0 disabled:translate-y-0 disabled:opacity-70'
         }`}
       >
         {pending ? (

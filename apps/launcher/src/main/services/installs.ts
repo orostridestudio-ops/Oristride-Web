@@ -111,7 +111,7 @@ export async function getInstallStates(): Promise<InstallState[]> {
     if (s.status === 'update-available' && !notifiedUpdates.has(key)) {
       notifiedUpdates.add(key)
       const title = games.find((g) => g.id === s.gameId)?.title ?? s.gameId
-      notifyIfAway(`Update available for ${title}`, `Version ${s.latestVersion} is ready to download.`, `/library/${s.gameId}`)
+      notifyIfAway(`Update available for ${title}`, `Version ${s.latestVersion} is ready to download.`, `/games/${s.gameId}`)
     }
   }
   return states
@@ -217,9 +217,9 @@ async function runJob(
     console.log(`[installs] ${gameId} ${kind} done:`, result)
     const title = await titleOf(gameId)
     if (kind === 'install') {
-      notifyIfAway(isFreshInstall ? `${title} is ready to play` : `${title} has been updated`, `Version ${target.version} — click to open.`, `/library/${gameId}`)
+      notifyIfAway(isFreshInstall ? `${title} is ready to play` : `${title} has been updated`, `Version ${target.version} — click to open.`, `/games/${gameId}`)
     } else if (result.repairedFiles > 0) {
-      notifyIfAway(`${title} repaired`, `Re-downloaded ${result.repairedFiles} missing or corrupted file(s).`, `/library/${gameId}`)
+      notifyIfAway(`${title} repaired`, `Re-downloaded ${result.repairedFiles} missing or corrupted file(s).`, `/games/${gameId}`)
     }
   } catch (err) {
     if (isAbortError(err) && entry.cancelRequested) {
@@ -238,7 +238,7 @@ async function runJob(
         isFreshInstall,
         desktopShortcut
       })
-      notifyIfAway(`Couldn't download ${await titleOf(gameId)}`, message, `/library/${gameId}`)
+      notifyIfAway(`Couldn't download ${await titleOf(gameId)}`, message, `/games/${gameId}`)
     }
   } finally {
     active.delete(gameId)
@@ -448,8 +448,8 @@ export async function launchFromShortcut(gameId: string, showGamePage: (path: st
   await ensureFresh(0).catch(() => undefined)
   const r = await playGame(gameId, null)
   if (!r.ok) {
-    showGamePage(`/library/${gameId}`)
-    notifyIfAway(`Couldn't launch ${await titleOf(gameId)}`, r.error, `/library/${gameId}`)
+    showGamePage(`/games/${gameId}`)
+    notifyIfAway(`Couldn't launch ${await titleOf(gameId)}`, r.error, `/games/${gameId}`)
   }
 }
 

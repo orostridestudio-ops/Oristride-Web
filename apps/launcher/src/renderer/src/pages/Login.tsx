@@ -80,7 +80,7 @@ export default function Login(): React.JSX.Element {
         className="pointer-events-none absolute inset-0"
         style={{
           background:
-            'radial-gradient(60% 60% at 80% 20%, #ff5a3633 0%, transparent 60%), radial-gradient(50% 60% at 10% 90%, #f5b83d1a 0%, transparent 60%)'
+            'radial-gradient(60% 60% at 80% 20%, #f2b54426 0%, transparent 60%), radial-gradient(50% 60% at 10% 90%, #f5b83d1a 0%, transparent 60%)'
         }}
       />
       <div className="relative w-[400px] rounded-2xl border border-line bg-panel/90 p-8 shadow-2xl backdrop-blur">
@@ -171,7 +171,7 @@ export default function Login(): React.JSX.Element {
               <button
                 type="submit"
                 disabled={busy !== null}
-                className="flex w-full items-center justify-center gap-2 rounded-lg bg-brand py-3 font-bold tracking-wide text-white hover:bg-brand-hover disabled:opacity-60"
+                className="flex w-full items-center justify-center gap-2 rounded-lg bg-brand py-3 font-bold tracking-wide text-on-brand hover:bg-brand-hover disabled:opacity-60"
               >
                 {busy === 'form' && <Loader2 size={18} className="animate-spin" />}
                 {mode === 'signin' ? 'SIGN IN' : mode === 'signup' ? 'CREATE ACCOUNT' : 'SEND RESET EMAIL'}

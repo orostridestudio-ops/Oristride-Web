@@ -5,14 +5,18 @@
   --font-sans: 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif;
   --font-display: 'Segoe UI Variable Display', 'Segoe UI', system-ui, sans-serif;
 
-  --color-bg: #0b0d12;
-  --color-panel: #12151d;
-  --color-panel-2: #181c26;
-  --color-line: #232836;
-  --color-muted: #8a91a5;
-  --color-text: #e8eaf0;
-  --color-brand: #ff5a36;
-  --color-brand-hover: #ff7352;
+  /* Mực tối hơi ấm + vàng kim (oro): nhận diện riêng của Orostride. */
+  --color-bg: #0c0c10;
+  --color-rail: #08080b;
+  --color-panel: #14141a;
+  --color-panel-2: #1b1b23;
+  --color-line: #26262f;
+  --color-muted: #8f8f9c;
+  --color-text: #ecebef;
+  --color-brand: #f2b544;
+  --color-brand-hover: #f7c767;
+  /* Chữ trên nền vàng phải tối mới đọc được. */
+  --color-on-brand: #1c1406;
 }
 
 html,
@@ -62,10 +66,29 @@ body {
   height: 10px;
 }
 ::-webkit-scrollbar-thumb {
-  background: #2a3040;
+  background: #2c2c37;
   border-radius: 8px;
   border: 2px solid var(--color-bg);
 }
 ::-webkit-scrollbar-track {
   background: transparent;
+}
+
+/* Danh sách game trên cột trái: cuộn được nhưng không hiện thanh cuộn */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+@keyframes heroIn {
+  from {
+    opacity: 0;
+    transform: scale(1.03);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.hero-in {
+  animation: heroIn 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) both;
 }

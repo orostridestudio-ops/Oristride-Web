@@ -159,7 +159,7 @@ function InstallDialog({ game, onClose }: { game: GameInfo; onClose(started: boo
             <button
               onClick={() => void install()}
               disabled={!plan || busy || notEnough}
-              className="flex items-center gap-2 rounded-lg bg-brand px-6 py-2.5 text-sm font-bold tracking-wide text-white hover:bg-brand-hover disabled:opacity-50"
+              className="flex items-center gap-2 rounded-lg bg-brand px-6 py-2.5 text-sm font-bold tracking-wide text-on-brand hover:bg-brand-hover disabled:opacity-50"
             >
               {busy ? <Loader2 size={16} className="animate-spin" /> : <Download size={16} />}
               INSTALL

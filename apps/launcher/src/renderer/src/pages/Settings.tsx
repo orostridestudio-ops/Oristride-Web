@@ -57,8 +57,8 @@ export default function Settings(): React.JSX.Element {
   const closeToTray = settings?.closeToTray ?? true
 
   return (
-    <div className="mx-auto max-w-3xl px-6 py-6">
-      <h1 className="mb-6 font-display text-3xl font-bold">Settings</h1>
+    <div className="mx-auto max-w-3xl px-8 pt-14 pb-12">
+      <h1 className="mb-6 font-display text-4xl font-black tracking-tight">Settings</h1>
 
       <Section title="Downloads" description="New games are installed here. Games you already installed stay where they are.">
         <div className="flex gap-3">
@@ -155,7 +155,7 @@ export default function Settings(): React.JSX.Element {
           {update.status === 'ready' ? (
             <button
               onClick={() => window.launcher.app.installUpdate()}
-              className="flex items-center gap-2 rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white hover:bg-brand-hover"
+              className="flex items-center gap-2 rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-on-brand hover:bg-brand-hover"
             >
               <RefreshCw size={14} /> Restart to update
             </button>

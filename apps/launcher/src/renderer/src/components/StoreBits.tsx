@@ -13,7 +13,7 @@ export function PriceTag({ game, size = 'sm' }: { game: GameInfo; size?: 'sm' | 
     )
   }
   return (
-    <span className={`inline-block rounded-md font-bold ${pad} ${game.isFree ? 'bg-brand/90 text-white' : 'bg-white/90 text-black'}`}>
+    <span className={`inline-block rounded-md font-bold ${pad} ${game.isFree ? 'bg-brand text-on-brand' : 'bg-white/90 text-black'}`}>
       {game.isFree ? 'Free to Play' : formatPrice(game)}
     </span>
   )

@@ -66,7 +66,7 @@ function createTray(): void {
   tray.setContextMenu(
     Menu.buildFromTemplate([
       { label: 'Open Orostride Launcher', click: showMainWindow },
-      { label: 'Library', click: () => navigateTo('/library') },
+      { label: 'Your games', click: () => navigateTo('/') },
       { type: 'separator' },
       { label: 'Quit', click: () => requestQuit() }
     ])

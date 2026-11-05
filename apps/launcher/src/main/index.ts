@@ -78,6 +78,10 @@ async function createMainWindow(startHidden: boolean): Promise<BrowserWindow> {
   return win
 }
 
+// Bản dev (npm run dev) dùng thư mục dữ liệu riêng: chạy song song được với launcher đã cài,
+// và không đụng vào phiên đăng nhập / danh sách game đã cài của bản thật.
+if (!app.isPackaged) app.setPath('userData', `${app.getPath('userData')} (dev)`)
+
 // Chỉ cho chạy 1 launcher cùng lúc.
 if (!app.requestSingleInstanceLock()) {
   app.quit()

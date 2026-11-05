@@ -28,7 +28,7 @@ export function NewsList({
             >
               <div
                 className={`shrink-0 overflow-hidden rounded-lg ${compact ? 'aspect-square w-16' : 'aspect-video w-40'}`}
-                style={{ background: `linear-gradient(150deg, ${game?.accent ?? '#ff5a36'}66, #12151d)` }}
+                style={{ background: `linear-gradient(150deg, ${game?.accent ?? '#f2b544'}66, #12151d)` }}
               >
                 {n.imageUrl && (
                   <FadeImage
