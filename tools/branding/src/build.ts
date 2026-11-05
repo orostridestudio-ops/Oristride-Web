@@ -1,0 +1,311 @@
+#!/usr/bin/env node
+/**
+ * Dựng logo Orostride Studio từ code (vector, nét ở mọi cỡ) và xuất mọi bản cần dùng:
+ *
+ *   npm run build -w @launcher/branding      → thư mục branding/ ở gốc repo
+ *   npm run build -w @launcher/branding -- --mark river --out <thư mục>   (thử phương án khác)
+ *
+ * - Núi + đường mòn: path vẽ tay (toạ độ theo bản phác 1256×1256).
+ * - Chữ "Orostride" / "STUDIO": đường viền chữ lấy từ font Poppins (SIL Open Font License,
+ *   dùng thương mại được) → không phụ thuộc font trên máy người xem.
+ * - Đường mòn là phần khoét rỗng (fill-rule evenodd) → logo đặt trên nền nào cũng đúng.
+ */
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { createRequire } from 'node:module'
+import { join, resolve } from 'node:path'
+import { parseArgs } from 'node:util'
+import opentype from 'opentype.js'
+import { Resvg } from '@resvg/resvg-js'
+import pngToIco from 'png-to-ico'
+
+const require = createRequire(import.meta.url)
+const { values: args } = parseArgs({ options: { mark: { type: 'string' }, out: { type: 'string' }, color: { type: 'string' } } })
+/**
+ * Biểu tượng đang dùng: 'o' = núi với chữ O khoét giữa, 'summit' = đường vượt đỉnh,
+ * 'river' = đường mòn uốn lượn (bản phác đầu).
+ */
+const MARK = (args.mark ?? 'o') as 'o' | 'summit' | 'river'
+const OUT = resolve(args.out ?? resolve(import.meta.dirname, '../../../branding'))
+mkdirSync(OUT, { recursive: true })
+
+/**
+ * Màu chính của logo: đỏ son (Hoả sinh Thổ — hợp mệnh Thổ của chủ studio). Đổi bằng --color.
+ * Tên biến giữ là NAVY vì là màu nền của icon / màu chữ, có từ bản đầu.
+ */
+export const NAVY = args.color ?? '#A8322A'
+export const WHITE = '#FFFFFF'
+
+// ---------- Núi + đường mòn (hệ toạ độ 1256×1256 của bản phác) ----------
+
+/** Ba đỉnh: vai trái · đỉnh chính · vai phải. */
+const MOUNTAIN = 'M108 775 L358 476 L401 524 L628 229 L852 529 L894 484 L1137 775 Z'
+
+/** Đường mòn uốn lượn từ chân núi lên gần đỉnh: mép trái đi lên, mép phải đi xuống. */
+const ROAD = [
+  'M536 775',
+  'C604 775 652 757 650 724',
+  'C648 688 556 660 515 632',
+  'C478 606 494 574 560 551',
+  'C612 532 666 520 668 498',
+  'C670 478 626 466 604 448',
+  'C584 431 592 410 616 396',
+  'C630 388 645 383 662 378',
+  'C640 393 617 413 626 434',
+  'C637 455 688 468 708 486',
+  'C730 507 713 528 672 543',
+  'C618 563 572 573 578 594',
+  'C584 615 668 640 740 680',
+  'C786 706 800 738 789 775',
+  'Z'
+].join(' ')
+
+/** Khung bao biểu tượng (bản 'summit' cao hơn vì mũi tên vượt lên trên đỉnh). */
+const MARK_BOX = MARK === 'summit' ? { x: 108, y: 190, w: 1029, h: 585 } : { x: 108, y: 229, w: 1029, h: 546 }
+
+// ---------- Đường vượt đỉnh ----------
+// Đường mòn uốn mềm leo núi, hẹp dần khi lên cao (phối cảnh), ra khỏi núi ngay dưới đỉnh,
+// tách khỏi sườn bằng một khe nhỏ rồi kết thúc bằng mũi tên: luôn tiến về phía trước.
+
+const GAP = 16
+const W_BOTTOM = 46
+const W_TOP = 20
+/** Điểm điều khiển, từ dưới chân núi (dưới mép đáy để cắt hở) lên tới chỗ đặt mũi tên. */
+const TRAIL: [number, number][] = [
+  [614, 800],
+  [694, 714],
+  [586, 628],
+  [668, 546],
+  [618, 466],
+  [660, 390],
+  [702, 322],
+  [772, 250]
+]
+const ARROW_LEN = 66
+const ARROW_HALF = 38
+
+type Pt = [number, number]
+
+/** Đường cong Catmull-Rom đi qua mọi điểm điều khiển → dãy điểm dày. */
+function catmullRom(pts: Pt[], steps = 40): Pt[] {
+  const out: Pt[] = []
+  for (let i = 0; i < pts.length - 1; i++) {
+    const p0 = pts[Math.max(0, i - 1)]!
+    const p1 = pts[i]!
+    const p2 = pts[i + 1]!
+    const p3 = pts[Math.min(pts.length - 1, i + 2)]!
+    for (let k = 0; k < steps; k++) {
+      const t = k / steps
+      const t2 = t * t
+      const t3 = t2 * t
+      const c = (a: number, b: number, d: number, e: number): number =>
+        0.5 * (2 * b + (-a + d) * t + (2 * a - 5 * b + 4 * d - e) * t2 + (-a + 3 * b - 3 * d + e) * t3)
+      out.push([c(p0[0], p1[0], p2[0], p3[0]), c(p0[1], p1[1], p2[1], p3[1])])
+    }
+  }
+  out.push(pts[pts.length - 1]!)
+  return out
+}
+
+const SUMMIT = (() => {
+  const pts = catmullRom(TRAIL)
+  const lens = [0]
+  for (let i = 1; i < pts.length; i++) lens.push(lens[i - 1]! + Math.hypot(pts[i]![0] - pts[i - 1]![0], pts[i]![1] - pts[i - 1]![1]))
+  const total = lens[lens.length - 1]!
+  // Mỗi đoạn nhỏ là một nét tròn đầu với độ dày giảm dần → đường thuôn mượt.
+  const lines = (stroke: string): string =>
+    pts
+      .slice(1)
+      .map((p, i) => {
+        const a = pts[i]!
+        const w = W_BOTTOM + (W_TOP - W_BOTTOM) * (lens[i + 1]! / total)
+        return `<line x1="${a[0].toFixed(1)}" y1="${a[1].toFixed(1)}" x2="${p[0].toFixed(1)}" y2="${p[1].toFixed(1)}" stroke="${stroke}" stroke-width="${w.toFixed(1)}" stroke-linecap="round"/>`
+      })
+      .join('')
+  const end = pts[pts.length - 1]!
+  const prev = pts[pts.length - 6]!
+  const l = Math.hypot(end[0] - prev[0], end[1] - prev[1])
+  const u: Pt = [(end[0] - prev[0]) / l, (end[1] - prev[1]) / l]
+  const n: Pt = [-u[1], u[0]]
+  const tip: Pt = [end[0] + u[0] * ARROW_LEN, end[1] + u[1] * ARROW_LEN]
+  const back: Pt = [end[0] - u[0] * 4, end[1] - u[1] * 4]
+  const arrow = [tip, [back[0] + n[0] * ARROW_HALF, back[1] + n[1] * ARROW_HALF], [back[0] - n[0] * ARROW_HALF, back[1] - n[1] * ARROW_HALF]]
+    .map(([x, y]) => `${x!.toFixed(1)},${y!.toFixed(1)}`)
+    .join(' ')
+  return { lines, arrow }
+})()
+
+/** Hình biểu tượng (trong hệ toạ độ 1256) — `id` để các mask trong cùng một file không trùng tên. */
+function markBody(fill: string, id: string, simple = false): string {
+  if (MARK === 'o') return `<path fill="${fill}" fill-rule="evenodd" d="${MOUNTAIN} ${O_GLYPH()}"/>`
+  if (MARK === 'river') return `<path fill="${fill}" fill-rule="evenodd" d="${MOUNTAIN} ${ROAD}"/>`
+  const area = 'maskUnits="userSpaceOnUse" x="0" y="0" width="1256" height="1256"'
+  return (
+    `<defs>` +
+    `<mask id="${id}-in" ${area}><rect width="1256" height="1256" fill="#fff"/>${SUMMIT.lines('#000')}</mask>` +
+    // Phần nằm ngoài núi: bỏ vùng núi nở rộng thêm GAP (tạo khe) và mọi thứ dưới chân núi.
+    `<mask id="${id}-out" ${area}><rect width="1256" height="1256" fill="#fff"/><path d="${MOUNTAIN}" fill="#000" stroke="#000" stroke-width="${GAP * 2}" stroke-linejoin="round"/><rect y="700" width="1256" height="556" fill="#000"/></mask>` +
+    `</defs>` +
+    // Bản đơn giản (icon ≤ 32px): núi đặc, chỉ giữ mũi tên — đường mòn nhỏ quá trông như vết nứt.
+    `<path d="${MOUNTAIN}" fill="${fill}"${simple ? '' : ` mask="url(#${id}-in)"`}/>` +
+    `<g mask="url(#${id}-out)">${SUMMIT.lines(fill)}<polygon points="${SUMMIT.arrow}" fill="${fill}" stroke="${fill}" stroke-width="8" stroke-linejoin="round"/></g>`
+  )
+}
+
+// ---------- Chữ ----------
+
+function font(weight: number): opentype.Font {
+  const file = require.resolve(`@fontsource/poppins/files/poppins-latin-${weight}-normal.woff`)
+  const buf = readFileSync(file)
+  return opentype.parse(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength))
+}
+
+/**
+ * Một dòng chữ thành path, canh giữa theo cx, chiều rộng đúng `width`, đỉnh chữ tại `top`.
+ * Trả về path và cạnh dưới (để đặt dòng tiếp theo).
+ */
+function textPath(f: opentype.Font, text: string, cx: number, top: number, width: number, tracking = 0): { d: string; bottom: number } {
+  // Dựng ở cỡ 1000 rồi co giãn cho vừa chiều rộng mong muốn.
+  const size = 1000
+  const glyphs: { path: opentype.Path; x: number }[] = []
+  let x = 0
+  for (const ch of text) {
+    const g = f.charToGlyph(ch)
+    glyphs.push({ path: g.getPath(x, 0, size), x })
+    x += (g.advanceWidth ?? 0) * (size / f.unitsPerEm) + tracking * size
+  }
+  const all = new opentype.Path()
+  for (const g of glyphs) all.extend(g.path)
+  const bb = all.getBoundingBox()
+  const scale = width / (bb.x2 - bb.x1)
+  const dx = cx - ((bb.x1 + bb.x2) / 2) * scale
+  const baseline = top - bb.y1 * scale
+  const cmds = all.commands.map((c) => {
+    const m = { ...c } as Record<string, unknown>
+    for (const k of ['x', 'x1', 'x2']) if (typeof m[k] === 'number') m[k] = (m[k] as number) * scale + dx
+    for (const k of ['y', 'y1', 'y2']) if (typeof m[k] === 'number') m[k] = (m[k] as number) * scale + baseline
+    return m as unknown as opentype.PathCommand
+  })
+  const p = new opentype.Path()
+  p.commands = cmds
+  return { d: p.toPathData(2), bottom: baseline + bb.y2 * scale }
+}
+
+const heavy = font(800)
+/**
+ * Chữ O của chính font logo, khoét giữa thân núi — đặt thấp (gần chân núi) như mặt trời mọc
+ * giữa thung lũng; đặt cao gần đỉnh thì dễ bị liên tưởng tới "con mắt trên kim tự tháp".
+ */
+const O_GLYPH = (): string => textPath(heavy, 'O', 628, 548, 190).d
+const bold = font(700)
+const CX = 622.5
+// Như bản phác: chữ cách chân núi ~47, "STUDIO" cách chữ chính ~22.
+const word = textPath(heavy, 'Orostride', CX, 822, 895, -0.012)
+const studio = textPath(bold, 'STUDIO', CX, word.bottom + 24, 458, 0.42)
+const WORD = word.d
+const STUDIO = studio.d
+const LOGO_BOTTOM = studio.bottom
+
+// ---------- Ghép SVG ----------
+
+const svg = (vb: string, body: string, w?: number, h?: number): string =>
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vb}"${w ? ` width="${w}" height="${h}"` : ''}>${body}</svg>\n`
+
+
+/** Logo đầy đủ (núi + chữ), nền trong suốt. */
+const logo = (fill: string): string => {
+  const pad = 40
+  const vb = `${MARK_BOX.x - pad} ${MARK_BOX.y - pad} ${MARK_BOX.w + pad * 2} ${(LOGO_BOTTOM - MARK_BOX.y + pad * 2).toFixed(1)}`
+  return svg(vb, `${markBody(fill, 'm')}<path fill="${fill}" d="${WORD}"/><path fill="${fill}" d="${STUDIO}"/>`)
+}
+
+/** Chỉ biểu tượng núi, nền trong suốt. */
+const mark = (fill: string): string => {
+  const pad = 24
+  return svg(`${MARK_BOX.x - pad} ${MARK_BOX.y - pad} ${MARK_BOX.w + pad * 2} ${MARK_BOX.h + pad * 2}`, markBody(fill, 'm'))
+}
+
+/**
+ * Icon ứng dụng: ô vuông bo góc xanh navy, núi trắng (đường mòn lộ màu navy).
+ * Núi chiếm ~84% bề ngang. simple = bản cho cỡ ≤ 32px (không có đường mòn).
+ */
+const icon = (simple = false): string => {
+  const S = 1024
+  const scale = (S * 0.84) / MARK_BOX.w
+  const tx = (S - MARK_BOX.w * scale) / 2 - MARK_BOX.x * scale
+  // Căn giữa theo thị giác: tam giác nặng ở đáy nên đặt cao hơn tâm hình học ~4%.
+  const ty = (S - MARK_BOX.h * scale) / 2 - MARK_BOX.y * scale - S * 0.04
+  return svg(
+    `0 0 ${S} ${S}`,
+    `<rect width="${S}" height="${S}" rx="${S * 0.22}" fill="${NAVY}"/><g transform="translate(${tx.toFixed(2)} ${ty.toFixed(2)}) scale(${scale.toFixed(5)})">${markBody(WHITE, 'i', simple)}</g>`
+  )
+}
+
+/** Icon khay hệ thống: núi trắng viền navy (bản 'river'); bản 'summit' dùng luôn icon ô vuông. */
+const trayIcon = (): string => {
+  if (MARK !== 'river') return icon(true)
+  const S = 64
+  const scale = (S * 0.94) / MARK_BOX.w
+  const tx = (S - MARK_BOX.w * scale) / 2 - MARK_BOX.x * scale
+  const ty = (S - MARK_BOX.h * scale) / 2 - MARK_BOX.y * scale
+  return svg(
+    `0 0 ${S} ${S}`,
+    `<g transform="translate(${tx.toFixed(2)} ${ty.toFixed(2)}) scale(${scale.toFixed(5)})"><path fill="${NAVY}" stroke="${NAVY}" stroke-width="60" stroke-linejoin="round" d="${MOUNTAIN}"/>${markBody(WHITE, 't')}</g>`
+  )
+}
+
+// ---------- Xuất ----------
+
+const files: Record<string, string> = {
+  'orostride-logo.svg': logo(NAVY),
+  'orostride-logo-white.svg': logo(WHITE),
+  'orostride-mark.svg': mark(NAVY),
+  'orostride-mark-white.svg': mark(WHITE),
+  'orostride-icon.svg': icon(),
+  'orostride-icon-small.svg': icon(true),
+  'orostride-tray.svg': trayIcon()
+}
+for (const [name, content] of Object.entries(files)) writeFileSync(join(OUT, name), content)
+
+const png = (svgText: string, width: number, background?: string): Buffer =>
+  new Resvg(svgText, { fitTo: { mode: 'width', value: width }, background }).render().asPng()
+
+mkdirSync(join(OUT, 'png'), { recursive: true })
+writeFileSync(join(OUT, 'png/orostride-logo-2048.png'), png(files['orostride-logo.svg']!, 2048))
+writeFileSync(join(OUT, 'png/orostride-logo-white-2048.png'), png(files['orostride-logo-white.svg']!, 2048))
+writeFileSync(join(OUT, 'png/orostride-logo-on-white-1200.png'), png(files['orostride-logo.svg']!, 1200, WHITE))
+writeFileSync(join(OUT, 'png/orostride-mark-1024.png'), png(files['orostride-mark.svg']!, 1024))
+writeFileSync(join(OUT, 'png/orostride-mark-white-1024.png'), png(files['orostride-mark-white.svg']!, 1024))
+const iconSizes = [16, 24, 32, 48, 64, 128, 256, 512, 1024]
+const iconFor = (s: number): string => files[s <= 32 ? 'orostride-icon-small.svg' : 'orostride-icon.svg']!
+for (const s of iconSizes) writeFileSync(join(OUT, `png/orostride-icon-${s}.png`), png(iconFor(s), s))
+writeFileSync(join(OUT, 'png/orostride-tray-32.png'), png(files['orostride-tray.svg']!, 32))
+writeFileSync(join(OUT, 'png/orostride-tray-64.png'), png(files['orostride-tray.svg']!, 64))
+
+const ico = await pngToIco([16, 24, 32, 48, 64, 128, 256].map((s) => png(iconFor(s), s)))
+writeFileSync(join(OUT, 'orostride.ico'), ico)
+
+console.log(`✔ Đã xuất logo vào ${OUT}`)
+
+// ---------- Chép vào các app (chỉ khi xuất bản chính thức vào branding/) ----------
+if (!args.out) {
+  const ROOT = resolve(import.meta.dirname, '../../..')
+  const copies: [string, Buffer | string][] = [
+    // File .exe + bộ cài (electron-builder ưu tiên icon.ico, có sẵn bản cho từng cỡ).
+    ['apps/launcher/build/icon.ico', ico],
+    ['apps/launcher/build/icon.png', png(iconFor(512), 512)],
+    // Icon cửa sổ / thông báo và khay hệ thống (main process đọc từ resources/).
+    ['apps/launcher/resources/icon.png', png(iconFor(256), 256)],
+    ['apps/launcher/resources/tray.png', png(iconFor(32), 32)],
+    // Logo trong giao diện launcher và CMS.
+    ['apps/launcher/src/renderer/src/assets/orostride-icon.svg', files['orostride-icon.svg']!],
+    ['apps/launcher/src/renderer/src/assets/orostride-icon-small.svg', files['orostride-icon-small.svg']!],
+    ['apps/admin/src/assets/orostride-icon.svg', files['orostride-icon.svg']!],
+    ['apps/admin/public/favicon.svg', files['orostride-icon-small.svg']!]
+  ]
+  for (const [rel, data] of copies) {
+    const dest = join(ROOT, rel)
+    mkdirSync(resolve(dest, '..'), { recursive: true })
+    writeFileSync(dest, data)
+  }
+  console.log(`✔ Đã chép icon vào launcher và CMS (${copies.length} file)`)
+}
