@@ -280,8 +280,22 @@ function facetMark(id: string, simple = false): string {
     `<defs>${grads}<clipPath id="${id}-shade"><rect x="512" y="0" width="512" height="1024"/></clipPath></defs>` +
     `<polygon points="${snowPts}" fill="${FACET.snow}"/>` +
     `<polygon points="${snowPts}" fill="${FACET.snowShade}" clip-path="url(#${id}-shade)"/>`
-  const o = simple ? '' : `<path fill="${FACET.snow}" fill-rule="evenodd" d="${textPath(heavy, 'O', 512, 560, 210).d}"/>`
+  // Bản nhỏ vẫn giữ chữ O (nét nhận diện), phóng to ~24% quanh tâm cho rõ ở 16–32px.
+  // Dựng chữ O một lần rồi biến đổi — dựng lại cùng glyph nhiều lần, opentype.js trả về toạ độ NaN.
+  const O = iconO()
+  const k = simple ? 1.24 : 1
+  const o = `<path fill="${FACET.snow}" fill-rule="evenodd" transform="translate(512 ${O.cy}) scale(${k}) translate(-512 ${-O.cy})" d="${O.d}"/>`
   return left + right + main + snow + o
+}
+
+let iconOCache: { d: string; cy: number } | null = null
+/** Chữ O trắng của icon (dựng một lần). */
+function iconO(): { d: string; cy: number } {
+  if (!iconOCache) {
+    const t = textPath(heavy, 'O', 512, 560, 210)
+    iconOCache = { d: t.d, cy: (560 + t.bottom) / 2 }
+  }
+  return iconOCache
 }
 
 /** Icon ô vuông bo góc (ảnh đại diện mạng xã hội, hoặc --icon tile). */
