@@ -19,7 +19,11 @@ import { Resvg } from '@resvg/resvg-js'
 import pngToIco from 'png-to-ico'
 
 const require = createRequire(import.meta.url)
-const { values: args } = parseArgs({ options: { mark: { type: 'string' }, out: { type: 'string' }, color: { type: 'string' } } })
+const { values: args } = parseArgs({
+  options: { mark: { type: 'string' }, out: { type: 'string' }, color: { type: 'string' }, icon: { type: 'string' } }
+})
+/** Kiểu icon phần mềm: 'facet' = ngọn núi khối đứng tự do (nền trong suốt), 'tile' = ô vuông bo góc. */
+const ICON_STYLE = (args.icon ?? 'facet') as 'facet' | 'tile'
 /**
  * Biểu tượng đang dùng: 'o' = núi với chữ O khoét giữa, 'summit' = đường vượt đỉnh,
  * 'river' = đường mòn uốn lượn (bản phác đầu).
@@ -224,11 +228,64 @@ const mark = (fill: string): string => {
   return svg(`${MARK_BOX.x - pad} ${MARK_BOX.y - pad} ${MARK_BOX.w + pad * 2} ${MARK_BOX.h + pad * 2}`, markBody(fill, 'm'))
 }
 
+// ---------- Icon khối (facet) ----------
+// Ba ngọn núi đứng tự do, mỗi ngọn chia mặt sáng (trái) / mặt tối (phải) như có nắng chiếu từ bên trái,
+// tuyết trắng trên đỉnh chính, chữ O trắng giữa thân núi. Nền trong suốt — giống icon Unity, Brave.
+
+/** Mỗi mặt núi chuyển màu nhẹ từ đỉnh (sáng) xuống chân (đậm) — tạo chiều sâu. */
+const FACET_GRADIENTS: Record<string, [string, string]> = {
+  ml: ['#EF5C49', '#D0402E'],
+  md: ['#BC372A', '#8E261C'],
+  sl: ['#C6432F', '#A2342A'],
+  sd: ['#8A271A', '#681B13']
+}
+
+const FACET = {
+  mainLight: 'url(#f-ml)',
+  mainDark: 'url(#f-md)',
+  sideLight: 'url(#f-sl)',
+  sideDark: 'url(#f-sd)',
+  snow: '#FFFFFF',
+  snowShade: '#EED8D5'
+}
+
+/** Ngọn núi tam giác (đỉnh, chân trái, chân phải) tách 2 mặt theo đường thẳng đứng qua đỉnh. */
+function facetPeak(apex: [number, number], left: number, right: number, base: number, light: string, dark: string): string {
+  const [ax, ay] = apex
+  return (
+    `<polygon points="${ax},${ay} ${left},${base} ${ax},${base}" fill="${light}"/>` +
+    `<polygon points="${ax},${ay} ${ax},${base} ${right},${base}" fill="${dark}"/>`
+  )
+}
+
 /**
- * Icon ứng dụng: ô vuông bo góc xanh navy, núi trắng (đường mòn lộ màu navy).
- * Núi chiếm ~84% bề ngang. simple = bản cho cỡ ≤ 32px (không có đường mòn).
+ * Hình núi khối cho icon, dựng thẳng trong khung 1024×1024: dốc và cao hơn logo (logo rộng, thấp)
+ * để lấp gần kín khung vuông như icon Unity / Brave. simple = bản cho cỡ ≤ 32px.
  */
-const icon = (simple = false): string => {
+function facetMark(id: string, simple = false): string {
+  const base = 900
+  // Hai vai núi vẽ trước (chỉ lộ phần đỉnh hai bên), ngọn chính đè lên.
+  const left = facetPeak([250, 470], 40, 470, base, FACET.sideLight, FACET.sideDark)
+  const right = facetPeak([790, 500], 560, 990, base, FACET.sideLight, FACET.sideDark)
+  const main = facetPeak([512, 110], 90, 934, base, FACET.mainLight, FACET.mainDark)
+  // Tuyết: chóp đỉnh chính, mép dưới lởm chởm; nửa phải hơi tối cho khớp mặt khuất nắng.
+  const snowPts = simple ? '512,110 404,310 620,310' : '512,110 404,310 446,350 482,318 520,368 560,326 620,310'
+  const grads = Object.entries(FACET_GRADIENTS)
+    .map(
+      ([k, [top, bottom]]) =>
+        `<linearGradient id="${id}-${k}" x1="0" y1="110" x2="0" y2="900" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="${top}"/><stop offset="1" stop-color="${bottom}"/></linearGradient>`
+    )
+    .join('')
+  const snow =
+    `<defs>${grads}<clipPath id="${id}-shade"><rect x="512" y="0" width="512" height="1024"/></clipPath></defs>` +
+    `<polygon points="${snowPts}" fill="${FACET.snow}"/>` +
+    `<polygon points="${snowPts}" fill="${FACET.snowShade}" clip-path="url(#${id}-shade)"/>`
+  const o = simple ? '' : `<path fill="${FACET.snow}" fill-rule="evenodd" d="${textPath(heavy, 'O', 512, 560, 210).d}"/>`
+  return left + right + main + snow + o
+}
+
+/** Icon ô vuông bo góc (ảnh đại diện mạng xã hội, hoặc --icon tile). */
+const iconTile = (simple = false): string => {
   const S = 1024
   const scale = (S * 0.84) / MARK_BOX.w
   const tx = (S - MARK_BOX.w * scale) / 2 - MARK_BOX.x * scale
@@ -238,6 +295,12 @@ const icon = (simple = false): string => {
     `0 0 ${S} ${S}`,
     `<rect width="${S}" height="${S}" rx="${S * 0.22}" fill="${NAVY}"/><g transform="translate(${tx.toFixed(2)} ${ty.toFixed(2)}) scale(${scale.toFixed(5)})">${markBody(WHITE, 'i', simple)}</g>`
   )
+}
+
+/** Icon phần mềm (file .exe, thanh tác vụ, Desktop, khay hệ thống, logo trong launcher). */
+const icon = (simple = false): string => {
+  if (ICON_STYLE === 'tile') return iconTile(simple)
+  return svg('0 0 1024 1024', facetMark('f', simple))
 }
 
 /** Icon khay hệ thống: núi trắng viền navy (bản 'river'); bản 'summit' dùng luôn icon ô vuông. */
@@ -262,7 +325,8 @@ const files: Record<string, string> = {
   'orostride-mark-white.svg': mark(WHITE),
   'orostride-icon.svg': icon(),
   'orostride-icon-small.svg': icon(true),
-  'orostride-tray.svg': trayIcon()
+  'orostride-tray.svg': trayIcon(),
+  'orostride-icon-tile.svg': iconTile()
 }
 for (const [name, content] of Object.entries(files)) writeFileSync(join(OUT, name), content)
 
@@ -278,6 +342,7 @@ writeFileSync(join(OUT, 'png/orostride-mark-white-1024.png'), png(files['orostri
 const iconSizes = [16, 24, 32, 48, 64, 128, 256, 512, 1024]
 const iconFor = (s: number): string => files[s <= 32 ? 'orostride-icon-small.svg' : 'orostride-icon.svg']!
 for (const s of iconSizes) writeFileSync(join(OUT, `png/orostride-icon-${s}.png`), png(iconFor(s), s))
+writeFileSync(join(OUT, 'png/orostride-avatar-1024.png'), png(files['orostride-icon-tile.svg']!, 1024)) // ảnh đại diện mạng xã hội
 writeFileSync(join(OUT, 'png/orostride-tray-32.png'), png(files['orostride-tray.svg']!, 32))
 writeFileSync(join(OUT, 'png/orostride-tray-64.png'), png(files['orostride-tray.svg']!, 64))
 
