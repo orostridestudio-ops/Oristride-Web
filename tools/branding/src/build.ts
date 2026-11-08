@@ -215,19 +215,6 @@ const svg = (vb: string, body: string, w?: number, h?: number): string =>
   `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vb}"${w ? ` width="${w}" height="${h}"` : ''}>${body}</svg>\n`
 
 
-/** Logo đầy đủ (núi + chữ), nền trong suốt. */
-const logo = (fill: string): string => {
-  const pad = 40
-  const vb = `${MARK_BOX.x - pad} ${MARK_BOX.y - pad} ${MARK_BOX.w + pad * 2} ${(LOGO_BOTTOM - MARK_BOX.y + pad * 2).toFixed(1)}`
-  return svg(vb, `${markBody(fill, 'm')}<path fill="${fill}" d="${WORD}"/><path fill="${fill}" d="${STUDIO}"/>`)
-}
-
-/** Chỉ biểu tượng núi, nền trong suốt. */
-const mark = (fill: string): string => {
-  const pad = 24
-  return svg(`${MARK_BOX.x - pad} ${MARK_BOX.y - pad} ${MARK_BOX.w + pad * 2} ${MARK_BOX.h + pad * 2}`, markBody(fill, 'm'))
-}
-
 // ---------- Icon khối (facet) ----------
 // Ba ngọn núi đứng tự do, mỗi ngọn chia mặt sáng (trái) / mặt tối (phải) như có nắng chiếu từ bên trái,
 // tuyết trắng trên đỉnh chính, chữ O trắng giữa thân núi. Nền trong suốt — giống icon Unity, Brave.
@@ -240,14 +227,26 @@ const FACET_GRADIENTS: Record<string, [string, string]> = {
   sd: ['#8A271A', '#681B13']
 }
 
-const FACET = {
-  mainLight: 'url(#f-ml)',
-  mainDark: 'url(#f-md)',
-  sideLight: 'url(#f-sl)',
-  sideDark: 'url(#f-sd)',
-  snow: '#FFFFFF',
-  snowShade: '#EED8D5'
+type Palette = 'color' | 'white'
+
+/** Màu từng mặt núi. 'color' = đỏ son có chuyển màu; 'white' = trắng / xám cho nền tối, chữ O khoét rỗng. */
+function facetColors(id: string, palette: Palette) {
+  if (palette === 'white') {
+    return { mainLight: '#FFFFFF', mainDark: '#E2E2E8', sideLight: '#CDCDD5', sideDark: '#AFAFBA', snow: '#FFFFFF', snowShade: '#F2F2F5' }
+  }
+  return {
+    mainLight: `url(#${id}-ml)`,
+    mainDark: `url(#${id}-md)`,
+    sideLight: `url(#${id}-sl)`,
+    sideDark: `url(#${id}-sd)`,
+    // Tuyết trắng ánh hồng: trên nền trắng vẫn thấy rõ đỉnh núi, trên nền tối vẫn như tuyết.
+    snow: '#FAEAE7',
+    snowShade: '#E8C6C1'
+  }
 }
+
+/** Khung bao hình núi khối trong hệ toạ độ 1024. */
+const FACET_BOX = { x: 40, y: 110, w: 950, h: 790 }
 
 /** Ngọn núi tam giác (đỉnh, chân trái, chân phải) tách 2 mặt theo đường thẳng đứng qua đỉnh. */
 function facetPeak(apex: [number, number], left: number, right: number, base: number, light: string, dark: string): string {
@@ -259,33 +258,70 @@ function facetPeak(apex: [number, number], left: number, right: number, base: nu
 }
 
 /**
- * Hình núi khối cho icon, dựng thẳng trong khung 1024×1024: dốc và cao hơn logo (logo rộng, thấp)
- * để lấp gần kín khung vuông như icon Unity / Brave. simple = bản cho cỡ ≤ 32px.
+ * Hình núi khối, dựng trong khung 1024×1024: dốc và cao, lấp gần kín khung vuông như icon Unity / Brave.
+ * Dùng cho icon, logo kèm chữ, hình núi riêng và ảnh đại diện. simple = bản cho cỡ ≤ 32px.
  */
-function facetMark(id: string, simple = false): string {
+function facetMark(id: string, simple = false, palette: Palette = 'color'): string {
+  const C = facetColors(id, palette)
   const base = 900
   // Hai vai núi vẽ trước (chỉ lộ phần đỉnh hai bên), ngọn chính đè lên.
-  const left = facetPeak([250, 470], 40, 470, base, FACET.sideLight, FACET.sideDark)
-  const right = facetPeak([790, 500], 560, 990, base, FACET.sideLight, FACET.sideDark)
-  const main = facetPeak([512, 110], 90, 934, base, FACET.mainLight, FACET.mainDark)
+  const left = facetPeak([250, 470], 40, 470, base, C.sideLight, C.sideDark)
+  const right = facetPeak([790, 500], 560, 990, base, C.sideLight, C.sideDark)
+  const main = facetPeak([512, 110], 90, 934, base, C.mainLight, C.mainDark)
   // Tuyết: chóp đỉnh chính, mép dưới lởm chởm; nửa phải hơi tối cho khớp mặt khuất nắng.
   const snowPts = simple ? '512,110 404,310 620,310' : '512,110 404,310 446,350 482,318 520,368 560,326 620,310'
-  const grads = Object.entries(FACET_GRADIENTS)
-    .map(
-      ([k, [top, bottom]]) =>
-        `<linearGradient id="${id}-${k}" x1="0" y1="110" x2="0" y2="900" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="${top}"/><stop offset="1" stop-color="${bottom}"/></linearGradient>`
-    )
-    .join('')
+  const grads =
+    palette === 'color'
+      ? Object.entries(FACET_GRADIENTS)
+          .map(
+            ([k, [top, bottom]]) =>
+              `<linearGradient id="${id}-${k}" x1="0" y1="110" x2="0" y2="900" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="${top}"/><stop offset="1" stop-color="${bottom}"/></linearGradient>`
+          )
+          .join('')
+      : ''
   const snow =
-    `<defs>${grads}<clipPath id="${id}-shade"><rect x="512" y="0" width="512" height="1024"/></clipPath></defs>` +
-    `<polygon points="${snowPts}" fill="${FACET.snow}"/>` +
-    `<polygon points="${snowPts}" fill="${FACET.snowShade}" clip-path="url(#${id}-shade)"/>`
-  // Bản nhỏ vẫn giữ chữ O (nét nhận diện), phóng to ~24% quanh tâm cho rõ ở 16–32px.
+    `<polygon points="${snowPts}" fill="${C.snow}"/>` +
+    `<polygon points="${snowPts}" fill="${C.snowShade}" clip-path="url(#${id}-shade)"/>`
+  // Chữ O: bản nhỏ phóng to ~24% quanh tâm cho rõ ở 16–32px.
   // Dựng chữ O một lần rồi biến đổi — dựng lại cùng glyph nhiều lần, opentype.js trả về toạ độ NaN.
   const O = iconO()
   const k = simple ? 1.24 : 1
-  const o = `<path fill="${FACET.snow}" fill-rule="evenodd" transform="translate(512 ${O.cy}) scale(${k}) translate(-512 ${-O.cy})" d="${O.d}"/>`
-  return left + right + main + snow + o
+  const oTransform = `translate(512 ${O.cy}) scale(${k}) translate(-512 ${-O.cy})`
+  const defs = `<defs>${grads}<clipPath id="${id}-shade"><rect x="512" y="0" width="512" height="1024"/></clipPath>`
+  if (palette === 'white') {
+    // Núi trắng: chữ O khoét rỗng để lộ nền (trên nền đỏ của ảnh đại diện, chữ O thành màu đỏ).
+    const area = 'maskUnits="userSpaceOnUse" x="0" y="0" width="1024" height="1024"'
+    return (
+      defs +
+      `<mask id="${id}-o" ${area}><rect width="1024" height="1024" fill="#fff"/><path fill="#000" fill-rule="evenodd" transform="${oTransform}" d="${O.d}"/></mask></defs>` +
+      `<g mask="url(#${id}-o)">${left + right + main + snow}</g>`
+    )
+  }
+  return defs + '</defs>' + left + right + main + snow + `<path fill="#FFFFFF" fill-rule="evenodd" transform="${oTransform}" d="${O.d}"/>`
+}
+
+/** Logo đầy đủ: núi khối phía trên chữ "Orostride / STUDIO", nền trong suốt. */
+const logo = (palette: Palette): string => {
+  const textFill = palette === 'white' ? WHITE : NAVY
+  const ms = 620 / FACET_BOX.w // núi rộng 620 (chữ rộng 895), cách chữ ~50
+  const markTop = 822 - 50 - FACET_BOX.h * ms
+  const tx = CX - (FACET_BOX.x + FACET_BOX.w / 2) * ms
+  const ty = markTop - FACET_BOX.y * ms
+  const pad = 40
+  const x0 = CX - 895 / 2 - pad
+  const vb = `${x0.toFixed(1)} ${(markTop - pad).toFixed(1)} ${895 + pad * 2} ${(LOGO_BOTTOM - markTop + pad * 2).toFixed(1)}`
+  return svg(
+    vb,
+    `<g transform="translate(${tx.toFixed(2)} ${ty.toFixed(2)}) scale(${ms.toFixed(5)})">${facetMark('lg', false, palette)}</g>` +
+      `<path fill="${textFill}" d="${WORD}"/><path fill="${textFill}" d="${STUDIO}"/>`
+  )
+}
+
+/** Chỉ hình núi khối, nền trong suốt. */
+const mark = (palette: Palette): string => {
+  const pad = 24
+  const b = FACET_BOX
+  return svg(`${b.x - pad} ${b.y - pad} ${b.w + pad * 2} ${b.h + pad * 2}`, facetMark('mk', false, palette))
 }
 
 let iconOCache: { d: string; cy: number } | null = null
@@ -298,16 +334,19 @@ function iconO(): { d: string; cy: number } {
   return iconOCache
 }
 
-/** Icon ô vuông bo góc (ảnh đại diện mạng xã hội, hoặc --icon tile). */
+/**
+ * Ảnh đại diện mạng xã hội / icon kiểu ô vuông: nền đỏ son, núi khối trắng (chữ O lộ màu đỏ).
+ * Núi chiếm ~66% để vẫn nằm gọn khi mạng xã hội cắt ảnh thành hình tròn.
+ */
 const iconTile = (simple = false): string => {
   const S = 1024
-  const scale = (S * 0.84) / MARK_BOX.w
-  const tx = (S - MARK_BOX.w * scale) / 2 - MARK_BOX.x * scale
-  // Căn giữa theo thị giác: tam giác nặng ở đáy nên đặt cao hơn tâm hình học ~4%.
-  const ty = (S - MARK_BOX.h * scale) / 2 - MARK_BOX.y * scale - S * 0.04
+  const b = FACET_BOX
+  const scale = (S * 0.66) / b.w
+  const tx = (S - b.w * scale) / 2 - b.x * scale
+  const ty = (S - b.h * scale) / 2 - b.y * scale - S * 0.02
   return svg(
     `0 0 ${S} ${S}`,
-    `<rect width="${S}" height="${S}" rx="${S * 0.22}" fill="${NAVY}"/><g transform="translate(${tx.toFixed(2)} ${ty.toFixed(2)}) scale(${scale.toFixed(5)})">${markBody(WHITE, 'i', simple)}</g>`
+    `<rect width="${S}" height="${S}" rx="${S * 0.22}" fill="${NAVY}"/><g transform="translate(${tx.toFixed(2)} ${ty.toFixed(2)}) scale(${scale.toFixed(5)})">${facetMark('tl', simple, 'white')}</g>`
   )
 }
 
@@ -333,10 +372,10 @@ const trayIcon = (): string => {
 // ---------- Xuất ----------
 
 const files: Record<string, string> = {
-  'orostride-logo.svg': logo(NAVY),
-  'orostride-logo-white.svg': logo(WHITE),
-  'orostride-mark.svg': mark(NAVY),
-  'orostride-mark-white.svg': mark(WHITE),
+  'orostride-logo.svg': logo('color'),
+  'orostride-logo-white.svg': logo('white'),
+  'orostride-mark.svg': mark('color'),
+  'orostride-mark-white.svg': mark('white'),
   'orostride-icon.svg': icon(),
   'orostride-icon-small.svg': icon(true),
   'orostride-tray.svg': trayIcon(),
