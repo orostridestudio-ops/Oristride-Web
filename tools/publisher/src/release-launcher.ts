@@ -69,10 +69,23 @@ if (!a['skip-build']) {
     console.log(`Phiên bản launcher: ${current} → ${version}`)
   }
   console.log('Đang build file cài (mất khoảng 1 phút)…')
-  execSync(process.platform === 'win32' ? 'npm.cmd run dist -w @launcher/app' : 'npm run dist -w @launcher/app', {
-    cwd: REPO_ROOT,
-    stdio: 'inherit'
-  })
+  try {
+    execSync(process.platform === 'win32' ? 'npm.cmd run dist -w @launcher/app' : 'npm run dist -w @launcher/app', {
+      cwd: REPO_ROOT,
+      stdio: 'inherit'
+    })
+  } catch {
+    // Build hỏng thì trả số phiên bản về như cũ — chạy lại sẽ dùng đúng số này, không nhảy cóc.
+    if (version !== current) {
+      pkg.version = current
+      writeFileSync(PKG, JSON.stringify(pkg, null, 2) + '\n')
+    }
+    fail(
+      `Build file cài thất bại (lỗi chi tiết ở phía trên). Chưa upload gì, phiên bản giữ nguyên ${current}.\n` +
+        `  Hay gặp nhất: file trong ${LAUNCHER_BUILD_DIR} đang bị khoá — tắt launcher đang chạy từ thư mục win-unpacked,\n` +
+        '  đóng cửa sổ Explorer đang mở thư mục đó, đợi trình diệt virus quét xong, rồi chạy lại lệnh.'
+    )
+  }
 }
 
 const exe = `OrostrideLauncher-Setup-${version}.exe`
