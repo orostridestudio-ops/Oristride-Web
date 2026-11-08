@@ -3,6 +3,9 @@ productName: Orostride Launcher
 directories:
   output: dist
   buildResources: build
+# Dùng Electron đã cài sẵn trong node_modules (cùng phiên bản 45.2.2) thay vì tải ~110 MB từ GitHub
+# mỗi lần build — GitHub chập chờn (504 Gateway Time-out) là build hỏng.
+electronDist: ../../node_modules/electron/dist
 files:
   - out/**
   - package.json

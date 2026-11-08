@@ -81,9 +81,11 @@ if (!a['skip-build']) {
       writeFileSync(PKG, JSON.stringify(pkg, null, 2) + '\n')
     }
     fail(
-      `Build file cài thất bại (lỗi chi tiết ở phía trên). Chưa upload gì, phiên bản giữ nguyên ${current}.\n` +
-        `  Hay gặp nhất: file trong ${LAUNCHER_BUILD_DIR} đang bị khoá — tắt launcher đang chạy từ thư mục win-unpacked,\n` +
-        '  đóng cửa sổ Explorer đang mở thư mục đó, đợi trình diệt virus quét xong, rồi chạy lại lệnh.'
+      `Build file cài thất bại. Chưa upload gì, phiên bản giữ nguyên ${current}.\n` +
+        '  Xem dòng bắt đầu bằng ⨯ ở phía trên để biết lý do:\n' +
+        '  - "Response code 5xx", "ETIMEDOUT", "ECONNRESET": lỗi mạng khi tải công cụ build — đợi một lúc rồi chạy lại.\n' +
+        `  - "EBUSY", "EPERM", "being used by another process": file trong ${LAUNCHER_BUILD_DIR} đang bị khoá —\n` +
+        '    tắt launcher chạy từ thư mục win-unpacked, đóng Explorer đang mở thư mục đó, đợi diệt virus quét xong.'
     )
   }
 }
