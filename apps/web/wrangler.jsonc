@@ -1,0 +1,16 @@
+// orostride.com trên Cloudflare Workers (chỉ file tĩnh, không có code chạy trên server).
+// Deploy: npm.cmd run deploy:web   →   https://orostride.com
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "orostride-web",
+  "compatibility_date": "2026-10-20",
+  "assets": {
+    "directory": "./dist",
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "404-page"
+  },
+  "routes": [
+    { "pattern": "orostride.com", "custom_domain": true },
+    { "pattern": "www.orostride.com", "custom_domain": true }
+  ]
+}

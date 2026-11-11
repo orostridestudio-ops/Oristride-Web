@@ -4,8 +4,24 @@
     {
       "name": "cms",
       "runtimeExecutable": "npm.cmd",
-      "runtimeArgs": ["run", "dev", "-w", "@launcher/admin"],
+      "runtimeArgs": [
+        "run",
+        "dev",
+        "-w",
+        "@launcher/admin"
+      ],
       "port": 5174
+    },
+    {
+      "name": "web",
+      "runtimeExecutable": "npm.cmd",
+      "runtimeArgs": [
+        "run",
+        "dev",
+        "-w",
+        "@launcher/web"
+      ],
+      "port": 5175
     }
   ]
 }

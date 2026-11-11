@@ -1,0 +1,22 @@
+{
+  "name": "@launcher/web",
+  "version": "0.1.0",
+  "private": true,
+  "description": "orostride.com: trang tài khoản (xác nhận email, đặt lại mật khẩu), sau này là website studio",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --port 5175 --strictPort",
+    "build": "npm run typecheck && vite build",
+    "preview": "vite preview --port 5175 --strictPort",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "deploy": "npm run build && wrangler deploy"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.118.0"
+  },
+  "devDependencies": {
+    "typescript": "^7.0.2",
+    "vite": "^8.3.5",
+    "wrangler": "^4.152.0"
+  }
+}

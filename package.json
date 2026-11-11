@@ -9,7 +9,7 @@
   "scripts": {
     "dev": "npm run dev -w @launcher/app",
     "build": "npm run build -w @launcher/app",
-    "typecheck": "npm run typecheck -w @launcher/app && npm run typecheck -w @launcher/admin && tsc -p tools/tsconfig.json",
+    "typecheck": "npm run typecheck -w @launcher/app && npm run typecheck -w @launcher/admin && npm run typecheck -w @launcher/web && tsc -p tools/tsconfig.json",
     "dist": "npm run dist -w @launcher/app",
     "cdn": "node tools/dev-cdn/src/server.ts",
     "publish-game": "node tools/publisher/src/cli.ts",
@@ -19,6 +19,8 @@
     "r2:check": "node tools/publisher/src/r2-check.ts",
     "deploy:admin": "npm run deploy -w @launcher/admin",
     "admin:api": "npm run api -w @launcher/admin",
-    "branding": "node tools/branding/src/build.ts"
+    "branding": "node tools/branding/src/build.ts",
+    "web": "npm run dev -w @launcher/web",
+    "deploy:web": "npm run deploy -w @launcher/web"
   }
 }

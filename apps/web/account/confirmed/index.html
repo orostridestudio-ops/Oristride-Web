@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <title>Confirm your email · Orostride</title>
+  </head>
+  <body>
+    <main class="card">
+      <img class="logo" src="/brand/orostride-logo-white.svg" alt="Orostride Studio" />
+      <section data-state="loading">
+        <div class="spinner"></div>
+        <p>Confirming your email…</p>
+      </section>
+      <section data-state="done" hidden>
+        <div class="icon ok">✓</div>
+        <h1>Your email is confirmed</h1>
+        <p>Go back to <strong>Orostride Launcher</strong> and sign in with your email and password.</p>
+      </section>
+      <section data-state="error" hidden>
+        <div class="icon err">!</div>
+        <h1>Something went wrong</h1>
+        <p data-message></p>
+      </section>
+      <div class="foot">Orostride Studio</div>
+    </main>
+    <script type="module" src="/src/confirmed.ts"></script>
+  </body>
+</html>
