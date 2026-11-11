@@ -310,8 +310,7 @@ function facetMark(id: string, simple = false, palette: Palette = 'color', symbo
 }
 
 /** Logo đầy đủ: núi khối phía trên chữ "Orostride / STUDIO", nền trong suốt. */
-const logo = (palette: Palette): string => {
-  const textFill = palette === 'white' ? WHITE : NAVY
+const logo = (palette: Palette, textFill = palette === 'white' ? WHITE : NAVY): string => {
   const ms = 620 / FACET_BOX.w // núi rộng 620 (chữ rộng 895), cách chữ ~50
   const markTop = 822 - 50 - FACET_BOX.h * ms
   const tx = CX - (FACET_BOX.x + FACET_BOX.w / 2) * ms
@@ -410,6 +409,29 @@ const iconSizes = [16, 24, 32, 48, 64, 128, 256, 512, 1024]
 const iconFor = (s: number): string => files[s <= 32 ? 'orostride-studio-icon-small.svg' : 'orostride-studio-icon.svg']!
 for (const s of iconSizes) writeFileSync(join(OUT, `png/orostride-studio-icon-${s}.png`), png(iconFor(s), s))
 writeFileSync(join(OUT, 'png/orostride-avatar-1024.png'), png(files['orostride-studio-icon-tile.svg']!, 1024)) // ảnh đại diện mạng xã hội
+
+/**
+ * Ảnh chia sẻ mạng xã hội (Ko-fi, Facebook, Discord, thẻ og:image của website): nền tối có ánh đỏ,
+ * logo núi khối màu đỏ + chữ trắng ở giữa. 2:1 cho Ko-fi / Twitter, 1200×630 cho Facebook / website.
+ */
+function social(w: number, h: number): string {
+  const lg = logo('color', WHITE)
+  const vb = /viewBox="([^"]+)"/.exec(lg)![1]!
+  const inner = lg.replace(/^<svg[^>]*>/, '').replace(/<\/svg>\s*$/, '')
+  const [, , vw, vh] = vb.split(' ').map(Number) as [number, number, number, number]
+  const lh = h * 0.78
+  const lw = (lh * vw) / vh
+  return svg(
+    `0 0 ${w} ${h}`,
+    `<defs><radialGradient id="glow" cx="50%" cy="38%" r="65%"><stop offset="0" stop-color="#D64535" stop-opacity=".28"/><stop offset="1" stop-color="#D64535" stop-opacity="0"/></radialGradient></defs>` +
+      `<rect width="${w}" height="${h}" fill="#0c0c10"/><rect width="${w}" height="${h}" fill="url(#glow)"/>` +
+      `<svg x="${((w - lw) / 2).toFixed(1)}" y="${((h - lh) / 2).toFixed(1)}" width="${lw.toFixed(1)}" height="${lh.toFixed(1)}" viewBox="${vb}">${inner}</svg>`
+  )
+}
+files['orostride-social.svg'] = social(1200, 600)
+writeFileSync(join(OUT, 'orostride-social.svg'), files['orostride-social.svg'])
+writeFileSync(join(OUT, 'png/orostride-social-1200x600.png'), png(files['orostride-social.svg'], 1200))
+writeFileSync(join(OUT, 'png/orostride-social-1200x630.png'), png(social(1200, 630), 1200))
 
 const ico = await pngToIco([16, 24, 32, 48, 64, 128, 256].map((s) => png(iconFor(s), s)))
 writeFileSync(join(OUT, 'orostride-studio.ico'), ico)
