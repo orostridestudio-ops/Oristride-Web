@@ -73,6 +73,20 @@ button:disabled { opacity: .6; cursor: default; }
 .foot { margin-top: 20px; font-size: 12px; color: var(--muted); }
 [hidden] { display: none !important; }
 
+/* Nút dạng link (vd: ủng hộ trên Ko-fi) */
+.btn {
+  display: inline-block;
+  margin-top: 16px;
+  background: var(--brand);
+  color: #fff;
+  border-radius: 10px;
+  font-size: 15px;
+  font-weight: 700;
+  padding: 12px 22px;
+  text-decoration: none;
+}
+.btn:hover { background: var(--brand-hover); }
+
 /* Trang văn bản dài (Privacy, Terms) */
 body.doc { display: block; padding: 48px 16px 64px; }
 .doc main { max-width: 760px; margin: 0 auto; }

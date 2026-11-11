@@ -432,6 +432,8 @@ files['orostride-social.svg'] = social(1200, 600)
 writeFileSync(join(OUT, 'orostride-social.svg'), files['orostride-social.svg'])
 writeFileSync(join(OUT, 'png/orostride-social-1200x600.png'), png(files['orostride-social.svg'], 1200))
 writeFileSync(join(OUT, 'png/orostride-social-1200x630.png'), png(social(1200, 630), 1200))
+// Ảnh bìa trang Ko-fi (ngang, dài 3:1).
+writeFileSync(join(OUT, 'png/orostride-kofi-cover-1500x500.png'), png(social(1500, 500), 1500))
 
 const ico = await pngToIco([16, 24, 32, 48, 64, 128, 256].map((s) => png(iconFor(s), s)))
 writeFileSync(join(OUT, 'orostride-studio.ico'), ico)

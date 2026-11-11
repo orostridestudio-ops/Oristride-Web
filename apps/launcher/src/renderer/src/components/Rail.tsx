@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { NavLink, useLocation, useNavigate } from 'react-router-dom'
-import { LayoutGrid, LogOut, Newspaper, Power, RefreshCw, Settings, ShoppingBag } from 'lucide-react'
+import { Heart, LayoutGrid, LogOut, Newspaper, Power, RefreshCw, Settings, ShoppingBag } from 'lucide-react'
 import type { GameInfo, InstallState } from '@shared/catalog'
 import type { LauncherUpdate } from '@shared/ipc'
 import { useAuth } from '../state/auth'
@@ -8,6 +8,7 @@ import { useCatalog } from '../state/catalog'
 import { useConfirm } from '../state/confirm'
 import { isBusy, statusLabel } from '../lib/installStatus'
 import { isInLibrary, sortByRecent } from '../lib/recent'
+import { SUPPORT_URL } from '../lib/links'
 import { GameArt } from './GameArt'
 import { Logo } from './Logo'
 
@@ -54,6 +55,17 @@ export function Rail(): React.JSX.Element {
 
       <div className="no-drag mt-3 flex flex-col items-center gap-1.5">
         <LauncherUpdateButton />
+        <Tip label="Support us on Ko-fi" sub="Opens in your browser">
+          <a
+            href={SUPPORT_URL}
+            target="_blank"
+            rel="noopener"
+            aria-label="Support us on Ko-fi"
+            className="grid size-11 place-items-center rounded-2xl text-muted transition hover:bg-brand/10 hover:text-brand"
+          >
+            <Heart size={19} />
+          </a>
+        </Tip>
         <RailLink to="/settings" label="Settings" icon={<Settings size={20} />} />
         <AccountButton />
       </div>

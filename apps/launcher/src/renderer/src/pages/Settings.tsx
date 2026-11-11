@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { FolderOpen, HardDrive, RefreshCw } from 'lucide-react'
+import { ExternalLink, FolderOpen, HardDrive, Heart, RefreshCw } from 'lucide-react'
 import type { AppInfo, AppSettings, LauncherUpdate, UpdateCheckResult } from '@shared/ipc'
 import { useCatalog } from '../state/catalog'
 import { GameArt } from '../components/GameArt'
 import { formatBytes } from '../lib/format'
 import { isBusy } from '../lib/installStatus'
 import { useUninstall } from '../lib/useUninstall'
+import { SUPPORT_URL } from '../lib/links'
 
 export default function Settings(): React.JSX.Element {
   const [info, setInfo] = useState<AppInfo | null>(null)
@@ -141,6 +142,20 @@ export default function Settings(): React.JSX.Element {
           })}
         </ul>
         {error && <div className="mt-3 rounded-lg bg-red-500/15 px-3 py-2 text-xs text-red-300">{error}</div>}
+      </Section>
+
+      <Section
+        title="Support Orostride"
+        description="Enjoying our games? Tips help us spend more time making them and keep the servers running."
+      >
+        <a
+          href={SUPPORT_URL}
+          target="_blank"
+          rel="noopener"
+          className="inline-flex items-center gap-2 rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-on-brand hover:bg-brand-hover"
+        >
+          <Heart size={15} /> Support us on Ko-fi <ExternalLink size={14} className="opacity-70" />
+        </a>
       </Section>
 
       <Section title="About">
