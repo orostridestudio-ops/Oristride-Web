@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <title>News · Orostride Studio</title>
+    <meta name="description" content="News from Orostride Studio." />
+    <meta property="og:image" content="https://orostride.com/brand/orostride-social-1200x630.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+  </head>
+  <!-- Một file cho mọi bài viết: Worker trả file này cho /news/<id>, script đọc id trong đường dẫn. -->
+  <body class="site" data-page="news">
+    <!-- @header -->
+
+    <main class="wrap page-top" id="article"><div class="loading"></div></main>
+
+    <!-- @footer -->
+    <script type="module" src="/src/pages/article.ts"></script>
+  </body>
+</html>

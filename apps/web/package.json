@@ -2,7 +2,7 @@
   "name": "@launcher/web",
   "version": "0.1.0",
   "private": true,
-  "description": "orostride.com: trang tài khoản (xác nhận email, đặt lại mật khẩu), sau này là website studio",
+  "description": "orostride.com: website studio (game, tin tức — dữ liệu từ Supabase), trang tài khoản, Privacy, Terms",
   "type": "module",
   "scripts": {
     "dev": "vite --port 5175 --strictPort",
@@ -12,7 +12,9 @@
     "deploy": "npm run build && wrangler deploy"
   },
   "dependencies": {
-    "@supabase/supabase-js": "^2.118.0"
+    "@fontsource/poppins": "5.3.0",
+    "@supabase/supabase-js": "^2.118.0",
+    "dompurify": "^3.4.17"
   },
   "devDependencies": {
     "typescript": "^7.0.2",

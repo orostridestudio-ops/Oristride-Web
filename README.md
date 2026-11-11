@@ -6,7 +6,7 @@ Launcher cài trên máy để phát hành game của Orostride Studio, cùng CM
 |---|---|
 | Launcher (Electron) | `apps/launcher` |
 | CMS: tin tức, thông tin game, đăng build, cập nhật launcher | `apps/admin` → **https://admin.orostride.com** |
-| Website / trang tài khoản (xác nhận email, đặt lại mật khẩu) | `apps/web` → **https://orostride.com** |
+| Website studio (game, tin tức lấy từ Supabase — đăng trên CMS là hiện), Privacy, Terms | `apps/web` → **https://orostride.com** |
 | Kho file game và bản cập nhật launcher | Cloudflare R2 → **https://cdn.orostride.com** |
 | Tài khoản, danh sách game, tin tức | Supabase |
 | Logo Orostride Studio | `branding/` (dựng bằng `tools/branding`) |
@@ -33,7 +33,7 @@ Tài liệu chi tiết: [Kiến trúc](docs/ARCHITECTURE.md) · [Phát hành gam
 | Rollback game về bản cũ | `npm.cmd run publish-game -- --game <id> --set-latest <x.y.z> --target r2` |
 | Kiểm tra cấu hình R2 | `npm.cmd run r2:check` |
 | **Deploy CMS** lên admin.orostride.com | `npm.cmd run deploy:admin` |
-| **Deploy orostride.com** (trang tài khoản: xác nhận email, đặt lại mật khẩu) | `npm.cmd run deploy:web` |
+| **Deploy orostride.com** (website, nút tải launcher `/download`) | `npm.cmd run deploy:web` |
 | Chạy orostride.com trên máy | `npm.cmd run web` |
 | Chạy CMS trên máy | `npm.cmd run admin` (+ `npm.cmd run admin:api`) |
 | Xuất lại logo và icon | `npm.cmd run branding` |

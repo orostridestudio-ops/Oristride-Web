@@ -4,20 +4,95 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <title>Orostride Studio</title>
-    <meta name="description" content="Orostride Studio makes games. Get, download and play them with Orostride Launcher." />
+    <title>Orostride Studio · Games worth climbing for</title>
+    <meta name="description" content="Orostride Studio is an independent game studio. Get, download and play our games with Orostride Launcher." />
+    <meta property="og:title" content="Orostride Studio" />
+    <meta property="og:description" content="An independent game studio. Get our games with Orostride Launcher." />
+    <meta property="og:image" content="https://orostride.com/brand/orostride-social-1200x630.png" />
+    <meta property="og:url" content="https://orostride.com/" />
+    <meta name="twitter:card" content="summary_large_image" />
   </head>
-  <body>
-    <main class="card">
-      <img class="logo" src="/brand/orostride-logo-white.svg" alt="Orostride Studio" />
-      <h1>Our website is on its way</h1>
-      <p>
-        Orostride Studio makes games. <strong>Orostride Launcher</strong> is where you sign in with Google, get our games,
-        and keep them up to date.
-      </p>
-      <a class="btn" href="https://ko-fi.com/orostride" target="_blank" rel="noopener">♥ Support us on Ko-fi</a>
-      <p class="foot"><a href="/privacy/" style="color: inherit">Privacy Policy</a> · <a href="/terms/" style="color: inherit">Terms of Service</a></p>
+  <body class="site" data-page="home">
+    <!-- @header -->
+
+    <main>
+      <section class="hero wrap">
+        <div class="hero-copy">
+          <p class="eyebrow"><span class="signal"></span> Independent game studio</p>
+          <h1>One more step.<br /><span>One more peak.</span></h1>
+          <p class="intro">
+            We make games you'll want to come back to. Pick one up in Orostride Launcher and we'll keep it up to date
+            for you.
+          </p>
+          <div class="actions">
+            <a class="button primary" href="/download">Download the launcher</a>
+            <a class="text-link" href="/games/">Explore our games →</a>
+          </div>
+          <p class="hero-meta" data-launcher-meta>Free · Windows 10 and 11</p>
+        </div>
+        <a class="hero-art" id="spotlight" href="/games/">
+          <div class="hero-art-empty">
+            <img src="/brand/orostride-studio-icon.svg" alt="" width="220" height="220" />
+          </div>
+          <div class="art-caption">
+            <span class="pill">Orostride Studio</span>
+            <strong>Our first games are on the way</strong>
+            <p>Follow along in the launcher and on our news page.</p>
+          </div>
+        </a>
+      </section>
+
+      <div class="strip" aria-hidden="true">
+        <div class="wrap"><span>Climb higher</span><b>▲</b><span>Keep moving</span><b>▲</b><span>Orostride Studio</span></div>
+      </div>
+
+      <section class="section wrap" id="games">
+        <div class="section-head">
+          <div>
+            <p class="eyebrow">01 / The games</p>
+            <h2>Worlds to climb <em>and explore.</em></h2>
+          </div>
+          <a class="text-link" href="/games/">All games →</a>
+        </div>
+        <div class="game-grid" id="game-grid"><div class="loading"></div></div>
+      </section>
+
+      <section class="about" id="about">
+        <div class="wrap about-grid">
+          <div>
+            <p class="eyebrow">02 / Who we are</p>
+            <h2>A mountain,<br />and the next <em>stride forward.</em></h2>
+          </div>
+          <div class="about-copy">
+            <p>
+              <b>Oros</b> is Greek for mountain. <b>Stride</b> is the step that gets you closer to the top. Orostride
+              Studio is a small, independent team making games about that feeling: a challenge in front of you, and the
+              urge to take one more step.
+            </p>
+            <p class="muted">
+              Everything we make ships through Orostride Launcher, so you can sign in once, keep your games updated, and
+              hear about what's next straight from us.
+            </p>
+            <a class="text-link" href="https://ko-fi.com/orostride" target="_blank" rel="noopener">Support the studio on Ko-fi →</a>
+          </div>
+        </div>
+      </section>
+
+      <section class="section wrap" id="news">
+        <div class="section-head">
+          <div>
+            <p class="eyebrow">03 / From the studio</p>
+            <h2>Fresh from <em>base camp.</em></h2>
+          </div>
+          <a class="text-link" href="/news/">All news →</a>
+        </div>
+        <div class="news-grid" id="news-grid"><div class="loading"></div></div>
+      </section>
+
+      <!-- @launcher -->
     </main>
-    <script type="module" src="/src/home.ts"></script>
+
+    <!-- @footer -->
+    <script type="module" src="/src/pages/home.ts"></script>
   </body>
 </html>

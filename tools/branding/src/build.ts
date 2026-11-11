@@ -464,7 +464,12 @@ if (!args.out) {
     // orostride.com (trang tài khoản): favicon, logo trên trang, logo PNG cho email (email không hiện SVG).
     ['apps/web/public/favicon.svg', files['orostride-studio-icon-small.svg']!],
     ['apps/web/public/brand/orostride-logo-white.svg', files['orostride-logo-white.svg']!],
-    ['apps/web/public/brand/orostride-logo-white-480.png', png(files['orostride-logo-white.svg']!, 480)]
+    ['apps/web/public/brand/orostride-logo-white-480.png', png(files['orostride-logo-white.svg']!, 480)],
+    // Website: icon studio (hero), núi (header), icon launcher (mục tải), ảnh chia sẻ mạng xã hội (og:image).
+    ['apps/web/public/brand/orostride-studio-icon.svg', files['orostride-studio-icon.svg']!],
+    ['apps/web/public/brand/orostride-mark.svg', files['orostride-mark.svg']!],
+    ['apps/web/public/brand/orostride-launcher-icon.svg', files['orostride-launcher-icon.svg']!],
+    ['apps/web/public/brand/orostride-social-1200x630.png', readFileSync(join(OUT, 'png/orostride-social-1200x630.png'))]
   ]
   for (const [rel, data] of copies) {
     const dest = join(ROOT, rel)
