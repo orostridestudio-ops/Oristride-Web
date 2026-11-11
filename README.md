@@ -6,6 +6,7 @@ Launcher cài trên máy để phát hành game của Orostride Studio, cùng CM
 |---|---|
 | Launcher (Electron) | `apps/launcher` |
 | CMS: tin tức, thông tin game, đăng build, cập nhật launcher | `apps/admin` → **https://admin.orostride.com** |
+| Website / trang tài khoản (xác nhận email, đặt lại mật khẩu) | `apps/web` → **https://orostride.com** |
 | Kho file game và bản cập nhật launcher | Cloudflare R2 → **https://cdn.orostride.com** |
 | Tài khoản, danh sách game, tin tức | Supabase |
 | Logo Orostride Studio | `branding/` (dựng bằng `tools/branding`) |
@@ -32,6 +33,8 @@ Tài liệu chi tiết: [Kiến trúc](docs/ARCHITECTURE.md) · [Phát hành gam
 | Rollback game về bản cũ | `npm.cmd run publish-game -- --game <id> --set-latest <x.y.z> --target r2` |
 | Kiểm tra cấu hình R2 | `npm.cmd run r2:check` |
 | **Deploy CMS** lên admin.orostride.com | `npm.cmd run deploy:admin` |
+| **Deploy orostride.com** (trang tài khoản: xác nhận email, đặt lại mật khẩu) | `npm.cmd run deploy:web` |
+| Chạy orostride.com trên máy | `npm.cmd run web` |
 | Chạy CMS trên máy | `npm.cmd run admin` (+ `npm.cmd run admin:api`) |
 | Xuất lại logo và icon | `npm.cmd run branding` |
 | Chạy kho game giả trên máy (dev-cdn) | `npm.cmd run cdn` |
@@ -165,6 +168,13 @@ Dựng lại toàn bộ logo từ `tools/branding/src/build.ts`: SVG, PNG 16→2
 `branding/`, đồng thời **chép icon vào launcher** (file `.exe`, file cài, cửa sổ, khay hệ thống, logo
 trong giao diện) **và CMS** (logo, favicon). Đổi màu hay hình thì sửa file đó rồi chạy lại.
 
+Có hai bộ icon, phân biệt bằng tên file:
+
+| File | Hình | Dùng cho |
+|---|---|---|
+| `orostride-launcher-icon-*`, `orostride-launcher.ico` | Núi + mũi tên, ô tối | Launcher: file `.exe`, file cài, cửa sổ, khay hệ thống, logo trong app |
+| `orostride-studio-icon-*`, `orostride-studio.ico`, `png/orostride-avatar-1024.png` | Núi + chữ O | Studio: CMS (logo, favicon), ảnh đại diện mạng xã hội |
+
 Launcher có **icon riêng** (`orostride-launcher-icon.svg`, `orostride-launcher.ico`): núi đỏ với mũi
 tên trắng hướng lên trên ô tối, để không trùng với icon studio (núi có chữ O, dùng cho CMS, mạng xã
 hội) và icon Orostride Engine (núi tràn qua bánh răng).
@@ -195,12 +205,13 @@ npm.cmd run cdn -- --port 9000 --root D:\cdn     # đổi cổng / thư mục kh
 ```
 apps/launcher      Launcher Electron (main process, preload, giao diện React)
 apps/admin         CMS (React) + Cloudflare Worker (worker/) phục vụ admin.orostride.com
+apps/web           orostride.com: trang tài khoản (sau này là website studio)
 packages/shared    Kiểu dữ liệu và quy tắc phát hành dùng chung
 tools/publisher    publish-game, release:launcher, r2:check
 tools/dev-cdn      Kho file giả trên máy
 tools/sample-games Game mẫu để thử
 tools/branding     Dựng logo
 branding/          Logo đã xuất (SVG, PNG, ICO)
-supabase/          SQL tạo bảng / quyền trên Supabase
+supabase/          SQL tạo bảng / quyền trên Supabase, mẫu email (email-templates/)
 docs/              Tài liệu
 ```

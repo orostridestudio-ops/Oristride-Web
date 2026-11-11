@@ -59,7 +59,7 @@ song song; hai cách tạo ra cùng một kiểu dữ liệu trên R2.
    (bảng `admins`, cột `body_html`, quyền ghi cho admin, bucket ảnh `media`).
 2. **Supabase → Authentication → URL Configuration → Redirect URLs**: thêm
    `https://admin.orostride.com` và `http://localhost:5174/**` (bản chạy trên máy).
-3. Mở CMS, **đăng nhập một lần** (Google hoặc email). Màn hình sẽ báo "Chưa có quyền admin".
+3. Mở CMS, **đăng nhập một lần bằng Google**. Màn hình sẽ báo chưa có quyền admin.
 4. **SQL Editor**: chạy `supabase/add-admin.sql` (đổi email nếu cần) → tải lại trang CMS.
 
 Thêm biên tập viên khác: họ đăng nhập CMS một lần, rồi chạy lại `add-admin.sql` với email của họ.

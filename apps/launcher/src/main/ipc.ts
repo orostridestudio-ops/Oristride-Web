@@ -20,11 +20,8 @@ import type { InstallOptions } from '@shared/ipc'
 import {
   cancelGoogleSignIn,
   getCurrentUser,
-  resetPassword,
-  signIn,
   signInWithGoogle,
-  signOut,
-  signUp
+  signOut
 } from './services/auth'
 
 function str(value: unknown, max = 320): string {
@@ -96,9 +93,6 @@ export function registerIpc(): void {
   ipcMain.handle(IPC.settingsChooseInstallRoot, (e) => chooseInstallRoot(winOf(e)))
 
   ipcMain.handle(IPC.authGetUser, () => getCurrentUser())
-  ipcMain.handle(IPC.authSignIn, (_e, email, password) => signIn(str(email), str(password, 256)))
-  ipcMain.handle(IPC.authSignUp, (_e, email, password, name) => signUp(str(email), str(password, 256), str(name, 64)))
-  ipcMain.handle(IPC.authResetPassword, (_e, email) => resetPassword(str(email)))
   ipcMain.handle(IPC.authSignInWithGoogle, (e) => signInWithGoogle(winOf(e)))
   ipcMain.handle(IPC.authCancelGoogle, () => cancelGoogleSignIn())
   ipcMain.handle(IPC.authSignOut, () => signOut())

@@ -3,7 +3,7 @@ import { createServer, type Server } from 'node:http'
 import { join } from 'node:path'
 import { app, BrowserWindow, safeStorage, shell } from 'electron'
 import { createClient, type Session, type SupabaseClient, type SupportedStorage, type User } from '@supabase/supabase-js'
-import { IPC, type ActionResult, type AuthUser, type SignUpResult } from '@shared/ipc'
+import { IPC, type ActionResult, type AuthUser } from '@shared/ipc'
 import { OAUTH_CALLBACK_PORTS, SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from './config'
 
 /**
@@ -193,28 +193,7 @@ async function resolveCurrentUser(): Promise<AuthUser | null> {
   return offline
 }
 
-export async function signIn(email: string, password: string): Promise<ActionResult> {
-  ensureListener()
-  const { error } = await supabase().auth.signInWithPassword({ email: email.trim(), password })
-  return error ? { ok: false, error: friendly(error) } : { ok: true }
-}
-
-export async function signUp(email: string, password: string, displayName: string): Promise<SignUpResult> {
-  ensureListener()
-  const { data, error } = await supabase().auth.signUp({
-    email: email.trim(),
-    password,
-    options: { data: { display_name: displayName.trim() || undefined } }
-  })
-  if (error) return { ok: false, error: friendly(error) }
-  // Bật "Confirm email" thì Supabase không trả session cho tới khi người chơi bấm link xác nhận.
-  return { ok: true, needsEmailConfirmation: !data.session }
-}
-
-export async function resetPassword(email: string): Promise<ActionResult> {
-  const { error } = await supabase().auth.resetPasswordForEmail(email.trim())
-  return error ? { ok: false, error: friendly(error) } : { ok: true }
-}
+// Chỉ đăng nhập bằng Google (signInWithGoogle bên dưới): không có đăng ký / mật khẩu / quên mật khẩu.
 
 export async function signOut(): Promise<void> {
   // scope 'local': chỉ đăng xuất máy này. Lỗi mạng cũng không sao — phiên trên máy vẫn bị xoá.

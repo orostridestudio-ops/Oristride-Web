@@ -30,13 +30,47 @@ Launcher dùng project Supabase `zhqmkmntivuijgrzzdvi` (cấu hình ở
    Thiếu bước này, Supabase sẽ chuyển trình duyệt về *Site URL* thay vì về launcher, và
    launcher đứng chờ tới khi người chơi bấm Huỷ.
 
-## Đăng ký bằng email
+## Chỉ đăng nhập bằng Google
 
-- Mặc định Supabase bật **Confirm email**: người chơi phải bấm link trong email trước khi đăng nhập được.
-- **Quan trọng:** máy gửi email có sẵn của Supabase chỉ gửi tới email của thành viên trong
-  organization, và giới hạn vài email mỗi giờ. Để người chơi thật đăng ký được, cấu hình SMTP riêng
-  ở *Authentication → Emails → SMTP Settings* (ví dụ Resend, Amazon SES, Brevo).
-- *Site URL* (trang mà link xác nhận / đặt lại mật khẩu mở ra) đang là `http://localhost:3000`.
-  Đổi thành website của studio khi có; trang đó chỉ cần báo "Đã xác nhận, hãy quay lại launcher".
-- Khi đang phát triển, có thể tắt *Confirm email* ở *Authentication → Sign In / Providers → Email*
-  để đăng ký xong vào luôn — nhớ bật lại trước khi phát hành.
+Launcher và CMS **chỉ cho đăng nhập bằng Google**: không đăng ký bằng email, không mật khẩu, không
+"quên mật khẩu" — nên không cần SMTP hay mẫu email. Bắt buộc khi phát hành cho người chơi thật:
+
+1. **Google Auth Platform → Audience → Publish app** (chuyển từ *Testing* sang *In production*).
+   Ở *Testing* chỉ email trong danh sách *Test users* (tối đa 100) đăng nhập được.
+2. **Supabase → Authentication → Sign In / Providers → Email**: tắt (để không ai tạo tài khoản
+   email bằng cách gọi thẳng API của Supabase).
+
+Ai từng tạo tài khoản bằng email: đăng nhập Google với **cùng địa chỉ Gmail** là vào đúng tài khoản cũ.
+
+## Nếu sau này mở lại đăng nhập bằng email
+
+Phần này đã chuẩn bị sẵn nhưng đang không dùng. Cần thêm lại form email trong launcher
+(`pages/Login.tsx`, `main/services/auth.ts`) — xem lịch sử git — rồi:
+
+- Link trong email mở **trang tài khoản trên orostride.com** (`apps/web`):
+  `/account/confirmed` (xác nhận email) và `/account/reset` (đặt mật khẩu mới). Trang đọc
+  `token_hash` trong link và xác minh với Supabase — không cần launcher, không cần phiên đăng nhập.
+- Máy gửi email có sẵn của Supabase chỉ gửi tới thành viên trong organization, và Supabase chỉ cho
+  sửa mẫu email khi đã có SMTP riêng — nên làm SMTP trước.
+
+### Cấu hình email
+1. **Deploy trang tài khoản:** `npm.cmd run deploy:web` (gắn vào `orostride.com` và `www.orostride.com`).
+2. **Supabase → Authentication → URL Configuration:**
+   - *Site URL* = `https://orostride.com`
+   - *Redirect URLs*: thêm `https://orostride.com/account/**`
+3. **Supabase → Authentication → Emails → Templates:** dán nội dung file trong `supabase/email-templates/`:
+
+   | Mẫu | File | Subject |
+   |---|---|---|
+   | Confirm signup | `confirm-signup.html` | Confirm your Orostride account |
+   | Reset password | `reset-password.html` | Reset your Orostride password |
+
+   Link trong mẫu dạng `{{ .SiteURL }}/account/confirmed?token_hash={{ .TokenHash }}&type=email` —
+   đừng đổi phần `token_hash`, trang tài khoản cần nó.
+0. *(làm trước)* **SMTP riêng**: *Authentication → Emails → SMTP Settings*.
+   Ví dụ dùng Resend: thêm tên miền `orostride.com` trong Resend, thêm các bản ghi DNS họ đưa vào
+   Cloudflare (DNS của orostride.com), tạo API key rồi điền vào Supabase:
+   Host `smtp.resend.com`, Port `465`, Username `resend`, Password = API key,
+   Sender `no-reply@orostride.com`, Sender name `Orostride`.
+
+Sửa trang tài khoản trên máy: `npm.cmd run web` (http://localhost:5175).

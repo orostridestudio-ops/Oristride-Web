@@ -69,9 +69,6 @@ const api: LauncherApi = {
       ipcRenderer.on(IPC.authUserChanged, listener)
       return () => ipcRenderer.removeListener(IPC.authUserChanged, listener)
     },
-    signIn: (email, password) => ipcRenderer.invoke(IPC.authSignIn, email, password),
-    signUp: (email, password, name) => ipcRenderer.invoke(IPC.authSignUp, email, password, name),
-    resetPassword: (email) => ipcRenderer.invoke(IPC.authResetPassword, email),
     signInWithGoogle: () => ipcRenderer.invoke(IPC.authSignInWithGoogle),
     cancelGoogle: () => ipcRenderer.invoke(IPC.authCancelGoogle),
     signOut: () => ipcRenderer.invoke(IPC.authSignOut)
