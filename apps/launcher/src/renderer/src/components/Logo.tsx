@@ -2,7 +2,7 @@ import icon from '../assets/orostride-icon.svg'
 import iconSmall from '../assets/orostride-icon-small.svg'
 
 /**
- * Icon Orostride Studio (núi đỏ son với chữ O). File gốc dựng bằng `npm run build -w @launcher/branding`
+ * Icon Orostride Launcher (núi đỏ son với mũi tên trắng trên ô tối — khác icon studio có chữ O). File gốc dựng bằng `npm run build -w @launcher/branding`
  * — đừng sửa tay file trong assets/. Cỡ ≤ 32px dùng bản đơn giản cho rõ.
  */
 export function Logo({ size = 18 }: { size?: number }): React.JSX.Element {

@@ -164,6 +164,10 @@ npm.cmd run branding
 Dựng lại toàn bộ logo từ `tools/branding/src/build.ts`: SVG, PNG 16→2048px và `.ico` vào
 `branding/`, đồng thời **chép icon vào launcher** (file `.exe`, file cài, cửa sổ, khay hệ thống, logo
 trong giao diện) **và CMS** (logo, favicon). Đổi màu hay hình thì sửa file đó rồi chạy lại.
+
+Launcher có **icon riêng** (`orostride-launcher-icon.svg`, `orostride-launcher.ico`): núi đỏ với mũi
+tên trắng hướng lên trên ô tối, để không trùng với icon studio (núi có chữ O, dùng cho CMS, mạng xã
+hội) và icon Orostride Engine (núi tràn qua bánh răng).
 Icon mới chỉ hiện ở launcher của người chơi sau khi **phát hành bản launcher mới**.
 
 ```bash

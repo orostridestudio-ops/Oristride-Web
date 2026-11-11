@@ -261,7 +261,10 @@ function facetPeak(apex: [number, number], left: number, right: number, base: nu
  * Hình núi khối, dựng trong khung 1024×1024: dốc và cao, lấp gần kín khung vuông như icon Unity / Brave.
  * Dùng cho icon, logo kèm chữ, hình núi riêng và ảnh đại diện. simple = bản cho cỡ ≤ 32px.
  */
-function facetMark(id: string, simple = false, palette: Palette = 'color'): string {
+/** Mũi tên hướng lên (icon launcher): khởi chạy, cập nhật, leo lên đỉnh. Toạ độ 1024, tâm (512, 665). */
+const ARROW_UP = '512,548 610,650 552,650 552,782 472,782 472,650 414,650'
+
+function facetMark(id: string, simple = false, palette: Palette = 'color', symbol: 'o' | 'arrow' = 'o'): string {
   const C = facetColors(id, palette)
   const base = 900
   // Hai vai núi vẽ trước (chỉ lộ phần đỉnh hai bên), ngọn chính đè lên.
@@ -296,6 +299,12 @@ function facetMark(id: string, simple = false, palette: Palette = 'color'): stri
       `<mask id="${id}-o" ${area}><rect width="1024" height="1024" fill="#fff"/><path fill="#000" fill-rule="evenodd" transform="${oTransform}" d="${O.d}"/></mask></defs>` +
       `<g mask="url(#${id}-o)">${left + right + main + snow}</g>`
     )
+  }
+  if (symbol === 'arrow') {
+    // Bản nhỏ phóng to mũi tên ~30% cho rõ ở 16–32px.
+    const ak = simple ? 1.3 : 1
+    const arrow = `<polygon points="${ARROW_UP}" transform="translate(512 665) scale(${ak}) translate(-512 -665)" fill="#FFFFFF" stroke="#FFFFFF" stroke-width="20" stroke-linejoin="round"/>`
+    return defs + '</defs>' + left + right + main + snow + arrow
   }
   return defs + '</defs>' + left + right + main + snow + `<path fill="#FFFFFF" fill-rule="evenodd" transform="${oTransform}" d="${O.d}"/>`
 }
@@ -356,6 +365,21 @@ const icon = (simple = false): string => {
   return svg('0 0 1024 1024', facetMark('f', simple))
 }
 
+/**
+ * Icon riêng của Orostride Launcher: ô tối bo góc (cùng họ với icon Orostride Engine), núi đỏ son
+ * với mũi tên trắng hướng lên thay cho chữ O của logo studio — để không trùng với icon studio / engine.
+ */
+const launcherIcon = (simple = false): string => {
+  const S = 1024
+  const scale = 0.86
+  const tx = (S - FACET_BOX.w * scale) / 2 - FACET_BOX.x * scale
+  const ty = (S - FACET_BOX.h * scale) / 2 - FACET_BOX.y * scale - S * 0.012
+  return svg(
+    `0 0 ${S} ${S}`,
+    `<rect width="${S}" height="${S}" rx="${S * 0.22}" fill="#17171D"/><g transform="translate(${tx.toFixed(2)} ${ty.toFixed(2)}) scale(${scale})">${facetMark('ln', simple, 'color', 'arrow')}</g>`
+  )
+}
+
 /** Icon khay hệ thống: núi trắng viền navy (bản 'river'); bản 'summit' dùng luôn icon ô vuông. */
 const trayIcon = (): string => {
   if (MARK !== 'river') return icon(true)
@@ -379,7 +403,9 @@ const files: Record<string, string> = {
   'orostride-icon.svg': icon(),
   'orostride-icon-small.svg': icon(true),
   'orostride-tray.svg': trayIcon(),
-  'orostride-icon-tile.svg': iconTile()
+  'orostride-icon-tile.svg': iconTile(),
+  'orostride-launcher-icon.svg': launcherIcon(),
+  'orostride-launcher-icon-small.svg': launcherIcon(true)
 }
 for (const [name, content] of Object.entries(files)) writeFileSync(join(OUT, name), content)
 
@@ -402,21 +428,27 @@ writeFileSync(join(OUT, 'png/orostride-tray-64.png'), png(files['orostride-tray.
 const ico = await pngToIco([16, 24, 32, 48, 64, 128, 256].map((s) => png(iconFor(s), s)))
 writeFileSync(join(OUT, 'orostride.ico'), ico)
 
+// Icon riêng của launcher.
+const launcherFor = (s: number): string => files[s <= 32 ? 'orostride-launcher-icon-small.svg' : 'orostride-launcher-icon.svg']!
+for (const s of iconSizes) writeFileSync(join(OUT, `png/orostride-launcher-icon-${s}.png`), png(launcherFor(s), s))
+const launcherIco = await pngToIco([16, 24, 32, 48, 64, 128, 256].map((s) => png(launcherFor(s), s)))
+writeFileSync(join(OUT, 'orostride-launcher.ico'), launcherIco)
+
 console.log(`✔ Đã xuất logo vào ${OUT}`)
 
 // ---------- Chép vào các app (chỉ khi xuất bản chính thức vào branding/) ----------
 if (!args.out) {
   const ROOT = resolve(import.meta.dirname, '../../..')
   const copies: [string, Buffer | string][] = [
-    // File .exe + bộ cài (electron-builder ưu tiên icon.ico, có sẵn bản cho từng cỡ).
-    ['apps/launcher/build/icon.ico', ico],
-    ['apps/launcher/build/icon.png', png(iconFor(512), 512)],
+    // Launcher dùng icon riêng (ô tối + mũi tên): file .exe + bộ cài (electron-builder ưu tiên icon.ico).
+    ['apps/launcher/build/icon.ico', launcherIco],
+    ['apps/launcher/build/icon.png', png(launcherFor(512), 512)],
     // Icon cửa sổ / thông báo và khay hệ thống (main process đọc từ resources/).
-    ['apps/launcher/resources/icon.png', png(iconFor(256), 256)],
-    ['apps/launcher/resources/tray.png', png(iconFor(32), 32)],
-    // Logo trong giao diện launcher và CMS.
-    ['apps/launcher/src/renderer/src/assets/orostride-icon.svg', files['orostride-icon.svg']!],
-    ['apps/launcher/src/renderer/src/assets/orostride-icon-small.svg', files['orostride-icon-small.svg']!],
+    ['apps/launcher/resources/icon.png', png(launcherFor(256), 256)],
+    ['apps/launcher/resources/tray.png', png(launcherFor(32), 32)],
+    // Logo trong giao diện launcher (icon launcher) và CMS (icon studio).
+    ['apps/launcher/src/renderer/src/assets/orostride-icon.svg', files['orostride-launcher-icon.svg']!],
+    ['apps/launcher/src/renderer/src/assets/orostride-icon-small.svg', files['orostride-launcher-icon-small.svg']!],
     ['apps/admin/src/assets/orostride-icon.svg', files['orostride-icon.svg']!],
     ['apps/admin/public/favicon.svg', files['orostride-icon-small.svg']!]
   ]
