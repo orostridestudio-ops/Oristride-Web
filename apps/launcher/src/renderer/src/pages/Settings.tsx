@@ -110,7 +110,7 @@ export default function Settings(): React.JSX.Element {
             const busy = isBusy(s.status) || s.status === 'running'
             return (
               <li key={g.id} className="flex items-center gap-4 py-3">
-                <GameArt game={g} variant="cover" className="size-10 shrink-0 rounded-lg" />
+                <GameArt game={g} variant="icon" className="size-10 shrink-0 rounded-lg" />
                 <div className="min-w-0 flex-1">
                   <Link to={`/games/${g.id}`} className="font-medium hover:underline">
                     {g.title}

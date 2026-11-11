@@ -2,8 +2,9 @@ import type { GameInfo } from '@shared/catalog'
 import { FadeImage } from './FadeImage'
 
 /**
- * Ảnh bìa/banner của game. Khi chưa có ảnh thật (coverUrl/bannerUrl) thì vẽ
+ * Ảnh bìa/banner/icon của game. Khi chưa có ảnh thật (coverUrl/bannerUrl/iconUrl) thì vẽ
  * nền gradient theo màu nhấn của game để launcher vẫn trông hoàn chỉnh.
+ * - icon: ô vuông nhỏ. Không có icon thì cắt phần TRÊN của cover (phần giữa cover thường là chữ tên game).
  */
 export function GameArt({
   game,
@@ -11,16 +12,22 @@ export function GameArt({
   className = ''
 }: {
   game: GameInfo
-  variant: 'cover' | 'banner'
+  variant: 'cover' | 'banner' | 'icon'
   className?: string
 }): React.JSX.Element {
   // Thiếu loại ảnh này thì dùng loại kia (cắt vừa khung) trước khi rơi về nền màu.
-  const url = variant === 'banner' ? (game.bannerUrl ?? game.coverUrl) : (game.coverUrl ?? game.bannerUrl)
+  const url =
+    variant === 'banner'
+      ? (game.bannerUrl ?? game.coverUrl)
+      : variant === 'icon'
+        ? (game.iconUrl ?? game.coverUrl ?? game.bannerUrl)
+        : (game.coverUrl ?? game.bannerUrl)
+  const position = variant === 'icon' && !game.iconUrl ? 'object-top' : ''
   if (url) {
     // Nền màu của game hiện trước, ảnh mờ dần phủ lên khi tải xong (không "bụp").
     return (
       <div className={`relative overflow-hidden ${className}`} style={{ background: `linear-gradient(160deg, ${game.accent}33, #12151d)` }}>
-        <FadeImage src={url} alt={game.title} className="absolute inset-0 size-full object-cover" />
+        <FadeImage src={url} alt={game.title} className={`absolute inset-0 size-full object-cover ${position}`} />
       </div>
     )
   }
@@ -40,12 +47,19 @@ export function GameArt({
                      linear-gradient(160deg, #1b2030 0%, #0d1017 100%)`
       }}
     >
-      <span
-        className="pointer-events-none absolute -right-4 -bottom-10 font-display leading-none font-black text-white/10"
-        style={{ fontSize: variant === 'banner' ? '22rem' : '9rem' }}
-      >
-        {initials}
-      </span>
+      {variant === 'icon' ? (
+        // Ô nhỏ: chữ viết tắt ở giữa, đọc được (không phải hoạ tiết mờ như cover/banner).
+        <span className="pointer-events-none absolute inset-0 grid place-items-center font-display text-base font-black text-white/85">
+          {initials}
+        </span>
+      ) : (
+        <span
+          className="pointer-events-none absolute -right-4 -bottom-10 font-display leading-none font-black text-white/10"
+          style={{ fontSize: variant === 'banner' ? '22rem' : '9rem' }}
+        >
+          {initials}
+        </span>
+      )}
     </div>
   )
 }

@@ -317,6 +317,14 @@ export default function GameEdit(): React.JSX.Element {
             folder={`games/${g.id || 'new'}`}
             aspect="3/4"
           />
+          <ImageField
+            label="Icon (square)"
+            hint="1:1, 512×512 recommended. Shown small in the launcher's sidebar, so keep it simple: no text. Without it the launcher uses the top of the cover."
+            value={g.icon_url ?? null}
+            onChange={(v) => set('icon_url', v)}
+            folder={`games/${g.id || 'new'}`}
+            aspect="1/1"
+          />
         </aside>
       </div>
 

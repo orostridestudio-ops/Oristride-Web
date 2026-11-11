@@ -24,6 +24,7 @@ interface GameRow {
   accent: string
   cover_url: string | null
   banner_url: string | null
+  icon_url?: string | null
   tags: string[]
   featured: boolean
   sort_order: number
@@ -74,6 +75,7 @@ function toGame(r: GameRow): Omit<GameInfo, 'owned'> {
     accent: r.accent,
     coverUrl: r.cover_url ?? undefined,
     bannerUrl: r.banner_url ?? undefined,
+    iconUrl: r.icon_url ?? undefined,
     tags: r.tags ?? [],
     featured: r.featured,
     isFree: r.is_free ?? true,

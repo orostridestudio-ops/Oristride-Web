@@ -13,6 +13,8 @@ export interface GameInfo {
   accent: string
   coverUrl?: string
   bannerUrl?: string
+  /** Icon vuông cho chỗ hiển thị nhỏ (cột trái, danh sách đã cài). */
+  iconUrl?: string
   /** Phiên bản mới nhất đang phát hành (từ latest.json). */
   latestVersion?: string
   /** Tổng dung lượng bản cài (byte, từ manifest). */

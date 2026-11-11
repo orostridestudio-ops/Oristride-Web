@@ -17,6 +17,8 @@ export interface GameRow {
   accent: string
   cover_url: string | null
   banner_url: string | null
+  /** Icon vuông. Không có trong mặc định của game mới: database chưa chạy migration icon vẫn lưu được game. */
+  icon_url?: string | null
   tags: string[]
   featured: boolean
   sort_order: number

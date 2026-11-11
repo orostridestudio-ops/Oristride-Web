@@ -33,7 +33,7 @@ export async function deleteGamePermanently(game: GameRow): Promise<{ cleanup: C
   if (error) throw new Error(`Builds were deleted, but removing the game failed: ${error.message}`)
 
   // 3. Ảnh của game (banner, cover, screenshots) trong Storage.
-  const paths = [game.banner_url, game.cover_url, ...(game.screenshots ?? [])].map(mediaPath).filter((p): p is string => !!p)
+  const paths = [game.banner_url, game.cover_url, game.icon_url, ...(game.screenshots ?? [])].map(mediaPath).filter((p): p is string => !!p)
   let imageError: string | null = null
   if (paths.length) {
     const res = await supabase.storage.from('media').remove(paths)

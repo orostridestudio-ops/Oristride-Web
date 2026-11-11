@@ -145,7 +145,7 @@ function GameIcon({ game, state }: { game: GameInfo; state?: InstallState }): Re
         />
         <GameArt
           game={game}
-          variant="cover"
+          variant="icon"
           className={`size-12 rounded-2xl transition-all ${active ? 'ring-2 ring-brand ring-offset-2 ring-offset-rail' : 'group-hover:rounded-xl'} ${
             installed ? '' : 'opacity-60 saturate-[.35] group-hover:opacity-90 group-hover:saturate-100'
           }`}
