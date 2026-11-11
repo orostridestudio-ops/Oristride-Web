@@ -35,7 +35,7 @@ export default function Login(): React.JSX.Element {
             'radial-gradient(60% 60% at 80% 20%, #d6453526 0%, transparent 60%), radial-gradient(50% 60% at 10% 90%, #a8322a1a 0%, transparent 60%)'
         }}
       />
-      <div className="relative w-[400px] rounded-2xl border border-line bg-panel/90 p-8 text-center shadow-2xl backdrop-blur">
+      <div className="relative w-[480px] max-w-[calc(100vw-48px)] rounded-2xl border border-line bg-panel/90 p-8 text-center shadow-2xl backdrop-blur">
         <div className="mb-5 flex justify-center">
           <Logo size={64} />
         </div>
