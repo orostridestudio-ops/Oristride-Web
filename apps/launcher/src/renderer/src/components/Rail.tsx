@@ -146,7 +146,10 @@ function GameIcon({ game, state }: { game: GameInfo; state?: InstallState }): Re
         <GameArt
           game={game}
           variant="icon"
-          className={`size-12 rounded-2xl transition-all ${active ? 'ring-2 ring-brand ring-offset-2 ring-offset-rail' : 'group-hover:rounded-xl'} ${
+          className={`size-12 rounded-2xl transition-all ${
+            // Đang tải: vòng tiến trình thay cho viền "đang mở", và giữ nguyên góc bo để vòng ôm khít icon.
+            busy ? '' : active ? 'ring-2 ring-brand ring-offset-2 ring-offset-rail' : 'group-hover:rounded-xl'
+          } ${
             installed ? '' : 'opacity-60 saturate-[.35] group-hover:opacity-90 group-hover:saturate-100'
           }`}
         />
@@ -162,24 +165,27 @@ function Dot({ className }: { className: string }): React.JSX.Element {
   return <span className={`absolute -right-0.5 -bottom-0.5 size-3.5 rounded-full border-[3px] border-rail ${className}`} />
 }
 
-/** Vòng tiến trình tải bao quanh biểu tượng game. */
+/**
+ * Vòng tiến trình tải ôm quanh biểu tượng game: cùng hình vuông bo góc với icon (rounded-2xl = 16px),
+ * cách đều 1.5px, chạy theo chiều kim đồng hồ từ giữa cạnh trên.
+ */
 function ProgressRing({ pct, paused }: { pct: number; paused: boolean }): React.JSX.Element {
-  const r = 27
-  const c = 2 * Math.PI * r
+  // Khung 60×60 (icon 48 nằm giữa, chừa 6px mỗi bên); đường chạy cách mép khung 3px → bo 16 + 3 = 19.
+  const d = 'M30 3 H38 A19 19 0 0 1 57 22 V38 A19 19 0 0 1 38 57 H22 A19 19 0 0 1 3 38 V22 A19 19 0 0 1 22 3 Z'
+  const len = 4 * 16 + 2 * Math.PI * 19 // 4 cạnh thẳng 16 + 4 góc phần tư bán kính 19
   return (
-    <svg className="pointer-events-none absolute -inset-1.5 -rotate-90" viewBox="0 0 60 60">
-      <circle cx="30" cy="30" r={r} fill="none" stroke="rgba(0,0,0,0.6)" strokeWidth="3" />
-      <circle
-        cx="30"
-        cy="30"
-        r={r}
+    <svg className="pointer-events-none absolute -inset-1.5" viewBox="0 0 60 60">
+      <path d={d} fill="none" stroke="rgba(255,255,255,0.12)" strokeWidth="3" />
+      <path
+        d={d}
         fill="none"
         stroke={paused ? '#8f8f9c' : 'var(--color-brand)'}
         strokeWidth="3"
         strokeLinecap="round"
-        strokeDasharray={c}
-        strokeDashoffset={c * (1 - pct / 100)}
+        strokeDasharray={len}
+        strokeDashoffset={len * (1 - pct / 100)}
         className="transition-[stroke-dashoffset] duration-300"
+        style={{ opacity: pct > 0 ? 1 : 0 }}
       />
     </svg>
   )
