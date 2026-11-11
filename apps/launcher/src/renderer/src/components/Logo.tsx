@@ -1,5 +1,5 @@
-import icon from '../assets/orostride-icon.svg'
-import iconSmall from '../assets/orostride-icon-small.svg'
+import icon from '../assets/orostride-launcher-icon.svg'
+import iconSmall from '../assets/orostride-launcher-icon-small.svg'
 
 /**
  * Icon Orostride Launcher (núi đỏ son với mũi tên trắng trên ô tối — khác icon studio có chữ O). File gốc dựng bằng `npm run build -w @launcher/branding`

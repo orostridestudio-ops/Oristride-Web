@@ -380,18 +380,6 @@ const launcherIcon = (simple = false): string => {
   )
 }
 
-/** Icon khay hệ thống: núi trắng viền navy (bản 'river'); bản 'summit' dùng luôn icon ô vuông. */
-const trayIcon = (): string => {
-  if (MARK !== 'river') return icon(true)
-  const S = 64
-  const scale = (S * 0.94) / MARK_BOX.w
-  const tx = (S - MARK_BOX.w * scale) / 2 - MARK_BOX.x * scale
-  const ty = (S - MARK_BOX.h * scale) / 2 - MARK_BOX.y * scale
-  return svg(
-    `0 0 ${S} ${S}`,
-    `<g transform="translate(${tx.toFixed(2)} ${ty.toFixed(2)}) scale(${scale.toFixed(5)})"><path fill="${NAVY}" stroke="${NAVY}" stroke-width="60" stroke-linejoin="round" d="${MOUNTAIN}"/>${markBody(WHITE, 't')}</g>`
-  )
-}
 
 // ---------- Xuất ----------
 
@@ -400,10 +388,10 @@ const files: Record<string, string> = {
   'orostride-logo-white.svg': logo('white'),
   'orostride-mark.svg': mark('color'),
   'orostride-mark-white.svg': mark('white'),
-  'orostride-icon.svg': icon(),
-  'orostride-icon-small.svg': icon(true),
-  'orostride-tray.svg': trayIcon(),
-  'orostride-icon-tile.svg': iconTile(),
+  // Icon studio (núi có chữ O): CMS, ảnh đại diện. Icon launcher (núi có mũi tên): file .exe, khay…
+  'orostride-studio-icon.svg': icon(),
+  'orostride-studio-icon-small.svg': icon(true),
+  'orostride-studio-icon-tile.svg': iconTile(),
   'orostride-launcher-icon.svg': launcherIcon(),
   'orostride-launcher-icon-small.svg': launcherIcon(true)
 }
@@ -419,14 +407,12 @@ writeFileSync(join(OUT, 'png/orostride-logo-on-white-1200.png'), png(files['oros
 writeFileSync(join(OUT, 'png/orostride-mark-1024.png'), png(files['orostride-mark.svg']!, 1024))
 writeFileSync(join(OUT, 'png/orostride-mark-white-1024.png'), png(files['orostride-mark-white.svg']!, 1024))
 const iconSizes = [16, 24, 32, 48, 64, 128, 256, 512, 1024]
-const iconFor = (s: number): string => files[s <= 32 ? 'orostride-icon-small.svg' : 'orostride-icon.svg']!
-for (const s of iconSizes) writeFileSync(join(OUT, `png/orostride-icon-${s}.png`), png(iconFor(s), s))
-writeFileSync(join(OUT, 'png/orostride-avatar-1024.png'), png(files['orostride-icon-tile.svg']!, 1024)) // ảnh đại diện mạng xã hội
-writeFileSync(join(OUT, 'png/orostride-tray-32.png'), png(files['orostride-tray.svg']!, 32))
-writeFileSync(join(OUT, 'png/orostride-tray-64.png'), png(files['orostride-tray.svg']!, 64))
+const iconFor = (s: number): string => files[s <= 32 ? 'orostride-studio-icon-small.svg' : 'orostride-studio-icon.svg']!
+for (const s of iconSizes) writeFileSync(join(OUT, `png/orostride-studio-icon-${s}.png`), png(iconFor(s), s))
+writeFileSync(join(OUT, 'png/orostride-avatar-1024.png'), png(files['orostride-studio-icon-tile.svg']!, 1024)) // ảnh đại diện mạng xã hội
 
 const ico = await pngToIco([16, 24, 32, 48, 64, 128, 256].map((s) => png(iconFor(s), s)))
-writeFileSync(join(OUT, 'orostride.ico'), ico)
+writeFileSync(join(OUT, 'orostride-studio.ico'), ico)
 
 // Icon riêng của launcher.
 const launcherFor = (s: number): string => files[s <= 32 ? 'orostride-launcher-icon-small.svg' : 'orostride-launcher-icon.svg']!
@@ -447,10 +433,14 @@ if (!args.out) {
     ['apps/launcher/resources/icon.png', png(launcherFor(256), 256)],
     ['apps/launcher/resources/tray.png', png(launcherFor(32), 32)],
     // Logo trong giao diện launcher (icon launcher) và CMS (icon studio).
-    ['apps/launcher/src/renderer/src/assets/orostride-icon.svg', files['orostride-launcher-icon.svg']!],
-    ['apps/launcher/src/renderer/src/assets/orostride-icon-small.svg', files['orostride-launcher-icon-small.svg']!],
-    ['apps/admin/src/assets/orostride-icon.svg', files['orostride-icon.svg']!],
-    ['apps/admin/public/favicon.svg', files['orostride-icon-small.svg']!]
+    ['apps/launcher/src/renderer/src/assets/orostride-launcher-icon.svg', files['orostride-launcher-icon.svg']!],
+    ['apps/launcher/src/renderer/src/assets/orostride-launcher-icon-small.svg', files['orostride-launcher-icon-small.svg']!],
+    ['apps/admin/src/assets/orostride-studio-icon.svg', files['orostride-studio-icon.svg']!],
+    ['apps/admin/public/favicon.svg', files['orostride-studio-icon-small.svg']!],
+    // orostride.com (trang tài khoản): favicon, logo trên trang, logo PNG cho email (email không hiện SVG).
+    ['apps/web/public/favicon.svg', files['orostride-studio-icon-small.svg']!],
+    ['apps/web/public/brand/orostride-logo-white.svg', files['orostride-logo-white.svg']!],
+    ['apps/web/public/brand/orostride-logo-white-480.png', png(files['orostride-logo-white.svg']!, 480)]
   ]
   for (const [rel, data] of copies) {
     const dest = join(ROOT, rel)
