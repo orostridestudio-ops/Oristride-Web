@@ -131,8 +131,29 @@ async function saveDiskCache(): Promise<void> {
   await rename(cacheFile() + '.tmp', cacheFile())
 }
 
+/** "Dấu" của danh mục lần đọc trước: số game/tin + lần sửa gần nhất. */
+let lastStamp: string | null = null
+
+/**
+ * Hỏi Supabase rất nhẹ (2 dòng, vài trăm byte): danh mục có gì đổi không?
+ * Đếm số dòng bắt được cả game bị ẩn/xoá và tin hẹn giờ vừa tới giờ đăng (không đổi updated_at).
+ */
+async function catalogStamp(): Promise<string | null> {
+  const db = supabase()
+  const [g, n] = await Promise.all([
+    db.from('games').select('updated_at', { count: 'exact' }).order('updated_at', { ascending: false }).limit(1),
+    db.from('news').select('updated_at', { count: 'exact' }).order('updated_at', { ascending: false }).limit(1)
+  ])
+  if (g.error || n.error) return null
+  const top = (rows: unknown): string => ((rows as { updated_at?: string }[] | null)?.[0]?.updated_at ?? '')
+  return `${g.count}:${top(g.data)}|${n.count}:${top(n.data)}`
+}
+
 async function refreshFromSupabase(): Promise<boolean> {
   const db = supabase()
+  // Không có gì đổi kể từ lần trước → giữ dữ liệu đang có, khỏi tải lại toàn bộ game + tin (cả nội dung bài viết).
+  const stamp = await catalogStamp()
+  if (stamp && stamp === lastStamp && games.length > 0) return true
   // select('*'): không lỗi nếu database chưa có cột mới (giá) — dùng giá trị mặc định.
   const [g, n] = await Promise.all([
     db.from('games').select('*').order('sort_order', { ascending: true }).order('title', { ascending: true }),
@@ -144,6 +165,7 @@ async function refreshFromSupabase(): Promise<boolean> {
   }
   games = (g.data as GameRow[]).map(toGame)
   news = (n.data as NewsRow[]).map(toNews)
+  lastStamp = stamp
   return true
 }
 
@@ -189,6 +211,7 @@ async function refreshAll(): Promise<void> {
 export async function ensureFresh(maxAgeMs = 30_000): Promise<void> {
   const userChanged = owned.userId !== (await currentUserId())
   if (!userChanged && Date.now() - lastRefresh < maxAgeMs) return
+  if (userChanged) lastStamp = null // người khác (ví dụ admin) thấy danh mục khác → đọc lại đầy đủ
   refreshing ??= refreshAll().finally(() => (refreshing = null))
   await refreshing
 }

@@ -55,19 +55,22 @@ export function initAutoUpdater(): void {
     if (state.status !== 'ready') setState({ status: 'idle' })
   })
 
+  // Launcher ổn định thì hiếm khi có bản mới: hỏi lúc mở launcher, rồi tối đa mỗi ngày một lần
+  // (launcher chạy ngầm dưới khay nhiều ngày vẫn được hỏi; mở cửa sổ sau khi quá hạn thì hỏi ngay).
+  // Người chơi muốn kiểm tra ngay thì bấm "Check for updates" trong Settings.
   setTimeout(() => void checkLauncherUpdate(true), 5_000)
-  setInterval(() => void checkLauncherUpdate(true), 30 * 60_000)
-  // Launcher thường chạy ngầm dưới khay cả ngày: hỏi lại mỗi khi người chơi mở cửa sổ.
+  setInterval(() => void checkLauncherUpdate(false), 60 * 60_000)
   app.on('browser-window-focus', () => void checkLauncherUpdate(false))
 }
 
-const FOCUS_THROTTLE_MS = 10 * 60_000
+/** Khoảng cách tối thiểu giữa hai lần tự kiểm tra (nút trong Settings thì luôn kiểm tra ngay). */
+const AUTO_CHECK_EVERY_MS = 24 * 60 * 60_000
 let lastCheck = 0
 let inFlight: Promise<UpdateCheckResult> | null = null
 
 /**
  * Hỏi CDN có bản launcher mới không (có thì tự tải ở nền).
- * force = false: bỏ qua nếu vừa hỏi trong 10 phút (dùng khi cửa sổ được focus).
+ * force = false: bỏ qua nếu đã hỏi trong 24 giờ qua (tự kiểm tra định kỳ / khi mở cửa sổ).
  */
 export function checkLauncherUpdate(force: boolean): Promise<UpdateCheckResult> {
   if (!app.isPackaged) return Promise.resolve({ result: 'unsupported' })
@@ -75,7 +78,7 @@ export function checkLauncherUpdate(force: boolean): Promise<UpdateCheckResult> 
     return Promise.resolve({ result: 'available', version: state.version })
   }
   if (inFlight) return inFlight
-  if (!force && Date.now() - lastCheck < FOCUS_THROTTLE_MS) return Promise.resolve({ result: 'skipped' })
+  if (!force && Date.now() - lastCheck < AUTO_CHECK_EVERY_MS) return Promise.resolve({ result: 'skipped' })
   lastCheck = Date.now()
   inFlight = autoUpdater
     .checkForUpdates()

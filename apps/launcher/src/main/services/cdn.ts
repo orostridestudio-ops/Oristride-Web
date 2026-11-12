@@ -30,9 +30,18 @@ export async function fetchLatest(gameId: string): Promise<LatestPointer> {
   }
 }
 
+/**
+ * Manifest của một phiên bản không bao giờ đổi (đăng bản mới = file manifest mới) → tải một lần rồi giữ trong bộ nhớ.
+ * Trước đây mỗi lần làm mới (5 phút/lần) launcher tải lại manifest (~40 KB/game) dù không có gì thay đổi.
+ */
+const manifestCache = new Map<string, GameManifest>()
+
 export async function fetchManifest(pointer: LatestPointer): Promise<GameManifest> {
+  const cached = manifestCache.get(pointer.manifestKey)
+  if (cached) return cached
   const m = await getJson<GameManifest>(pointer.manifestKey, 30_000)
   if (m.schemaVersion !== 1) throw new CdnError(`Manifest version ${m.schemaVersion} is not supported — please update the launcher.`)
   if (m.gameId !== pointer.gameId || m.version !== pointer.version) throw new CdnError('Manifest does not match latest.json')
+  manifestCache.set(pointer.manifestKey, m)
   return m
 }
