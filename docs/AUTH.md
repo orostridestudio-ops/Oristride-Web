@@ -5,7 +5,7 @@ Launcher dùng project Supabase `zhqmkmntivuijgrzzdvi` (cấu hình ở
 `ORO_SUPABASE_URL` / `ORO_SUPABASE_KEY`).
 
 - Toàn bộ đăng nhập chạy ở **main process**. Phiên được mã hoá bằng `safeStorage` (DPAPI) ở
-  `%APPDATA%/@launcher/app/session.bin`; giao diện chỉ nhận tên / email / avatar.
+  `%APPDATA%/Orostride Launcher/session.bin` (bản dev: `Orostride Launcher (dev)`); giao diện chỉ nhận tên / email / avatar.
 - Bấm **Chơi** → launcher truyền access token Supabase của người chơi cho game qua
   `--oro-token=<jwt>` (tự làm mới nếu sắp hết hạn). Trong Unity, gọi Supabase
   `GET /auth/v1/user` với header `Authorization: Bearer <jwt>` để biết người chơi là ai.

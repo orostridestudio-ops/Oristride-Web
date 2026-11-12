@@ -7,9 +7,9 @@
 | App | Electron 45 + React 19 + Tailwind 4, TypeScript, build bằng electron-vite |
 | Đóng gói / tự cập nhật | electron-builder (NSIS .exe) + electron-updater |
 | Kho file game | Cloudflare R2 (dev: file server chạy trên máy) |
-| Backend | Supabase (tài khoản, game, phiên bản, tin tức) — MVP dùng dữ liệu giả |
+| Backend | Supabase (tài khoản, game, quyền sở hữu, tin tức); CMS và website đọc/ghi cùng project |
 | Engine game | Unity, mỗi game < 2 GB |
-| Đăng nhập | MVP: giả (mọi email đều vào được), sau đó dùng Supabase Auth |
+| Đăng nhập | Supabase Auth, **chỉ Google** (launcher và CMS) — xem [AUTH.md](AUTH.md) |
 
 ## Cấu trúc thư mục
 
@@ -24,7 +24,7 @@ E:\Launcher
 │     │  ├─ ipc.ts                Đăng ký các handler IPC
 │     │  └─ services/
 │     │     ├─ config.ts          Địa chỉ kho (ORO_CDN_URL, gắn lúc build), số luồng tải, số lần thử lại
-│     │     ├─ catalog.ts         Danh sách game/tin tức (giả → Supabase) + bản mới nhất từ kho
+│     │     ├─ catalog.ts         Game/tin tức/quyền sở hữu từ Supabase (+ cache khi mất mạng) + bản mới nhất từ kho
 │     │     ├─ cdn.ts             Đọc latest.json / manifest.json từ kho
 │     │     ├─ patcher.ts         PatchJob: kiểm tra → tải (Range, thử lại, sha256) → cài
 │     │     ├─ installs.ts        Điều phối job, trạng thái game, chơi (truyền token), gỡ
@@ -33,17 +33,21 @@ E:\Launcher
 │     │     ├─ paths.ts           safeJoin: chặn đường dẫn độc hại trong manifest
 │     │     ├─ shell.ts           Khay hệ thống, thông báo Windows, tiến trình taskbar, hỏi khi thoát
 │     │     ├─ windowState.ts     Nhớ kích thước / vị trí cửa sổ
-│     │     ├─ auth.ts            Supabase Auth (Google, email), phiên mã hoá, dùng phiên đã lưu khi mất mạng
+│     │     ├─ auth.ts            Supabase Auth (Google), phiên mã hoá, dùng phiên đã lưu khi mất mạng
 │     │     └─ updater.ts         Tự cập nhật launcher
 │     ├─ preload/                 Cầu nối an toàn: expose `window.launcher`
 │     └─ renderer/                Giao diện React
 │        └─ src/{components,pages,state,lib}
-├─ packages/shared/               Kiểu dữ liệu dùng chung (catalog, manifest, IPC)
+├─ apps/admin/                    CMS (React) + Cloudflare Worker: admin.orostride.com
+├─ apps/web/                      Website studio + trang tài khoản: orostride.com
+├─ packages/shared/               Kiểu dữ liệu và quy tắc phát hành dùng chung (catalog, manifest, IPC)
 ├─ tools/
-│  ├─ publisher/                  CLI: thư mục build → manifest → upload (dev-cdn / R2), rollback
+│  ├─ publisher/                  CLI: thư mục build → manifest → upload (dev-cdn / R2), rollback, release launcher
 │  ├─ dev-cdn/                    File server local thay cho R2 (Range, giới hạn tốc độ)
-│  └─ sample-games/               Sinh build giả bố cục Unity + exe giả nhận token
-└─ docs/                          ARCHITECTURE.md, PUBLISHING.md
+│  ├─ sample-games/               Sinh build giả bố cục Unity + exe giả nhận token
+│  └─ branding/                   Dựng logo và icon
+├─ supabase/                      Migrations SQL, seed, mẫu email (đang không dùng)
+└─ docs/                          ARCHITECTURE.md, PUBLISHING.md, AUTH.md, CMS.md
 ```
 
 Nguyên tắc: **renderer không bao giờ đụng trực tiếp vào file hay mạng**. Mọi việc nặng
@@ -67,8 +71,8 @@ thay đổi thường xuyên thì mới thêm chunk vào manifest (`schemaVersio
 
 ## Luồng cài / cập nhật game (`patcher.ts`)
 
-Launcher đọc lại kho khi khởi động, mỗi 5 phút và mỗi khi người chơi quay lại cửa sổ
-(tối đa 1 lần / 30 giây). Bản trên kho khác bản đã cài → nút đổi thành **CẬP NHẬT**, và nút
+Launcher đọc lại danh mục và kho khi khởi động, rồi tối đa 1 giờ một lần khi cửa sổ đang mở
+(6 giờ một lần khi nằm dưới khay; mở lại cửa sổ sau khi quá hạn thì kiểm tra ngay). Bản trên kho khác bản đã cài → nút đổi thành **CẬP NHẬT**, và nút
 **CHƠI** bị chặn cho tới khi cập nhật xong.
 
 1. **Kiểm tra** — với từng file trong manifest mới: sai kích thước → cần tải. Đúng kích thước và

@@ -96,7 +96,7 @@ npm.cmd run release:launcher                                 # lên dev-cdn trê
 ```
 
 Script upload file cài, `.blockmap` rồi mới tới `latest.yml`. Launcher đã cài sẽ tự tải bản mới
-(lúc mở, mỗi 30 phút, và khi mở lại cửa sổ), rồi hiện nút **Restart to update**. Sau khi phát hành,
+(lúc mở launcher, rồi tối đa mỗi ngày một lần; trong Settings có nút kiểm tra ngay), rồi hiện nút **Restart to update**. Sau khi phát hành,
 **nhớ commit** thay đổi số phiên bản trong `apps/launcher/package.json`.
 
 Cách khác: chạy `npm.cmd run dist`, rồi vào CMS → **Launcher** → kéo thư mục `builds\launcher` vào.
@@ -205,7 +205,7 @@ npm.cmd run cdn -- --port 9000 --root D:\cdn     # đổi cổng / thư mục kh
 ```
 apps/launcher      Launcher Electron (main process, preload, giao diện React)
 apps/admin         CMS (React) + Cloudflare Worker (worker/) phục vụ admin.orostride.com
-apps/web           orostride.com: trang tài khoản (sau này là website studio)
+apps/web           orostride.com: website studio (game, tin tức), Privacy, Terms, trang tài khoản
 packages/shared    Kiểu dữ liệu và quy tắc phát hành dùng chung
 tools/publisher    publish-game, release:launcher, r2:check
 tools/dev-cdn      Kho file giả trên máy

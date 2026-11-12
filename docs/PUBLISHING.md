@@ -25,8 +25,8 @@ Khi phát triển hằng ngày thì không cần phát hành: `npm.cmd run dev` 
    `npm.cmd run publish-game -- --game star-quest --version 1.0.0 --dir <thư mục build>`
 
 Tin tức: **Table Editor → `news` → Insert row** (`game_id` để trống = tin chung; đặt
-`published_at` ở tương lai để hẹn giờ đăng). Launcher tự thấy thay đổi khi người chơi quay lại
-cửa sổ, hoặc tối đa sau 5 phút. Cấu trúc bảng: `supabase/migrations/`.
+`published_at` ở tương lai để hẹn giờ đăng). Launcher tự thấy thay đổi trong vòng 1 giờ khi
+cửa sổ đang mở (6 giờ khi nằm dưới khay), hoặc ngay khi mở lại launcher. Cấu trúc bảng: `supabase/migrations/`.
 
 ## Publisher
 
