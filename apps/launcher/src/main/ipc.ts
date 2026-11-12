@@ -1,6 +1,6 @@
 import { app, BrowserWindow, ipcMain, type IpcMainEvent, type IpcMainInvokeEvent } from 'electron'
 import { IPC, type AppInfo } from '@shared/ipc'
-import { getGames, getNews } from './services/catalog'
+import { getCatalogStatus, getGames, getNews } from './services/catalog'
 import { getFavorites, setFavorite } from './services/favorites'
 import { CDN_URL } from './services/config'
 import {
@@ -54,6 +54,7 @@ export function registerIpc(): void {
 
   ipcMain.handle(IPC.catalogGames, () => getGames())
   ipcMain.handle(IPC.catalogNews, () => getNews())
+  ipcMain.handle(IPC.catalogStatus, () => getCatalogStatus())
   ipcMain.handle(IPC.libraryFavorites, () => getFavorites())
   ipcMain.handle(IPC.librarySetFavorite, (_e, id, on) => setFavorite(gameIdArg(id), on === true))
 

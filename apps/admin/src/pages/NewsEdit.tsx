@@ -85,7 +85,7 @@ export default function NewsEdit(): React.JSX.Element {
       publish
         ? s.key === 'scheduled'
           ? 'Scheduled. It goes live within 15 minutes of the publish time.'
-          : 'Published! orostride.com shows it right away; the launcher picks it up within an hour (or when reopened).'
+          : 'Published! orostride.com shows it right away; players see it in the launcher within about 10 minutes.'
         : 'Draft saved.'
     )
     if (isNew) navigate(`/news/${row.id}`, { replace: true })

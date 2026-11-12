@@ -8,6 +8,8 @@ interface CatalogData {
   installs: Record<string, InstallState>
   /** Game người chơi đánh dấu yêu thích (lưu trên máy). */
   favorites: Set<string>
+  /** Không tải được danh mục và cũng chưa có bản lưu trên máy → trang Games hiện lỗi + Try again. */
+  error: string | null
 }
 
 interface CatalogContextValue extends CatalogData {
@@ -19,7 +21,7 @@ interface CatalogContextValue extends CatalogData {
 const CatalogContext = createContext<CatalogContextValue | null>(null)
 
 export function CatalogProvider({ children }: { children: ReactNode }): React.JSX.Element {
-  const [data, setData] = useState<CatalogData>({ loading: true, games: [], news: [], installs: {}, favorites: new Set() })
+  const [data, setData] = useState<CatalogData>({ loading: true, games: [], news: [], installs: {}, favorites: new Set(), error: null })
   const alive = useRef(true)
 
   const refresh = useCallback(async () => {
@@ -29,13 +31,15 @@ export function CatalogProvider({ children }: { children: ReactNode }): React.JS
       window.launcher.install.states(),
       window.launcher.library.favorites()
     ])
+    const status = await window.launcher.catalog.status()
     if (!alive.current) return
     setData({
       loading: false,
       games,
       news,
       installs: Object.fromEntries(states.map((s) => [s.gameId, s])),
-      favorites: new Set(favorites)
+      favorites: new Set(favorites),
+      error: status.hasData ? null : status.error
     })
   }, [])
 
@@ -63,20 +67,20 @@ export function CatalogProvider({ children }: { children: ReactNode }): React.JS
     const off = window.launcher.install.onStateChanged((state) =>
       setData((v) => ({ ...v, installs: { ...v.installs, [state.gameId]: state } }))
     )
-    // Kiểm tra game mới / bản cập nhật trên máy chủ (game ít khi cập nhật nên không cần dày):
-    // - cửa sổ đang mở: 60 phút một lần;
-    // - launcher nằm dưới khay: 6 tiếng một lần (vẫn báo được "có bản cập nhật").
+    // Kiểm tra game mới, tin mới, bản cập nhật trên CDN:
+    // - cửa sổ đang mở: 10 phút một lần;
+    // - launcher nằm dưới khay: 1 tiếng một lần (vẫn báo được "có bản cập nhật").
     // Quay lại cửa sổ sau khi đã quá hạn (ví dụ mở từ khay) thì kiểm tra ngay.
-    // Mỗi lần kiểm tra chỉ tải lại toàn bộ khi danh mục có thay đổi (main/services/catalog.ts).
-    const OPEN_EVERY = 60 * 60_000
-    const TRAY_EVERY = 6 * 60 * 60_000
+    // Mỗi lần hỏi rất nhẹ: catalog/*.json hỏi bằng ETag (không đổi → 304), manifest đã đọc thì không tải lại.
+    const OPEN_EVERY = 10 * 60_000
+    const TRAY_EVERY = 60 * 60_000
     let last = Date.now()
     const tick = (): void => {
       if (Date.now() - last < (document.hidden ? TRAY_EVERY : OPEN_EVERY)) return
       last = Date.now()
       void refresh()
     }
-    const timer = window.setInterval(tick, 5 * 60_000)
+    const timer = window.setInterval(tick, 60_000)
     window.addEventListener('focus', tick)
     return () => {
       alive.current = false

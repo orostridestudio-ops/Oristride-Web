@@ -9,6 +9,7 @@ import { isBusy, statusLabel } from '../lib/installStatus'
 import { isInLibrary, sortByRecent } from '../lib/recent'
 import { FavoriteButton } from '../components/StoreBits'
 import { QuickAction } from '../components/QuickAction'
+import { CatalogError } from '../components/CatalogError'
 
 type Filter = 'all' | 'installed' | 'favorites' | 'updates'
 type Sort = 'recent' | 'name'
@@ -29,7 +30,7 @@ function playedLabel(iso?: string): string {
 
 /** Library: game đã cài / đang tải và game yêu thích — game vừa chơi ở trên cùng, mỗi thẻ có nút chơi ngay. */
 export default function Library(): React.JSX.Element {
-  const { games, installs, favorites, loading } = useCatalog()
+  const { games, installs, favorites, loading, error } = useCatalog()
   const [filter, setFilter] = useState<Filter>('all')
   const [sort, setSort] = useState<Sort>('recent')
   const [query, setQuery] = useState('')
@@ -62,6 +63,8 @@ export default function Library(): React.JSX.Element {
   }, [mine, installs, favorites, filter, sort, query])
 
   if (loading) return <div className="p-10 pt-8 text-muted">Loading…</div>
+
+  if (error && games.length === 0) return <CatalogError message={error} />
 
   if (mine.length === 0) {
     return (
@@ -214,7 +217,7 @@ function GameCard({ game, state, big = false }: { game: GameInfo; state?: Instal
         <FavoriteButton gameId={game.id} />
       </div>
       <div className="pointer-events-none absolute inset-x-0 bottom-0 flex items-end justify-between gap-3 p-4">
-        <div className="min-w-0">
+        <div className="min-w-0 flex-1">
           <div className={`truncate font-display font-bold ${big ? 'text-2xl' : 'text-base'}`}>{game.title}</div>
           <div className={`truncate text-xs ${state?.status === 'update-available' ? 'text-brand' : 'text-fg/60'}`}>{sub}</div>
         </div>

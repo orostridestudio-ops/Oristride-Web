@@ -32,6 +32,8 @@ let etags: { games?: string; news?: string } = {}
 let loadedFromDisk = false
 const latestManifests = new Map<string, GameManifest>()
 let lastRefresh = 0
+/** Lỗi của lần tải danh mục gần nhất (null = tải được). */
+let lastError: string | null = null
 let refreshing: Promise<void> | null = null
 
 async function loadDiskCache(): Promise<void> {
@@ -78,6 +80,7 @@ async function refreshCatalog(): Promise<boolean> {
       fetchCatalog<PublicGame>(CATALOG_GAMES_KEY, games.length ? etags.games : undefined),
       fetchCatalog<PublicNews>(CATALOG_NEWS_KEY, news.length ? etags.news : undefined)
     ])
+    lastError = null
     if (!g && !n) return false // không đổi gì
     if (g) {
       games = g.items
@@ -89,7 +92,9 @@ async function refreshCatalog(): Promise<boolean> {
     }
     return true
   } catch (err) {
-    console.warn('[catalog]', (err as Error).message)
+    const msg = (err as Error).message
+    console.warn('[catalog]', msg)
+    lastError = /timeout|abort/i.test(msg) ? 'The server took too long to answer.' : "Can't reach the Orostride server."
     return false
   }
 }
@@ -111,7 +116,9 @@ async function refreshAll(): Promise<void> {
   await loadDiskCache()
   if (await refreshCatalog()) await saveDiskCache().catch(() => undefined)
   await refreshManifests()
-  lastRefresh = Date.now()
+  // Lỗi mạng: coi như dữ liệu đã cũ, để vài giây sau (hoặc nút Try again) tải lại — nhưng không hỏi lại ngay
+  // ở mỗi thao tác (cài, xem trang game…), vì mỗi lần hỏi lúc mất mạng phải chờ tới 15 giây.
+  lastRefresh = lastError ? Date.now() - 25_000 : Date.now()
 }
 
 /** Đọc lại CDN nếu dữ liệu đã cũ hơn `maxAgeMs`. */
@@ -119,6 +126,11 @@ export async function ensureFresh(maxAgeMs = 30_000): Promise<void> {
   if (Date.now() - lastRefresh < maxAgeMs) return
   refreshing ??= refreshAll().finally(() => (refreshing = null))
   await refreshing
+}
+
+/** Tình trạng danh mục cho giao diện: error chỉ có khi lần tải gần nhất lỗi. */
+export function getCatalogStatus(): { error: string | null; hasData: boolean } {
+  return { error: lastError, hasData: games.length > 0 }
 }
 
 export function getLatestManifest(gameId: string): GameManifest | undefined {

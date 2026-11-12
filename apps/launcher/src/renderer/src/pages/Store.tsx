@@ -8,6 +8,7 @@ import { NewsList } from '../components/NewsList'
 import { PlayButton } from '../components/PlayButton'
 import { FavoriteButton, isComingSoon, releaseLabel } from '../components/StoreBits'
 import { QuickAction } from '../components/QuickAction'
+import { CatalogError } from '../components/CatalogError'
 import { formatBytes } from '../lib/format'
 
 const ROTATE_MS = 9000
@@ -25,7 +26,7 @@ const fold = (s: string): string => s.normalize('NFD').replace(/[̀-ͯ]/g, '').r
 
 /** Trang Games: game nổi bật + danh sách mọi game của studio (tải về ngay trên thẻ, bấm tim để thêm vào Library) + tin mới. */
 export default function Store(): React.JSX.Element {
-  const { games, installs, news, loading } = useCatalog()
+  const { games, installs, news, loading, error } = useCatalog()
   const [filter, setFilter] = useState<Filter>('all')
   const [query, setQuery] = useState('')
   // Thể loại đang lọc nằm trên đường dẫn (/store?tag=Action) — trang game bấm vào thể loại sẽ mở thẳng tới đây.
@@ -73,6 +74,8 @@ export default function Store(): React.JSX.Element {
       </div>
     )
   }
+
+  if (error && games.length === 0) return <CatalogError message={error} />
 
   const featured = games.filter((g) => g.featured)
   const spotlight = featured.length > 0 ? featured : games.slice(0, 3)

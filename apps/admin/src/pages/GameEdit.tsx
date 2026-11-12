@@ -105,7 +105,7 @@ export default function GameEdit(): React.JSX.Element {
     }
     try {
       setG(await saveGame(row))
-      setSaved('Saved. orostride.com shows it right away; the launcher picks it up within an hour (or when reopened).')
+      setSaved('Saved. orostride.com shows it right away; players see it in the launcher within about 10 minutes.')
     } catch (err) {
       return setError((err as Error).message)
     } finally {

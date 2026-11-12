@@ -8,6 +8,7 @@ export const IPC = {
   appInfo: 'app:info',
   catalogGames: 'catalog:games',
   catalogNews: 'catalog:news',
+  catalogStatus: 'catalog:status',
   installStates: 'install:states',
   installStateChanged: 'install:state-changed',
   installStart: 'install:start',
@@ -117,6 +118,8 @@ export interface LauncherApi {
   catalog: {
     games(): Promise<GameInfo[]>
     news(): Promise<NewsItem[]>
+    /** Lần tải danh mục gần nhất có lỗi không (gọi sau games() / news()). */
+    status(): Promise<{ error: string | null; hasData: boolean }>
   }
   install: {
     states(): Promise<InstallState[]>

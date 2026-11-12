@@ -72,8 +72,8 @@ thay đổi thường xuyên thì mới thêm chunk vào manifest (`schemaVersio
 
 ## Luồng cài / cập nhật game (`patcher.ts`)
 
-Launcher đọc lại danh mục và kho khi khởi động, rồi tối đa 1 giờ một lần khi cửa sổ đang mở
-(6 giờ một lần khi nằm dưới khay; mở lại cửa sổ sau khi quá hạn thì kiểm tra ngay). Bản trên kho khác bản đã cài → nút đổi thành **CẬP NHẬT**, và nút
+Launcher đọc lại danh mục và kho khi khởi động, rồi 10 phút một lần khi cửa sổ đang mở
+(1 giờ một lần khi nằm dưới khay; mở lại cửa sổ sau khi quá hạn thì kiểm tra ngay). Bản trên kho khác bản đã cài → nút đổi thành **CẬP NHẬT**, và nút
 **CHƠI** bị chặn cho tới khi cập nhật xong.
 
 1. **Kiểm tra** — với từng file trong manifest mới: sai kích thước → cần tải. Đúng kích thước và

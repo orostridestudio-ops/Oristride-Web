@@ -11,7 +11,7 @@ game và **đăng bản build game** mà không cần terminal. Đăng nhập b�
 | Bản công khai cho launcher và website | `cdn.orostride.com/catalog/games.json`, `catalog/news.json`: Worker sinh lại **mỗi lần bấm Save**, chỉ gồm game đang hiện và tin đã tới giờ đăng |
 | Ảnh, file game, bản cài launcher | Bucket R2 công khai `orostride-games` (`cdn.orostride.com`) |
 
-Website thấy thay đổi trong khoảng 1 phút; launcher trong vòng 1 giờ khi cửa sổ đang mở (hoặc ngay khi mở lại).
+Website thấy thay đổi trong khoảng 1 phút; launcher trong khoảng 10 phút khi cửa sổ đang mở (hoặc ngay khi mở lại).
 
 **Ảnh** (cover, banner, icon, screenshot, ảnh trong bài) được CMS tự nén sang WebP rồi upload lên
 `cdn.orostride.com/media/…` — băng thông R2 miễn phí nên bao nhiêu lượt xem cũng không tốn tiền.
@@ -106,7 +106,7 @@ Thêm / bỏ người dùng CMS: sửa danh sách email trong policy của appli
 - **Xem trước như trong launcher** trước khi đăng.
 - **Lưu nháp** (người chơi chưa thấy) · **Đăng bài** · đặt *Ngày đăng* ở tương lai → **hẹn giờ**
   (Worker kiểm tra mỗi 15 phút, nên bài lên trong vòng 15 phút sau giờ hẹn).
-- Launcher hiện bài mới trong vòng 1 giờ khi cửa sổ đang mở (6 giờ khi nằm dưới khay), hoặc ngay khi mở lại launcher.
+- Launcher hiện bài mới trong khoảng 10 phút khi cửa sổ đang mở (1 giờ khi nằm dưới khay), hoặc ngay khi mở lại launcher.
 
 ## Bảo mật
 

@@ -16,14 +16,20 @@ export function QuickAction({ game, state }: { game: GameInfo; state?: InstallSt
   }
   const { label, Icon, run, pending, passive } = action
   if (!run && !passive) return null
+  // Trạng thái không bấm được (Coming soon, Running): nhãn nhỏ, không chiếm chỗ của tên game trên thẻ.
+  if (passive) {
+    return (
+      <span className="inline-block rounded-md bg-black/55 px-2 py-1 text-[10px] font-bold tracking-wider whitespace-nowrap text-fg/80 uppercase backdrop-blur">
+        {label}
+      </span>
+    )
+  }
   return (
     <button
       onClick={run ? () => void run() : undefined}
       disabled={pending || !run}
       title={action.error ?? undefined}
-      className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-bold tracking-wider transition ${
-        passive ? 'cursor-default bg-fg/15 text-fg' : 'bg-brand text-on-brand hover:bg-brand-hover'
-      }`}
+      className="inline-flex items-center gap-1.5 rounded-lg bg-brand px-3.5 py-2 text-xs font-bold tracking-wider whitespace-nowrap text-on-brand transition hover:bg-brand-hover"
     >
       {pending ? (
         <Loader2 size={14} className="animate-spin" />

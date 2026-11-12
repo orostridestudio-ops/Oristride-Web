@@ -23,8 +23,8 @@ Khi phát triển hằng ngày thì không cần phát hành: `npm.cmd run dev` 
 2. **Phát hành bản build** bằng publisher với **cùng `id`**:
    `npm.cmd run publish-game -- --game star-quest --version 1.0.0 --dir <thư mục build>`
 
-Tin tức: **CMS → News**. Launcher tự thấy thay đổi trong vòng 1 giờ khi cửa sổ đang mở
-(6 giờ khi nằm dưới khay), hoặc ngay khi mở lại launcher.
+Tin tức: **CMS → News**. Launcher tự thấy thay đổi trong khoảng 10 phút khi cửa sổ đang mở
+(1 giờ khi nằm dưới khay), hoặc ngay khi mở lại launcher.
 
 ## Publisher
 

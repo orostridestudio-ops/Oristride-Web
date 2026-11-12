@@ -42,7 +42,8 @@ const api: LauncherApi = {
   },
   catalog: {
     games: () => ipcRenderer.invoke(IPC.catalogGames),
-    news: () => ipcRenderer.invoke(IPC.catalogNews)
+    news: () => ipcRenderer.invoke(IPC.catalogNews),
+    status: () => ipcRenderer.invoke(IPC.catalogStatus)
   },
   install: {
     states: () => ipcRenderer.invoke(IPC.installStates),
