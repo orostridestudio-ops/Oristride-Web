@@ -27,6 +27,10 @@ nsis:
   allowToChangeInstallationDirectory: true
   createDesktopShortcut: always
   shortcutName: Orostride Launcher
+  # Gỡ launcher KHÔNG xoá %APPDATA%\Orostride Launcher (cài đặt, game yêu thích, danh sách game đã cài):
+  # cài lại là còn nguyên. Đừng bật: mỗi lần tự cập nhật, trình cài chạy uninstaller của bản cũ, nên bật
+  # thì người chơi mất hết dữ liệu sau mỗi bản cập nhật. Game đã cài nằm ở thư mục riêng, không bị ảnh hưởng.
+  deleteAppDataOnUninstall: false
 # Kênh tự cập nhật launcher (electron-updater). scripts/dist.mjs thay url bằng <ORO_CDN_URL>/launcher.
 publish:
   provider: generic

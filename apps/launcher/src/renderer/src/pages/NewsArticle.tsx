@@ -5,7 +5,7 @@ import { ArrowLeft, ExternalLink } from 'lucide-react'
 import { useCatalog } from '../state/catalog'
 import { formatDate } from '../lib/format'
 import { sanitizeArticle } from '../lib/article'
-import { NewsList } from '../components/NewsList'
+import { NewsList, newsImage } from '../components/NewsList'
 
 export default function NewsArticle(): React.JSX.Element {
   const { id } = useParams()
@@ -23,8 +23,8 @@ export default function NewsArticle(): React.JSX.Element {
   return (
     <div className="pb-12">
       <div className="relative">
-        {item.imageUrl ? (
-          <FadeImage src={item.imageUrl} alt="" className="aspect-[21/8] max-h-[420px] w-full object-cover" draggable={false} />
+        {newsImage(item, game) ? (
+          <FadeImage src={newsImage(item, game)!} alt="" className="aspect-[21/8] max-h-[420px] w-full object-cover" draggable={false} />
         ) : (
           <div
             className="h-40 w-full"

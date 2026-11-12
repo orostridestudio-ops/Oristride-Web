@@ -3,6 +3,11 @@ import { Link } from 'react-router-dom'
 import type { GameInfo, NewsItem } from '@shared/catalog'
 import { formatDate } from '../lib/format'
 
+/** Ảnh hiển thị cho một tin: ảnh bìa của tin, không có thì banner (hoặc ảnh bìa) của game. */
+export function newsImage(item: NewsItem, game?: GameInfo): string | undefined {
+  return item.imageUrl ?? game?.bannerUrl ?? game?.coverUrl
+}
+
 export function NewsList({
   news,
   games,
@@ -30,9 +35,9 @@ export function NewsList({
                 className={`shrink-0 overflow-hidden rounded-lg ${compact ? 'aspect-square w-16' : 'aspect-video w-40'}`}
                 style={{ background: `linear-gradient(150deg, ${game?.accent ?? '#d64535'}66, #12151d)` }}
               >
-                {n.imageUrl && (
+                {newsImage(n, game) && (
                   <FadeImage
-                    src={n.imageUrl}
+                    src={newsImage(n, game)!}
                     alt=""
                     loading="lazy"
                     draggable={false}
