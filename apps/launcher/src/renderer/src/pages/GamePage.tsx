@@ -132,7 +132,7 @@ function Hero({ game, state, inLibrary }: { game: GameInfo; state?: InstallState
   const busy = isBusy(state?.status)
   // Ảnh banner luôn tông tối (kể cả giao diện sáng): phủ màu sáng lên ảnh làm ảnh bệt và mờ.
   return (
-    <section className="scheme-dark relative h-[min(66vh,600px)] min-h-[420px] bg-bg">
+    <section className="relative h-[min(66vh,600px)] min-h-[420px] bg-bg">
       <div className="absolute inset-0 overflow-hidden">
         <GameArt key={game.id} game={game} variant="banner" className="hero-in absolute inset-0 size-full" />
         <div className="absolute inset-0 bg-gradient-to-t from-bg via-bg/35 to-transparent" />
@@ -148,7 +148,7 @@ function Hero({ game, state, inLibrary }: { game: GameInfo; state?: InstallState
             </Link>
           ))}
         </div>
-        <h1 className="max-w-3xl font-display text-6xl leading-[0.95] font-black tracking-tight dark:drop-shadow-[0_4px_24px_rgba(0,0,0,0.6)]">
+        <h1 className="max-w-3xl font-display text-6xl leading-[0.95] font-black tracking-tight drop-shadow-[0_4px_24px_rgba(0,0,0,0.6)]">
           {game.title}
         </h1>
         {game.tagline && <p className="mt-4 line-clamp-2 max-w-2xl text-lg text-fg/80">{game.tagline}</p>}
@@ -231,14 +231,14 @@ function MediaViewer({ media }: { media: string[] }): React.JSX.Element {
             <button
               aria-label="Previous screenshot"
               onClick={() => setI((x) => (x - 1 + media.length) % media.length)}
-              className="scheme-dark absolute top-1/2 left-3 grid size-10 -translate-y-1/2 place-items-center rounded-full bg-black/50 opacity-0 transition group-hover:opacity-100 hover:bg-black/70"
+              className="absolute top-1/2 left-3 grid size-10 -translate-y-1/2 place-items-center rounded-full bg-black/50 opacity-0 transition group-hover:opacity-100 hover:bg-black/70"
             >
               <ChevronLeft size={20} />
             </button>
             <button
               aria-label="Next screenshot"
               onClick={() => setI((x) => (x + 1) % media.length)}
-              className="scheme-dark absolute top-1/2 right-3 grid size-10 -translate-y-1/2 place-items-center rounded-full bg-black/50 opacity-0 transition group-hover:opacity-100 hover:bg-black/70"
+              className="absolute top-1/2 right-3 grid size-10 -translate-y-1/2 place-items-center rounded-full bg-black/50 opacity-0 transition group-hover:opacity-100 hover:bg-black/70"
             >
               <ChevronRight size={20} />
             </button>

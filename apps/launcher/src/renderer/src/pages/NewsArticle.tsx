@@ -34,7 +34,7 @@ export default function NewsArticle(): React.JSX.Element {
         <div className="absolute inset-0 bg-gradient-to-t from-bg via-bg/20 to-transparent" />
         <button
           onClick={() => navigate(-1)}
-          className="scheme-dark absolute top-5 left-8 inline-flex items-center gap-2 rounded-lg bg-black/40 px-3 py-1.5 text-sm backdrop-blur hover:bg-black/60"
+          className="absolute top-5 left-8 inline-flex items-center gap-2 rounded-lg bg-black/40 px-3 py-1.5 text-sm backdrop-blur hover:bg-black/60"
         >
           <ArrowLeft size={16} /> Back
         </button>
@@ -54,7 +54,7 @@ export default function NewsArticle(): React.JSX.Element {
 
         {html ? (
           <div
-            className="prose dark:prose-invert prose-lg max-w-none prose-headings:font-display prose-a:text-brand prose-img:rounded-xl"
+            className="prose prose-invert prose-lg max-w-none prose-headings:font-display prose-a:text-brand prose-img:rounded-xl"
             dangerouslySetInnerHTML={{ __html: html }}
           />
         ) : null}

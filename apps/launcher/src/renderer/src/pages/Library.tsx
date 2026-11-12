@@ -194,7 +194,7 @@ function GameCard({ game, state, big = false }: { game: GameInfo; state?: Instal
 
   return (
     <div
-      className={`scheme-dark group relative overflow-hidden rounded-2xl border border-fg/5 bg-panel transition hover:border-brand/50 ${big ? 'md:col-span-2 md:row-span-1' : ''}`}
+      className={`group relative overflow-hidden rounded-2xl border border-fg/5 bg-panel transition hover:border-brand/50 ${big ? 'md:col-span-2 md:row-span-1' : ''}`}
     >
       <Link to={`/games/${game.id}`} className="block" aria-label={game.title}>
         <GameArt

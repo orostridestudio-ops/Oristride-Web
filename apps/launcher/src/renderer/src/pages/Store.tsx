@@ -204,7 +204,7 @@ function Spotlight({ games }: { games: GameInfo[] }): React.JSX.Element {
     <section
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
-      className="scheme-dark relative h-[360px] overflow-hidden rounded-3xl border border-fg/5 bg-bg"
+      className="relative h-[360px] overflow-hidden rounded-3xl border border-fg/5 bg-bg"
     >
       <GameArt key={g.id} game={g} variant="banner" className="hero-in absolute inset-0 size-full" />
       <div className="absolute inset-0 bg-gradient-to-r from-bg via-bg/70 to-transparent" />
@@ -244,7 +244,7 @@ function Spotlight({ games }: { games: GameInfo[] }): React.JSX.Element {
 function Poster({ game, owned, installed }: { game: GameInfo; owned: boolean; installed: boolean }): React.JSX.Element {
   return (
     <Link to={`/games/${game.id}`} className="group flex flex-col gap-3">
-      <div className="scheme-dark relative aspect-[3/4] overflow-hidden rounded-2xl border border-fg/5 transition duration-300 group-hover:-translate-y-1 group-hover:border-brand/60 group-hover:shadow-2xl group-hover:shadow-black/60">
+      <div className="relative aspect-[3/4] overflow-hidden rounded-2xl border border-fg/5 transition duration-300 group-hover:-translate-y-1 group-hover:border-brand/60 group-hover:shadow-2xl group-hover:shadow-black/60">
         <GameArt game={game} variant="cover" className="absolute inset-0 size-full transition duration-500 group-hover:scale-105" />
         <div className="absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-black/70 to-transparent" />
         <div className="absolute top-3 right-3">

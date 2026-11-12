@@ -14,32 +14,10 @@
   --line-strong: #3a3a46;
   --text-1: #d6d5dc;
   --text-2: #c9c8d0;
-  /* "Mực" cho lớp phủ mờ: trắng trên nền tối, gần đen trên nền sáng. */
+  /* "Mực" cho lớp phủ mờ (nút, chip, viền nhạt). */
   --fg: #ffffff;
 }
 
-/* Giao diện sáng (data-theme do partials/theme.html đặt trước khi vẽ trang). */
-:root[data-theme='light'] {
-  color-scheme: light;
-  --bg: #f5f3ef;
-  --panel: #ffffff;
-  --panel-2: #f0ece6;
-  --bg-2: #ebe7e1;
-  --line: #e0dad2;
-  --line-strong: #cfc8bf;
-  --text: #1a1920;
-  --text-1: #2b2a31;
-  --text-2: #46444d;
-  --muted: #6b6772;
-  --brand: #c23a2b;
-  --brand-hover: #a8322a;
-  --ok: #1f8a4c;
-  --err: #c2372b;
-  --fg: #17161c;
-}
-
-/* Logo trắng cho nền tối, logo màu cho nền sáng. */
-:root[data-theme='light'] .logo-dark-bg, :root:not([data-theme='light']) .logo-light-bg { display: none !important; }
 * { box-sizing: border-box; }
 html, body { margin: 0; min-height: 100%; }
 body {
@@ -133,7 +111,6 @@ body.doc { display: block; padding: 48px 16px 64px; }
 /* ---------- Chuyển cảnh mượt ---------- */
 /* Bấm sang trang khác trong orostride.com: trang cũ mờ dần sang trang mới (Chrome, Edge, Safari mới). */
 @view-transition { navigation: auto; }
-/* Cũng dùng khi bấm đổi sáng / tối (ui.ts → startViewTransition). */
 ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .3s; animation-timing-function: ease; }
 
 @media (prefers-reduced-motion: reduce) {

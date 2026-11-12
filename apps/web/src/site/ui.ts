@@ -77,25 +77,4 @@ export function initSite(): void {
   }
   document.addEventListener('load', reveal, true)
   document.addEventListener('error', reveal, true)
-
-  // Nút sáng / tối trong header: đổi mượt và nhớ lựa chọn (partials/theme.html đọc lại khi mở trang).
-  for (const btn of document.querySelectorAll<HTMLButtonElement>('[data-theme-toggle]')) {
-    btn.addEventListener('click', () => switchTheme(document.documentElement.dataset.theme === 'light' ? 'dark' : 'light'))
-  }
-}
-
-function switchTheme(next: 'light' | 'dark'): void {
-  try {
-    localStorage.setItem('oro.theme', next)
-  } catch {
-    // chế độ riêng tư: chỉ đổi cho trang này
-  }
-  const apply = (): void => {
-    document.documentElement.dataset.theme = next
-  }
-  // Trình duyệt chụp trang trước/sau rồi mờ dần từ cái này sang cái kia (không phải chuyển màu từng phần tử,
-  // nên không bao giờ kẹt nửa sáng nửa tối). Trình duyệt cũ / người dùng tắt hiệu ứng: đổi ngay.
-  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches
-  if (reduce || !document.startViewTransition) apply()
-  else document.startViewTransition(apply)
 }

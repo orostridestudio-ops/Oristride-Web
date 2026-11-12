@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ExternalLink, FolderOpen, HardDrive, Heart, Monitor, Moon, RefreshCw, Sun } from 'lucide-react'
+import { ExternalLink, FolderOpen, HardDrive, Heart, RefreshCw } from 'lucide-react'
 import type { AppInfo, AppSettings, LauncherUpdate, UpdateCheckResult } from '@shared/ipc'
 import { useCatalog } from '../state/catalog'
 import { GameArt } from '../components/GameArt'
@@ -8,7 +8,6 @@ import { formatBytes } from '../lib/format'
 import { isBusy } from '../lib/installStatus'
 import { useUninstall } from '../lib/useUninstall'
 import { SUPPORT_URL } from '../lib/links'
-import { getThemePref, setThemePref, type ThemePref } from '../lib/theme'
 
 export default function Settings(): React.JSX.Element {
   const [info, setInfo] = useState<AppInfo | null>(null)
@@ -80,10 +79,6 @@ export default function Settings(): React.JSX.Element {
           <HardDrive size={14} />
           {settings?.freeBytes != null ? formatBytes(settings.freeBytes) : '—'} free on this drive
         </div>
-      </Section>
-
-      <Section title="Appearance">
-        <ThemePicker />
       </Section>
 
       <Section title="General">
@@ -191,36 +186,6 @@ export default function Settings(): React.JSX.Element {
         </div>
         <div className="mt-3 text-xs text-muted">Game server: {info?.cdnUrl}</div>
       </Section>
-    </div>
-  )
-}
-
-const THEMES: { value: ThemePref; label: string; Icon: typeof Sun }[] = [
-  { value: 'system', label: 'Match Windows', Icon: Monitor },
-  { value: 'dark', label: 'Dark', Icon: Moon },
-  { value: 'light', label: 'Light', Icon: Sun }
-]
-
-function ThemePicker(): React.JSX.Element {
-  const [pref, setPref] = useState<ThemePref>(getThemePref)
-  return (
-    <div role="radiogroup" aria-label="Theme" className="inline-flex gap-1 rounded-xl border border-line bg-bg p-1">
-      {THEMES.map(({ value, label, Icon }) => (
-        <button
-          key={value}
-          role="radio"
-          aria-checked={pref === value}
-          onClick={() => {
-            setThemePref(value)
-            setPref(value)
-          }}
-          className={`flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition ${
-            pref === value ? 'bg-panel-2 text-fg shadow-sm ring-1 ring-line' : 'text-muted hover:text-fg'
-          }`}
-        >
-          <Icon size={15} /> {label}
-        </button>
-      ))}
     </div>
   )
 }

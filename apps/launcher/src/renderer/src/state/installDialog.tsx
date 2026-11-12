@@ -92,7 +92,7 @@ function InstallDialog({ game, onClose }: { game: GameInfo; onClose(started: boo
           <button
             onClick={() => onClose(false)}
             aria-label="Close install dialog"
-            className="scheme-dark absolute top-3 right-3 grid size-8 place-items-center rounded-full bg-black/40 hover:bg-black/60"
+            className="absolute top-3 right-3 grid size-8 place-items-center rounded-full bg-black/40 hover:bg-black/60"
           >
             <X size={16} />
           </button>
