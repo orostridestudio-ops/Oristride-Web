@@ -17,6 +17,8 @@ interface Env {
   SUPABASE_KEY: string
   /** File mới upload trong khoảng này không bị dọn (có thể thuộc bản đang upload dở). Mặc định 24. */
   GC_GRACE_HOURS?: string
+  /** Địa chỉ công khai của bucket (ảnh trả về cho CMS): https://cdn.orostride.com; chạy trên máy: http://localhost:8787. */
+  CDN_URL: string
 }
 
 const CACHE_IMMUTABLE = 'public, max-age=31536000, immutable'
@@ -452,6 +454,48 @@ async function deleteLauncherVersion(env: Env, version: string): Promise<Respons
   return json({ ok: true, freedBytes: size })
 }
 
+// ---------- Ảnh (cover, banner, screenshot, ảnh trong bài viết) ----------
+// Lưu ở R2 dưới media/… và phục vụ qua cdn.orostride.com: không tính tiền băng thông, Cloudflare cache tại chỗ.
+// Tên file ngẫu nhiên (không bao giờ ghi đè) → cache vĩnh viễn được.
+
+const MEDIA_MAX = 10 * 1024 * 1024
+const MEDIA_TYPES: Record<string, string> = { 'image/webp': 'webp', 'image/png': 'png', 'image/jpeg': 'jpg', 'image/gif': 'gif' }
+const MEDIA_FOLDER_RE = /^[a-z0-9][a-z0-9_-]{0,48}(\/[a-z0-9][a-z0-9_-]{0,48}){0,3}$/
+
+async function uploadMedia(req: Request, env: Env, url: URL): Promise<Response> {
+  const type = (req.headers.get('content-type') ?? '').split(';')[0]!.trim()
+  const ext = MEDIA_TYPES[type]
+  if (!ext) throw new HttpError(415, 'Only WEBP, PNG, JPG or GIF images are allowed.')
+  const size = Number(req.headers.get('content-length') ?? 0)
+  if (!size || size > MEDIA_MAX) throw new HttpError(413, 'Image must be between 1 byte and 10 MB.')
+  const folder = url.searchParams.get('folder') ?? 'misc'
+  if (!MEDIA_FOLDER_RE.test(folder)) throw new HttpError(400, 'Invalid folder.')
+  const now = new Date()
+  const key = `media/${folder}/${now.getUTCFullYear()}/${String(now.getUTCMonth() + 1).padStart(2, '0')}/${crypto.randomUUID()}.${ext}`
+  await env.BUCKET.put(key, bodyStream(req), { httpMetadata: { contentType: type, cacheControl: CACHE_IMMUTABLE } })
+  return json({ key, url: `${env.CDN_URL.replace(/\/$/, '')}/${key}` })
+}
+
+/** Xoá ảnh theo link (chỉ ảnh của chính kho này, trong media/). Link lạ thì bỏ qua. */
+async function deleteMedia(env: Env, body: { urls?: string[] }): Promise<Response> {
+  const prefix = `${env.CDN_URL.replace(/\/$/, '')}/`
+  const keys = (body.urls ?? [])
+    .filter((u) => typeof u === 'string' && u.startsWith(prefix))
+    .map((u) => decodeURIComponent(u.slice(prefix.length).split('?')[0]!))
+    .filter((k) => k.startsWith('media/') && !k.includes('..'))
+  if (keys.length) await deleteKeys(env, keys)
+  return json({ deleted: keys.length })
+}
+
+/** Chỉ dùng khi chạy trên máy (CDN_URL = localhost): trả ảnh trong media/ như cdn.orostride.com. */
+async function serveMedia(env: Env, key: string): Promise<Response> {
+  const obj = key.startsWith('media/') && !key.includes('..') ? await env.BUCKET.get(key) : null
+  if (!obj) return new Response('Not found', { status: 404 })
+  const headers = new Headers()
+  obj.writeHttpMetadata(headers)
+  return new Response(obj.body, { headers })
+}
+
 // ---------- Router ----------
 
 async function api(req: Request, env: Env, path: string[]): Promise<Response> {
@@ -477,6 +521,10 @@ async function api(req: Request, env: Env, path: string[]): Promise<Response> {
     if (id === 'latest' && m === 'PUT') return publishLauncher(env, await readJson(req))
     if (id === 'versions' && sub && m === 'DELETE') return deleteLauncherVersion(env, versionOf(sub))
   }
+  if (area === 'media' && !id) {
+    if (m === 'PUT') return uploadMedia(req, env, new URL(req.url))
+    if (m === 'DELETE') return deleteMedia(env, await readJson(req))
+  }
   if (area === 'me' && m === 'GET') return json({ email })
   throw new HttpError(404, 'Not found')
 }
@@ -484,6 +532,7 @@ async function api(req: Request, env: Env, path: string[]): Promise<Response> {
 export default {
   async fetch(req: Request, env: Env): Promise<Response> {
     const url = new URL(req.url)
+    if (url.pathname.startsWith('/media/') && /^http:\/\/localhost/.test(env.CDN_URL)) return serveMedia(env, url.pathname.slice(1))
     if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(req)
     try {
       return await api(req, env, url.pathname.slice(5).split('/').filter(Boolean))

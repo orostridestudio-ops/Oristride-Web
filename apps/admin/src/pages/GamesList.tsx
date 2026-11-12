@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
-import { Loader2, Plus, Star } from 'lucide-react'
+import { CloudUpload, Loader2, Plus, Star } from 'lucide-react'
 import { Banner } from '../components/Form'
 import { errorText, supabase, type GameRow } from '../lib/supabase'
+import { moveOldMedia, scanOldMedia, type MoveScan } from '../lib/moveMedia'
 
 export default function GamesList(): React.JSX.Element {
   const [rows, setRows] = useState<GameRow[] | null>(null)
@@ -41,6 +42,7 @@ export default function GamesList(): React.JSX.Element {
           <Banner kind="ok">{notice}</Banner>
         </div>
       )}
+      <MoveMediaBanner />
       {rows === null ? (
         <Loader2 className="animate-spin text-muted" />
       ) : (
@@ -75,6 +77,61 @@ export default function GamesList(): React.JSX.Element {
           ))}
         </div>
       )}
+    </div>
+  )
+}
+
+/** Còn ảnh trên Supabase Storage (băng thông có hạn) → một nút chuyển hết sang CDN. Không còn thì không hiện gì. */
+function MoveMediaBanner(): React.JSX.Element | null {
+  const [scan, setScan] = useState<MoveScan | null>(null)
+  const [progress, setProgress] = useState<string | null>(null)
+  const [result, setResult] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null)
+
+  useEffect(() => {
+    void scanOldMedia()
+      .then(setScan)
+      .catch(() => setScan(null))
+  }, [])
+
+  const run = async (): Promise<void> => {
+    if (!scan) return
+    setResult(null)
+    setProgress(`0 / ${scan.count}`)
+    try {
+      const n = await moveOldMedia(scan, (d, t) => setProgress(`${d} / ${t}`))
+      setResult({ kind: 'ok', text: `Moved ${n} image${n === 1 ? '' : 's'} to the CDN. The launcher and website pick up the new links within a few minutes.` })
+      setScan(await scanOldMedia())
+    } catch (err) {
+      setResult({ kind: 'error', text: `${(err as Error).message} Images moved so far are saved; click again to continue.` })
+      setScan(await scanOldMedia().catch(() => scan))
+    } finally {
+      setProgress(null)
+    }
+  }
+
+  if (result && (!scan || scan.count === 0)) {
+    return (
+      <div className="mb-4">
+        <Banner kind={result.kind}>{result.text}</Banner>
+      </div>
+    )
+  }
+  if (!scan || scan.count === 0) return null
+  return (
+    <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-400/30 bg-amber-400/10 px-4 py-3 text-sm">
+      <div>
+        <b>{scan.count} image{scan.count === 1 ? ' is' : 's are'} still stored on Supabase.</b> Supabase's free plan only includes about 5 GB of
+        image traffic a month. Move them to the CDN (free traffic, also compressed to WebP).
+        {result && <div className={`mt-1 ${result.kind === 'error' ? 'text-red-300' : 'text-emerald-300'}`}>{result.text}</div>}
+      </div>
+      <button
+        onClick={() => void run()}
+        disabled={progress !== null}
+        className="flex shrink-0 items-center gap-2 rounded-lg bg-brand px-4 py-2 font-semibold text-white hover:bg-brand-hover disabled:opacity-60"
+      >
+        {progress !== null ? <Loader2 size={16} className="animate-spin" /> : <CloudUpload size={16} />}
+        {progress !== null ? `Moving… ${progress}` : 'Move images to the CDN'}
+      </button>
     </div>
   )
 }

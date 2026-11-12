@@ -13,4 +13,4 @@ const run = (cmd) => execSync(cmd, { cwd: appDir, stdio: 'inherit' })
 if (!existsSync(join(appDir, 'dist', 'index.html'))) run('npx vite build')
 console.log(`R2 giả lập: ${state}`)
 // Trên máy: dọn file ngay khi xoá (bản thật giữ file mới upload 24 giờ).
-run(`npx wrangler dev --port 8787 --persist-to "${state}" --var GC_GRACE_HOURS:0`)
+run(`npx wrangler dev --port 8787 --persist-to "${state}" --var GC_GRACE_HOURS:0 --var CDN_URL:http://localhost:8787`)

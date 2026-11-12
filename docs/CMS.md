@@ -2,7 +2,12 @@
 
 **https://admin.orostride.com** — trang web nội bộ (`apps/admin`) để studio viết bài, sửa thông tin
 game và **đăng bản build game** mà không cần terminal hay Supabase dashboard. Thông tin game và tin
-tức nằm ở project Supabase của launcher; ảnh ở Supabase Storage (bucket `media`); file game ở R2.
+tức nằm ở project Supabase của launcher; ảnh và file game ở R2 (`cdn.orostride.com`).
+
+**Ảnh** (cover, banner, icon, screenshot, ảnh trong bài) được CMS tự nén sang WebP rồi upload lên
+`cdn.orostride.com/media/…` — băng thông R2 miễn phí nên bao nhiêu lượt xem cũng không tốn tiền. Ảnh cũ
+đăng trước đây còn nằm ở Supabase Storage (gói miễn phí chỉ ~5 GB băng thông/tháng): trang **Games** sẽ
+hiện nút **Move images to the CDN** để chuyển hết trong một lần bấm (chạy lại được nếu bị ngắt giữa chừng).
 
 ## Đăng bản build game (cho GD)
 

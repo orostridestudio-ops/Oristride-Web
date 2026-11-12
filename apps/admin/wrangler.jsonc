@@ -9,14 +9,15 @@
     "directory": "./dist",
     "binding": "ASSETS",
     "not_found_handling": "single-page-application",
-    "run_worker_first": ["/api/*"]
+    "run_worker_first": ["/api/*", "/media/*"]
   },
   // Ghi thẳng vào bucket qua binding: không cần key R2 trong Worker.
   "r2_buckets": [{ "binding": "BUCKET", "bucket_name": "orostride-games" }],
   // Publishable key là key công khai (giống trong launcher); quyền admin do Supabase kiểm tra.
   "vars": {
     "SUPABASE_URL": "https://zhqmkmntivuijgrzzdvi.supabase.co",
-    "SUPABASE_KEY": "sb_publishable_735Bxp4u6x8jztMEwm4EQA__Wp4eeAP"
+    "SUPABASE_KEY": "sb_publishable_735Bxp4u6x8jztMEwm4EQA__Wp4eeAP",
+    "CDN_URL": "https://cdn.orostride.com"
   },
   "routes": [{ "pattern": "admin.orostride.com", "custom_domain": true }],
   "observability": { "enabled": true }

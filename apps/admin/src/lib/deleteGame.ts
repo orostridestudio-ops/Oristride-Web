@@ -1,4 +1,4 @@
-import { deleteAllReleases, listReleases, type CleanupResult } from './releases'
+import { api, deleteAllReleases, listReleases, type CleanupResult } from './releases'
 import { supabase, type GameRow } from './supabase'
 
 const MIGRATION = 'supabase/migrations/20261105000000_delete_game.sql'
@@ -33,8 +33,15 @@ export async function deleteGamePermanently(game: GameRow): Promise<{ cleanup: C
   if (error) throw new Error(`Builds were deleted, but removing the game failed: ${error.message}`)
 
   // 3. Ảnh của game (banner, cover, screenshots) trong Storage.
-  const paths = [game.banner_url, game.cover_url, game.icon_url, ...(game.screenshots ?? [])].map(mediaPath).filter((p): p is string => !!p)
+  // Ảnh trên CDN (R2) xoá qua Worker; ảnh cũ còn trong Supabase Storage xoá như trước.
+  const urls = [game.banner_url, game.cover_url, game.icon_url, ...(game.screenshots ?? [])].filter((u): u is string => !!u)
   let imageError: string | null = null
+  try {
+    await api('media', { method: 'DELETE', body: JSON.stringify({ urls }) })
+  } catch (err) {
+    imageError = `Images on the CDN were not removed: ${(err as Error).message}`
+  }
+  const paths = urls.map(mediaPath).filter((p): p is string => !!p)
   if (paths.length) {
     const res = await supabase.storage.from('media').remove(paths)
     // remove() không báo lỗi khi RLS chặn — chỉ trả về ít file hơn. So số lượng để không im lặng.
