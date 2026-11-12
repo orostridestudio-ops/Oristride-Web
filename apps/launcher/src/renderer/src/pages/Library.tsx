@@ -60,7 +60,7 @@ export default function Library(): React.JSX.Element {
     return sort === 'name' ? [...out].sort((a, b) => a.title.localeCompare(b.title)) : out
   }, [mine, installs, filter, sort, query])
 
-  if (loading) return <div className="p-10 pt-14 text-muted">Loading…</div>
+  if (loading) return <div className="p-10 pt-8 text-muted">Loading…</div>
 
   if (mine.length === 0) {
     return (
@@ -88,7 +88,7 @@ export default function Library(): React.JSX.Element {
   ]
 
   return (
-    <div className="mx-auto flex max-w-6xl flex-col gap-12 px-10 pt-14 pb-16">
+    <div className="mx-auto flex max-w-6xl flex-col gap-12 px-10 pt-8 pb-16">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <div className="text-xs font-semibold tracking-[0.25em] text-brand uppercase">Your games</div>
@@ -106,7 +106,7 @@ export default function Library(): React.JSX.Element {
             <button
               aria-label="Clear search"
               onClick={() => setQuery('')}
-              className="absolute top-1/2 right-3 -translate-y-1/2 text-muted hover:text-white"
+              className="absolute top-1/2 right-3 -translate-y-1/2 text-muted hover:text-fg"
             >
               <X size={15} />
             </button>
@@ -133,7 +133,7 @@ export default function Library(): React.JSX.Element {
                 key={f.key}
                 onClick={() => setFilter(f.key)}
                 className={`rounded-full px-4 py-1.5 text-sm font-semibold transition ${
-                  filter === f.key ? 'bg-brand text-on-brand' : 'border border-line text-white/70 hover:border-white/25 hover:text-white'
+                  filter === f.key ? 'bg-brand text-on-brand' : 'border border-line text-fg/70 hover:border-fg/25 hover:text-fg'
                 }`}
               >
                 {f.label}
@@ -145,7 +145,7 @@ export default function Library(): React.JSX.Element {
             <select
               value={sort}
               onChange={(e) => setSort(e.target.value as Sort)}
-              className="rounded-lg border border-line bg-panel px-2.5 py-1.5 text-sm text-white outline-none focus:border-brand"
+              className="rounded-lg border border-line bg-panel px-2.5 py-1.5 text-sm text-fg outline-none focus:border-brand"
             >
               <option value="recent">Recently played</option>
               <option value="name">Name</option>
@@ -194,7 +194,7 @@ function GameCard({ game, state, big = false }: { game: GameInfo; state?: Instal
 
   return (
     <div
-      className={`group relative overflow-hidden rounded-2xl border border-white/5 bg-panel transition hover:border-brand/50 ${big ? 'md:col-span-2 md:row-span-1' : ''}`}
+      className={`scheme-dark group relative overflow-hidden rounded-2xl border border-fg/5 bg-panel transition hover:border-brand/50 ${big ? 'md:col-span-2 md:row-span-1' : ''}`}
     >
       <Link to={`/games/${game.id}`} className="block" aria-label={game.title}>
         <GameArt
@@ -205,14 +205,14 @@ function GameCard({ game, state, big = false }: { game: GameInfo; state?: Instal
         <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/20 to-transparent" />
       </Link>
       {busy && (
-        <div className="absolute inset-x-0 top-0 h-1 bg-white/10">
-          <div className={`h-full ${state?.status === 'paused' ? 'bg-white/40' : 'bg-brand'}`} style={{ width: `${pct}%` }} />
+        <div className="absolute inset-x-0 top-0 h-1 bg-fg/10">
+          <div className={`h-full ${state?.status === 'paused' ? 'bg-fg/40' : 'bg-brand'}`} style={{ width: `${pct}%` }} />
         </div>
       )}
       <div className="pointer-events-none absolute inset-x-0 bottom-0 flex items-end justify-between gap-3 p-4">
         <div className="min-w-0">
           <div className={`truncate font-display font-bold ${big ? 'text-2xl' : 'text-base'}`}>{game.title}</div>
-          <div className={`truncate text-xs ${state?.status === 'update-available' ? 'text-brand' : 'text-white/60'}`}>{sub}</div>
+          <div className={`truncate text-xs ${state?.status === 'update-available' ? 'text-brand' : 'text-fg/60'}`}>{sub}</div>
         </div>
         <div className="pointer-events-auto shrink-0">
           <QuickAction game={game} state={state} />
@@ -240,7 +240,7 @@ function QuickAction({ game, state }: { game: GameInfo; state?: InstallState }):
       disabled={pending || !run}
       title={action.error ?? undefined}
       className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-bold tracking-wider transition ${
-        passive ? 'cursor-default bg-white/15 text-white' : 'bg-brand text-on-brand hover:bg-brand-hover'
+        passive ? 'cursor-default bg-fg/15 text-fg' : 'bg-brand text-on-brand hover:bg-brand-hover'
       }`}
     >
       {pending ? (

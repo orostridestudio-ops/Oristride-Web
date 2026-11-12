@@ -49,7 +49,7 @@ export default function Login(): React.JSX.Element {
             <button
               type="button"
               onClick={() => void onGoogle()}
-              className="flex w-full items-center justify-center gap-3 rounded-lg bg-white py-3 font-semibold text-[#1f1f1f] transition hover:bg-white/90"
+              className="flex w-full items-center justify-center gap-3 rounded-lg bg-fg py-3 font-semibold text-[#1f1f1f] transition hover:bg-fg/90"
             >
               <GoogleIcon />
               Continue with Google
@@ -81,7 +81,7 @@ function GoogleWaiting({ onCancel }: { onCancel(): void }): React.JSX.Element {
         </p>
       </div>
       {slow && <p className="text-xs text-muted">Browser showed an error or didn't return to the launcher? Cancel and try again.</p>}
-      <button onClick={onCancel} className="rounded-lg bg-white/10 px-4 py-2 text-sm hover:bg-white/20">
+      <button onClick={onCancel} className="rounded-lg bg-fg/10 px-4 py-2 text-sm hover:bg-fg/20">
         Cancel
       </button>
     </div>

@@ -48,7 +48,7 @@ async function main(): Promise<void> {
       <p class="eyebrow">${game ? `<a href="/games/${esc(game.id)}">${esc(game.title)}</a>` : 'Studio'} · <time datetime="${esc(n.published_at)}">${formatDate(n.published_at)}</time></p>
       <h1>${esc(n.title)}</h1>
       ${n.summary ? `<p class="intro">${esc(n.summary)}</p>` : ''}
-      ${img ? `<img class="article-img" src="${esc(img)}" alt="" />` : ''}
+      ${img ? `<img class="article-img fade-img" src="${esc(img)}" alt="" />` : ''}
       ${body ? `<div class="prose rich">${body}</div>` : ''}
       ${link ? `<p><a class="button primary" href="${esc(link)}" target="_blank" rel="noopener">Read the full post →</a></p>` : ''}
     </article>`

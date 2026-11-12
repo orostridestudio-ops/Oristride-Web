@@ -34,7 +34,7 @@ export default function NewsArticle(): React.JSX.Element {
         <div className="absolute inset-0 bg-gradient-to-t from-bg via-bg/20 to-transparent" />
         <button
           onClick={() => navigate(-1)}
-          className="absolute top-14 left-8 inline-flex items-center gap-2 rounded-lg bg-black/40 px-3 py-1.5 text-sm backdrop-blur hover:bg-black/60"
+          className="scheme-dark absolute top-5 left-8 inline-flex items-center gap-2 rounded-lg bg-black/40 px-3 py-1.5 text-sm backdrop-blur hover:bg-black/60"
         >
           <ArrowLeft size={16} /> Back
         </button>
@@ -50,11 +50,11 @@ export default function NewsArticle(): React.JSX.Element {
           <span>{formatDate(item.publishedAt)}</span>
         </div>
         <h1 className="mb-4 font-display text-4xl leading-tight font-black">{item.title}</h1>
-        {item.summary && <p className="mb-8 text-lg leading-relaxed text-white/70">{item.summary}</p>}
+        {item.summary && <p className="mb-8 text-lg leading-relaxed text-fg/70">{item.summary}</p>}
 
         {html ? (
           <div
-            className="prose prose-invert prose-lg max-w-none prose-headings:font-display prose-a:text-brand prose-img:rounded-xl"
+            className="prose dark:prose-invert prose-lg max-w-none prose-headings:font-display prose-a:text-brand prose-img:rounded-xl"
             dangerouslySetInnerHTML={{ __html: html }}
           />
         ) : null}
@@ -64,7 +64,7 @@ export default function NewsArticle(): React.JSX.Element {
             href={item.url}
             target="_blank"
             rel="noopener noreferrer"
-            className="mt-8 inline-flex items-center gap-2 rounded-lg bg-white/10 px-4 py-2 text-sm hover:bg-white/20"
+            className="mt-8 inline-flex items-center gap-2 rounded-lg bg-fg/10 px-4 py-2 text-sm hover:bg-fg/20"
           >
             Read the full post <ExternalLink size={14} />
           </a>

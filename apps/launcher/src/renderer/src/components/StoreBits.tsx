@@ -24,7 +24,7 @@ export function TagChips({ tags, max = 4 }: { tags: string[]; max?: number }): R
   return (
     <div className="flex flex-wrap gap-1.5">
       {tags.slice(0, max).map((t) => (
-        <span key={t} className="rounded bg-white/10 px-2 py-0.5 text-[11px] text-white/80">
+        <span key={t} className="rounded bg-fg/10 px-2 py-0.5 text-[11px] text-fg/80">
           {t}
         </span>
       ))}

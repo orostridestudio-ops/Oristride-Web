@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ExternalLink, FolderOpen, HardDrive, Heart, RefreshCw } from 'lucide-react'
+import { ExternalLink, FolderOpen, HardDrive, Heart, Monitor, Moon, RefreshCw, Sun } from 'lucide-react'
 import type { AppInfo, AppSettings, LauncherUpdate, UpdateCheckResult } from '@shared/ipc'
 import { useCatalog } from '../state/catalog'
 import { GameArt } from '../components/GameArt'
@@ -8,6 +8,7 @@ import { formatBytes } from '../lib/format'
 import { isBusy } from '../lib/installStatus'
 import { useUninstall } from '../lib/useUninstall'
 import { SUPPORT_URL } from '../lib/links'
+import { getThemePref, setThemePref, type ThemePref } from '../lib/theme'
 
 export default function Settings(): React.JSX.Element {
   const [info, setInfo] = useState<AppInfo | null>(null)
@@ -58,7 +59,7 @@ export default function Settings(): React.JSX.Element {
   const closeToTray = settings?.closeToTray ?? true
 
   return (
-    <div className="mx-auto max-w-3xl px-8 pt-14 pb-12">
+    <div className="mx-auto max-w-3xl px-8 pt-8 pb-12">
       <h1 className="mb-6 font-display text-4xl font-black tracking-tight">Settings</h1>
 
       <Section title="Downloads" description="New games are installed here. Games you already installed stay where they are.">
@@ -70,7 +71,7 @@ export default function Settings(): React.JSX.Element {
           />
           <button
             onClick={() => void window.launcher.settings.chooseInstallRoot().then(setSettings)}
-            className="rounded-lg bg-white/10 px-4 text-sm hover:bg-white/20"
+            className="rounded-lg bg-fg/10 px-4 text-sm hover:bg-fg/20"
           >
             Change folder
           </button>
@@ -81,6 +82,10 @@ export default function Settings(): React.JSX.Element {
         </div>
       </Section>
 
+      <Section title="Appearance">
+        <ThemePicker />
+      </Section>
+
       <Section title="General">
         <label className="flex cursor-pointer items-start gap-3">
           <button
@@ -88,9 +93,9 @@ export default function Settings(): React.JSX.Element {
             role="switch"
             aria-checked={closeToTray}
             onClick={() => void window.launcher.settings.update({ closeToTray: !closeToTray }).then(setSettings)}
-            className={`relative mt-0.5 h-5 w-9 shrink-0 rounded-full transition ${closeToTray ? 'bg-brand' : 'bg-white/15'}`}
+            className={`relative mt-0.5 h-5 w-9 shrink-0 rounded-full transition ${closeToTray ? 'bg-brand' : 'bg-fg/15'}`}
           >
-            <span className={`absolute top-0.5 size-4 rounded-full bg-white transition-all ${closeToTray ? 'left-[18px]' : 'left-0.5'}`} />
+            <span className={`absolute top-0.5 size-4 rounded-full bg-white shadow transition-all ${closeToTray ? 'left-[18px]' : 'left-0.5'}`} />
           </button>
           <span>
             <span className="block text-sm font-medium">Minimize to system tray when closing the window</span>
@@ -123,7 +128,7 @@ export default function Settings(): React.JSX.Element {
                   title="Open install folder"
                   aria-label="Open install folder"
                   onClick={() => void window.launcher.install.openFolder(g.id)}
-                  className="rounded-lg p-2 text-muted hover:bg-white/10 hover:text-white"
+                  className="rounded-lg p-2 text-muted hover:bg-fg/10 hover:text-fg"
                 >
                   <FolderOpen size={16} />
                 </button>
@@ -178,7 +183,7 @@ export default function Settings(): React.JSX.Element {
             <button
               disabled={checking || update.status === 'downloading' || !info?.isPackaged}
               onClick={() => void checkNow()}
-              className="flex items-center gap-2 rounded-lg bg-white/10 px-4 py-2 text-sm font-semibold hover:bg-white/15 disabled:opacity-50"
+              className="flex items-center gap-2 rounded-lg bg-fg/10 px-4 py-2 text-sm font-semibold hover:bg-fg/15 disabled:opacity-50"
             >
               <RefreshCw size={14} className={checking ? 'animate-spin' : ''} /> Check for updates
             </button>
@@ -186,6 +191,36 @@ export default function Settings(): React.JSX.Element {
         </div>
         <div className="mt-3 text-xs text-muted">Game server: {info?.cdnUrl}</div>
       </Section>
+    </div>
+  )
+}
+
+const THEMES: { value: ThemePref; label: string; Icon: typeof Sun }[] = [
+  { value: 'system', label: 'Match Windows', Icon: Monitor },
+  { value: 'dark', label: 'Dark', Icon: Moon },
+  { value: 'light', label: 'Light', Icon: Sun }
+]
+
+function ThemePicker(): React.JSX.Element {
+  const [pref, setPref] = useState<ThemePref>(getThemePref)
+  return (
+    <div role="radiogroup" aria-label="Theme" className="inline-flex gap-1 rounded-xl border border-line bg-bg p-1">
+      {THEMES.map(({ value, label, Icon }) => (
+        <button
+          key={value}
+          role="radio"
+          aria-checked={pref === value}
+          onClick={() => {
+            setThemePref(value)
+            setPref(value)
+          }}
+          className={`flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition ${
+            pref === value ? 'bg-panel-2 text-fg shadow-sm ring-1 ring-line' : 'text-muted hover:text-fg'
+          }`}
+        >
+          <Icon size={15} /> {label}
+        </button>
+      ))}
     </div>
   )
 }

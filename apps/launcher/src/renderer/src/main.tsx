@@ -7,6 +7,9 @@ import { CatalogProvider } from './state/catalog'
 import { InstallDialogProvider } from './state/installDialog'
 import { ConfirmProvider } from './state/confirm'
 import './index.css'
+import { initTheme } from './lib/theme'
+
+initTheme()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

@@ -26,7 +26,7 @@ export function GameArt({
   if (url) {
     // Nền màu của game hiện trước, ảnh mờ dần phủ lên khi tải xong (không "bụp").
     return (
-      <div className={`relative overflow-hidden ${className}`} style={{ background: `linear-gradient(160deg, ${game.accent}33, #12151d)` }}>
+      <div className={`scheme-dark relative overflow-hidden ${className}`} style={{ background: `linear-gradient(160deg, ${game.accent}33, #12151d)` }}>
         <FadeImage src={url} alt={game.title} className={`absolute inset-0 size-full object-cover ${position}`} />
       </div>
     )
@@ -40,7 +40,7 @@ export function GameArt({
 
   return (
     <div
-      className={`relative overflow-hidden ${className}`}
+      className={`scheme-dark relative overflow-hidden ${className}`}
       style={{
         background: `radial-gradient(120% 90% at 85% 15%, ${game.accent}cc 0%, transparent 55%),
                      radial-gradient(90% 80% at 10% 100%, ${game.accent}55 0%, transparent 60%),
@@ -49,12 +49,12 @@ export function GameArt({
     >
       {variant === 'icon' ? (
         // Ô nhỏ: chữ viết tắt ở giữa, đọc được (không phải hoạ tiết mờ như cover/banner).
-        <span className="pointer-events-none absolute inset-0 grid place-items-center font-display text-base font-black text-white/85">
+        <span className="pointer-events-none absolute inset-0 grid place-items-center font-display text-base font-black text-fg/85">
           {initials}
         </span>
       ) : (
         <span
-          className="pointer-events-none absolute -right-4 -bottom-10 font-display leading-none font-black text-white/10"
+          className="pointer-events-none absolute -right-4 -bottom-10 font-display leading-none font-black text-fg/10"
           style={{ fontSize: variant === 'banner' ? '22rem' : '9rem' }}
         >
           {initials}

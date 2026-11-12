@@ -82,13 +82,13 @@ function ConfirmDialog({ opts, onClose }: { opts: ConfirmOptions; onClose(v: boo
           </div>
         </div>
         <div className="flex justify-end gap-2">
-          <button ref={cancelRef} onClick={() => onClose(false)} className="rounded-lg bg-white/10 px-4 py-2 text-sm font-semibold hover:bg-white/20">
+          <button ref={cancelRef} onClick={() => onClose(false)} className="rounded-lg bg-fg/10 px-4 py-2 text-sm font-semibold hover:bg-fg/20">
             {opts.cancelLabel ?? 'Cancel'}
           </button>
           <button
             onClick={() => onClose(true)}
             className={`rounded-lg px-4 py-2 text-sm font-semibold ${
-              opts.danger ? 'bg-red-500/90 text-white hover:bg-red-500' : 'bg-brand text-on-brand hover:bg-brand-hover'
+              opts.danger ? 'bg-red-500/90 text-fg hover:bg-red-500' : 'bg-brand text-on-brand hover:bg-brand-hover'
             }`}
           >
             {opts.confirmLabel}

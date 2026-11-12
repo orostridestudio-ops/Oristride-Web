@@ -10,7 +10,7 @@ export function useUninstall(): (game: { id: string; title: string }, installPat
       message: (
         <>
           This removes the game files from your computer. The game stays in your library, so you can install it again anytime.
-          {installPath && <span className="mt-2 block truncate rounded-md bg-bg px-2 py-1 font-mono text-xs text-white/70">{installPath}</span>}
+          {installPath && <span className="mt-2 block truncate rounded-md bg-bg px-2 py-1 font-mono text-xs text-fg/70">{installPath}</span>}
         </>
       ),
       confirmLabel: 'Uninstall',

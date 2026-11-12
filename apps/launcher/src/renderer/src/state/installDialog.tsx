@@ -92,7 +92,7 @@ function InstallDialog({ game, onClose }: { game: GameInfo; onClose(started: boo
           <button
             onClick={() => onClose(false)}
             aria-label="Close install dialog"
-            className="absolute top-3 right-3 grid size-8 place-items-center rounded-full bg-black/40 hover:bg-black/60"
+            className="scheme-dark absolute top-3 right-3 grid size-8 place-items-center rounded-full bg-black/40 hover:bg-black/60"
           >
             <X size={16} />
           </button>
@@ -116,7 +116,7 @@ function InstallDialog({ game, onClose }: { game: GameInfo; onClose(started: boo
               <button
                 onClick={() => void api.chooseFolder(plan?.installRoot ?? '').then((p) => p && setRoot(p))}
                 disabled={busy}
-                className="rounded-lg bg-white/10 px-4 text-sm hover:bg-white/20"
+                className="rounded-lg bg-fg/10 px-4 text-sm hover:bg-fg/20"
               >
                 Change…
               </button>
@@ -153,7 +153,7 @@ function InstallDialog({ game, onClose }: { game: GameInfo; onClose(started: boo
           {error && <div className="rounded-lg bg-red-500/15 px-3 py-2 text-sm text-red-300">{error}</div>}
 
           <div className="flex justify-end gap-2 pt-1">
-            <button onClick={() => onClose(false)} disabled={busy} className="rounded-lg px-4 py-2.5 text-sm text-muted hover:text-white">
+            <button onClick={() => onClose(false)} disabled={busy} className="rounded-lg px-4 py-2.5 text-sm text-muted hover:text-fg">
               Cancel
             </button>
             <button

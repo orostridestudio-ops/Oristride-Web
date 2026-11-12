@@ -40,7 +40,7 @@ function render(g: Game): string {
           ? `<div class="shots">${shots
               .map(
                 (u, i) =>
-                  `<button class="shot" data-shot="${i}" aria-label="Open screenshot ${i + 1}"><img src="${esc(u)}" alt="" loading="lazy" /></button>`
+                  `<button class="shot" data-shot="${i}" aria-label="Open screenshot ${i + 1}"><img class="fade-img" src="${esc(u)}" alt="" loading="lazy" /></button>`
               )
               .join('')}</div>`
           : ''

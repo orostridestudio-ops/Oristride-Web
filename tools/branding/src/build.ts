@@ -368,14 +368,15 @@ const icon = (simple = false): string => {
  * Icon riêng của Orostride Launcher: ô tối bo góc (cùng họ với icon Orostride Engine), núi đỏ son
  * với mũi tên trắng hướng lên thay cho chữ O của logo studio — để không trùng với icon studio / engine.
  */
-const launcherIcon = (simple = false): string => {
+// tile: màu ô nền — tối cho file .exe và giao diện tối, trắng cho giao diện sáng của launcher.
+const launcherIcon = (simple = false, tile = '#17171D'): string => {
   const S = 1024
   const scale = 0.86
   const tx = (S - FACET_BOX.w * scale) / 2 - FACET_BOX.x * scale
   const ty = (S - FACET_BOX.h * scale) / 2 - FACET_BOX.y * scale - S * 0.012
   return svg(
     `0 0 ${S} ${S}`,
-    `<rect width="${S}" height="${S}" rx="${S * 0.22}" fill="#17171D"/><g transform="translate(${tx.toFixed(2)} ${ty.toFixed(2)}) scale(${scale})">${facetMark('ln', simple, 'color', 'arrow')}</g>`
+    `<rect width="${S}" height="${S}" rx="${S * 0.22}" fill="${tile}"/><g transform="translate(${tx.toFixed(2)} ${ty.toFixed(2)}) scale(${scale})">${facetMark('ln', simple, 'color', 'arrow')}</g>`
   )
 }
 
@@ -392,7 +393,9 @@ const files: Record<string, string> = {
   'orostride-studio-icon-small.svg': icon(true),
   'orostride-studio-icon-tile.svg': iconTile(),
   'orostride-launcher-icon.svg': launcherIcon(),
-  'orostride-launcher-icon-small.svg': launcherIcon(true)
+  'orostride-launcher-icon-small.svg': launcherIcon(true),
+  'orostride-launcher-icon-light.svg': launcherIcon(false, '#FFFFFF'),
+  'orostride-launcher-icon-small-light.svg': launcherIcon(true, '#FFFFFF')
 }
 for (const [name, content] of Object.entries(files)) writeFileSync(join(OUT, name), content)
 
@@ -459,11 +462,14 @@ if (!args.out) {
     // Logo trong giao diện launcher (icon launcher) và CMS (icon studio).
     ['apps/launcher/src/renderer/src/assets/orostride-launcher-icon.svg', files['orostride-launcher-icon.svg']!],
     ['apps/launcher/src/renderer/src/assets/orostride-launcher-icon-small.svg', files['orostride-launcher-icon-small.svg']!],
+    ['apps/launcher/src/renderer/src/assets/orostride-launcher-icon-light.svg', files['orostride-launcher-icon-light.svg']!],
+    ['apps/launcher/src/renderer/src/assets/orostride-launcher-icon-small-light.svg', files['orostride-launcher-icon-small-light.svg']!],
     ['apps/admin/src/assets/orostride-studio-icon.svg', files['orostride-studio-icon.svg']!],
     ['apps/admin/public/favicon.svg', files['orostride-studio-icon-small.svg']!],
     // orostride.com (trang tài khoản): favicon, logo trên trang, logo PNG cho email (email không hiện SVG).
     ['apps/web/public/favicon.svg', files['orostride-studio-icon-small.svg']!],
     ['apps/web/public/brand/orostride-logo-white.svg', files['orostride-logo-white.svg']!],
+    ['apps/web/public/brand/orostride-logo.svg', files['orostride-logo.svg']!],
     ['apps/web/public/brand/orostride-logo-white-480.png', png(files['orostride-logo-white.svg']!, 480)],
     // Website: icon studio (hero), núi (header), icon launcher (mục tải), ảnh chia sẻ mạng xã hội (og:image).
     ['apps/web/public/brand/orostride-studio-icon.svg', files['orostride-studio-icon.svg']!],

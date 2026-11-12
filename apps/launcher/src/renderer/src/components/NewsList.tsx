@@ -24,7 +24,7 @@ export function NewsList({
           <li key={n.id}>
             <Link
               to={`/news/${n.id}`}
-              className="group flex gap-4 rounded-xl border border-line bg-panel p-3 transition-colors hover:border-white/20"
+              className="group flex gap-4 rounded-xl border border-line bg-panel p-3 transition-colors hover:border-fg/20"
             >
               <div
                 className={`shrink-0 overflow-hidden rounded-lg ${compact ? 'aspect-square w-16' : 'aspect-video w-40'}`}
@@ -49,7 +49,7 @@ export function NewsList({
                   )}
                   <span>{formatDate(n.publishedAt)}</span>
                 </div>
-                <h3 className="line-clamp-2 font-semibold group-hover:text-white">{n.title}</h3>
+                <h3 className="line-clamp-2 font-semibold group-hover:text-fg">{n.title}</h3>
                 {!compact && n.summary && <p className="mt-1 line-clamp-2 text-sm text-muted">{n.summary}</p>}
               </div>
             </Link>

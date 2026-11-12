@@ -63,7 +63,7 @@ export default function GamePage(): React.JSX.Element {
             </Section>
           )}
           <Section title="About the game">
-            <p className="leading-relaxed whitespace-pre-line text-white/80">{game.description || game.tagline || 'No description yet.'}</p>
+            <p className="leading-relaxed whitespace-pre-line text-fg/80">{game.description || game.tagline || 'No description yet.'}</p>
           </Section>
           {gameNews.length > 0 && (
             <Section title="News">
@@ -92,7 +92,7 @@ export default function GamePage(): React.JSX.Element {
                   key={t}
                   to={`/store?tag=${encodeURIComponent(t)}`}
                   title={`More ${t} games`}
-                  className="rounded-full border border-line px-3 py-1 text-xs text-white/70 transition hover:border-brand hover:text-white"
+                  className="rounded-full border border-line px-3 py-1 text-xs text-fg/70 transition hover:border-brand hover:text-fg"
                 >
                   {t}
                 </Link>
@@ -130,28 +130,28 @@ export default function GamePage(): React.JSX.Element {
 function Hero({ game, state, inLibrary }: { game: GameInfo; state?: InstallState; inLibrary: boolean }): React.JSX.Element {
   const installed = Boolean(state?.installedVersion)
   const busy = isBusy(state?.status)
+  // Ảnh banner luôn tông tối (kể cả giao diện sáng): phủ màu sáng lên ảnh làm ảnh bệt và mờ.
   return (
-    <section className="relative h-[min(66vh,600px)] min-h-[420px]">
+    <section className="scheme-dark relative h-[min(66vh,600px)] min-h-[420px] bg-bg">
       <div className="absolute inset-0 overflow-hidden">
         <GameArt key={game.id} game={game} variant="banner" className="hero-in absolute inset-0 size-full" />
         <div className="absolute inset-0 bg-gradient-to-t from-bg via-bg/35 to-transparent" />
         <div className="absolute inset-y-0 left-0 w-2/3 bg-gradient-to-r from-bg/85 via-bg/30 to-transparent" />
-        <div className="absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-black/70 via-black/25 to-transparent" />
       </div>
 
       <div className="absolute inset-x-0 bottom-0 mx-auto max-w-6xl px-10 pb-10">
-        <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-semibold tracking-[0.18em] text-white/60 uppercase">
+        <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-semibold tracking-[0.18em] text-fg/60 uppercase">
           <span className="text-brand">{game.developer}</span>
           {game.tags.slice(0, 3).map((t) => (
-            <Link key={t} to={`/store?tag=${encodeURIComponent(t)}`} className="transition hover:text-white">
+            <Link key={t} to={`/store?tag=${encodeURIComponent(t)}`} className="transition hover:text-fg">
               · {t}
             </Link>
           ))}
         </div>
-        <h1 className="max-w-3xl font-display text-6xl leading-[0.95] font-black tracking-tight drop-shadow-[0_4px_24px_rgba(0,0,0,0.6)]">
+        <h1 className="max-w-3xl font-display text-6xl leading-[0.95] font-black tracking-tight dark:drop-shadow-[0_4px_24px_rgba(0,0,0,0.6)]">
           {game.title}
         </h1>
-        {game.tagline && <p className="mt-4 line-clamp-2 max-w-2xl text-lg text-white/80">{game.tagline}</p>}
+        {game.tagline && <p className="mt-4 line-clamp-2 max-w-2xl text-lg text-fg/80">{game.tagline}</p>}
 
         <div className="mt-7 flex flex-wrap items-end gap-x-8 gap-y-4">
           <PlayButton game={game} state={state} size="lg" />
@@ -180,7 +180,7 @@ function Hero({ game, state, inLibrary }: { game: GameInfo; state?: InstallState
 function Stat({ label, value }: { label: string; value: string }): React.JSX.Element {
   return (
     <div className="text-sm">
-      <div className="text-[11px] tracking-[0.15em] text-white/50 uppercase">{label}</div>
+      <div className="text-[11px] tracking-[0.15em] text-fg/50 uppercase">{label}</div>
       <div className="font-semibold">{value}</div>
     </div>
   )
@@ -231,14 +231,14 @@ function MediaViewer({ media }: { media: string[] }): React.JSX.Element {
             <button
               aria-label="Previous screenshot"
               onClick={() => setI((x) => (x - 1 + media.length) % media.length)}
-              className="absolute top-1/2 left-3 grid size-10 -translate-y-1/2 place-items-center rounded-full bg-black/50 opacity-0 transition group-hover:opacity-100 hover:bg-black/70"
+              className="scheme-dark absolute top-1/2 left-3 grid size-10 -translate-y-1/2 place-items-center rounded-full bg-black/50 opacity-0 transition group-hover:opacity-100 hover:bg-black/70"
             >
               <ChevronLeft size={20} />
             </button>
             <button
               aria-label="Next screenshot"
               onClick={() => setI((x) => (x + 1) % media.length)}
-              className="absolute top-1/2 right-3 grid size-10 -translate-y-1/2 place-items-center rounded-full bg-black/50 opacity-0 transition group-hover:opacity-100 hover:bg-black/70"
+              className="scheme-dark absolute top-1/2 right-3 grid size-10 -translate-y-1/2 place-items-center rounded-full bg-black/50 opacity-0 transition group-hover:opacity-100 hover:bg-black/70"
             >
               <ChevronRight size={20} />
             </button>
@@ -289,7 +289,7 @@ function ManageMenu({ game, state }: { game: GameInfo; state?: InstallState }): 
     if (!r.ok) setError(r.error)
   }
   const item =
-    'flex w-full items-center gap-3 rounded-md px-3 py-2 text-left text-sm transition hover:bg-white/10 disabled:opacity-40 disabled:hover:bg-transparent'
+    'flex w-full items-center gap-3 rounded-md px-3 py-2 text-left text-sm transition hover:bg-fg/10 disabled:opacity-40 disabled:hover:bg-transparent'
 
   return (
     <div ref={ref} className="relative">
@@ -297,7 +297,7 @@ function ManageMenu({ game, state }: { game: GameInfo; state?: InstallState }): 
         aria-label="Manage game"
         title="Manage game"
         onClick={() => setOpen((v) => !v)}
-        className={`grid size-11 place-items-center rounded-xl border border-white/10 backdrop-blur transition ${open ? 'bg-white/20' : 'bg-white/5 hover:bg-white/15'}`}
+        className={`grid size-11 place-items-center rounded-xl border border-fg/10 backdrop-blur transition ${open ? 'bg-fg/20' : 'bg-fg/5 hover:bg-fg/15'}`}
       >
         <MoreHorizontal size={18} />
       </button>

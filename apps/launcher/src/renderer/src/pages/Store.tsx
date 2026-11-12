@@ -63,7 +63,7 @@ export default function Store(): React.JSX.Element {
 
   if (loading) {
     return (
-      <div className="mx-auto flex max-w-6xl flex-col gap-8 px-10 pt-14">
+      <div className="mx-auto flex max-w-6xl flex-col gap-8 px-10 pt-8">
         <div className="h-[340px] animate-pulse rounded-3xl bg-panel" />
         <div className="grid grid-cols-4 gap-6">
           {[0, 1, 2, 3].map((i) => (
@@ -78,7 +78,7 @@ export default function Store(): React.JSX.Element {
   const spotlight = featured.length > 0 ? featured : games.slice(0, 3)
 
   return (
-    <div className="mx-auto flex max-w-6xl flex-col gap-12 px-10 pt-14 pb-16">
+    <div className="mx-auto flex max-w-6xl flex-col gap-12 px-10 pt-8 pb-16">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <div className="text-xs font-semibold tracking-[0.25em] text-brand uppercase">Orostride Studio</div>
@@ -96,7 +96,7 @@ export default function Store(): React.JSX.Element {
             <button
               aria-label="Clear search"
               onClick={() => setQuery('')}
-              className="absolute top-1/2 right-3 -translate-y-1/2 text-muted hover:text-white"
+              className="absolute top-1/2 right-3 -translate-y-1/2 text-muted hover:text-fg"
             >
               <X size={15} />
             </button>
@@ -112,7 +112,7 @@ export default function Store(): React.JSX.Element {
             <h2 className="font-display text-2xl font-bold">{genres.find((x) => fold(x.label) === fold(tag))?.label ?? tag} games</h2>
             <button
               onClick={() => setTag(null)}
-              className="flex items-center gap-1 rounded-full border border-line px-3 py-1 text-xs text-muted hover:border-white/25 hover:text-white"
+              className="flex items-center gap-1 rounded-full border border-line px-3 py-1 text-xs text-muted hover:border-fg/25 hover:text-fg"
             >
               <X size={12} /> Show all genres
             </button>
@@ -124,7 +124,7 @@ export default function Store(): React.JSX.Element {
               key={f.key}
               onClick={() => setFilter(f.key)}
               className={`rounded-full px-4 py-1.5 text-sm font-semibold transition ${
-                filter === f.key ? 'bg-brand text-on-brand' : 'border border-line text-white/70 hover:border-white/25 hover:text-white'
+                filter === f.key ? 'bg-brand text-on-brand' : 'border border-line text-fg/70 hover:border-fg/25 hover:text-fg'
               }`}
             >
               {f.label}
@@ -143,10 +143,10 @@ export default function Store(): React.JSX.Element {
                   key={x.label}
                   onClick={() => setTag(active ? null : x.label)}
                   className={`rounded-full px-3 py-1 text-xs font-medium transition ${
-                    active ? 'bg-white text-black' : 'bg-white/5 text-white/70 hover:bg-white/10 hover:text-white'
+                    active ? 'bg-fg text-bg' : 'bg-fg/5 text-fg/70 hover:bg-fg/10 hover:text-fg'
                   }`}
                 >
-                  {x.label} <span className={active ? 'text-black/50' : 'text-white/35'}>{x.n}</span>
+                  {x.label} <span className={active ? 'text-bg/50' : 'text-fg/35'}>{x.n}</span>
                 </button>
               )
             })}
@@ -175,7 +175,7 @@ export default function Store(): React.JSX.Element {
         <section>
           <div className="mb-4 flex items-center justify-between">
             <h2 className="font-display text-xl font-bold">Latest news</h2>
-            <Link to="/news" className="flex items-center gap-1 text-sm text-muted hover:text-white">
+            <Link to="/news" className="flex items-center gap-1 text-sm text-muted hover:text-fg">
               All news <ArrowRight size={14} />
             </Link>
           </div>
@@ -204,7 +204,7 @@ function Spotlight({ games }: { games: GameInfo[] }): React.JSX.Element {
     <section
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
-      className="relative h-[360px] overflow-hidden rounded-3xl border border-white/5"
+      className="scheme-dark relative h-[360px] overflow-hidden rounded-3xl border border-fg/5 bg-bg"
     >
       <GameArt key={g.id} game={g} variant="banner" className="hero-in absolute inset-0 size-full" />
       <div className="absolute inset-0 bg-gradient-to-r from-bg via-bg/70 to-transparent" />
@@ -215,10 +215,10 @@ function Spotlight({ games }: { games: GameInfo[] }): React.JSX.Element {
         <Link to={`/games/${g.id}`} className="font-display text-5xl leading-none font-black tracking-tight hover:underline">
           {g.title}
         </Link>
-        {g.tagline && <p className="line-clamp-2 text-white/80">{g.tagline}</p>}
+        {g.tagline && <p className="line-clamp-2 text-fg/80">{g.tagline}</p>}
         <div className="mt-2 flex items-center gap-4">
           <PlayButton game={g} state={installs[g.id]} size="md" />
-          <Link to={`/games/${g.id}`} className="flex items-center gap-1.5 text-sm font-semibold text-white/70 hover:text-white">
+          <Link to={`/games/${g.id}`} className="flex items-center gap-1.5 text-sm font-semibold text-fg/70 hover:text-fg">
             View game <ArrowRight size={15} />
           </Link>
         </div>
@@ -231,7 +231,7 @@ function Spotlight({ games }: { games: GameInfo[] }): React.JSX.Element {
               key={x.id}
               aria-label={`Show ${x.title}`}
               onClick={() => setIndex(i)}
-              className={`h-1.5 rounded-full transition-all ${i === index % count ? 'w-7 bg-brand' : 'w-3 bg-white/30 hover:bg-white/60'}`}
+              className={`h-1.5 rounded-full transition-all ${i === index % count ? 'w-7 bg-brand' : 'w-3 bg-fg/30 hover:bg-fg/60'}`}
             />
           ))}
         </div>
@@ -244,7 +244,7 @@ function Spotlight({ games }: { games: GameInfo[] }): React.JSX.Element {
 function Poster({ game, owned, installed }: { game: GameInfo; owned: boolean; installed: boolean }): React.JSX.Element {
   return (
     <Link to={`/games/${game.id}`} className="group flex flex-col gap-3">
-      <div className="relative aspect-[3/4] overflow-hidden rounded-2xl border border-white/5 transition duration-300 group-hover:-translate-y-1 group-hover:border-brand/60 group-hover:shadow-2xl group-hover:shadow-black/60">
+      <div className="scheme-dark relative aspect-[3/4] overflow-hidden rounded-2xl border border-fg/5 transition duration-300 group-hover:-translate-y-1 group-hover:border-brand/60 group-hover:shadow-2xl group-hover:shadow-black/60">
         <GameArt game={game} variant="cover" className="absolute inset-0 size-full transition duration-500 group-hover:scale-105" />
         <div className="absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-black/70 to-transparent" />
         <div className="absolute top-3 right-3">

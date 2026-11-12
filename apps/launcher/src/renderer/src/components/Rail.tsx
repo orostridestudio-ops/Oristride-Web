@@ -24,8 +24,8 @@ export function Rail(): React.JSX.Element {
   )
 
   return (
-    <nav className="drag flex w-[76px] shrink-0 flex-col items-center border-r border-white/5 bg-rail py-3">
-      <NavLink to="/" className="no-drag mb-3 grid size-11 place-items-center rounded-2xl transition hover:bg-white/5" aria-label="Home">
+    <nav className="drag flex w-[76px] shrink-0 flex-col items-center border-r border-fg/5 bg-rail py-3">
+      <NavLink to="/" className="no-drag mb-3 grid size-11 place-items-center rounded-2xl transition hover:bg-fg/5" aria-label="Home">
         <Logo size={26} />
       </NavLink>
 
@@ -35,7 +35,7 @@ export function Rail(): React.JSX.Element {
         <RailLink to="/news" label="News" icon={<Newspaper size={20} />} />
       </div>
 
-      <div className="my-3 h-px w-8 bg-white/10" />
+      <div className="my-3 h-px w-8 bg-fg/10" />
 
       <div className="no-drag no-scrollbar flex min-h-0 w-full flex-1 flex-col items-center gap-2.5 overflow-y-auto py-1">
         {mine.map((g) => (
@@ -45,7 +45,7 @@ export function Rail(): React.JSX.Element {
           <Tip label="Your games show up here" sub="Get one from the Store">
             <NavLink
               to="/store"
-              className="grid size-12 place-items-center rounded-2xl border border-dashed border-white/15 text-muted hover:border-brand hover:text-brand"
+              className="grid size-12 place-items-center rounded-2xl border border-dashed border-fg/15 text-muted hover:border-brand hover:text-brand"
             >
               <ShoppingBag size={18} />
             </NavLink>
@@ -90,7 +90,7 @@ function Tip({ label, sub, children }: { label: string; sub?: string; children: 
         <div
           role="tooltip"
           style={{ top: pos.top, left: pos.left }}
-          className="pointer-events-none fixed z-50 -translate-y-1/2 rounded-lg border border-white/10 bg-panel-2 px-3 py-1.5 shadow-xl shadow-black/50"
+          className="pointer-events-none fixed z-50 -translate-y-1/2 rounded-lg border border-fg/10 bg-panel-2 px-3 py-1.5 shadow-xl shadow-black/50"
         >
           <div className="text-sm font-semibold whitespace-nowrap">{label}</div>
           {sub && <div className="text-xs whitespace-nowrap text-muted">{sub}</div>}
@@ -107,7 +107,7 @@ function RailLink({ to, label, sub, icon }: { to: string; label: string; sub?: s
         to={to}
         aria-label={label}
         className={({ isActive }) =>
-          `grid size-11 place-items-center rounded-2xl transition ${isActive ? 'bg-brand/15 text-brand' : 'text-muted hover:bg-white/5 hover:text-white'}`
+          `grid size-11 place-items-center rounded-2xl transition ${isActive ? 'bg-brand/15 text-brand' : 'text-muted hover:bg-fg/5 hover:text-fg'}`
         }
       >
         {icon}
@@ -146,11 +146,10 @@ function GameIcon({ game, state }: { game: GameInfo; state?: InstallState }): Re
         <GameArt
           game={game}
           variant="icon"
+          // Icon luôn rõ màu (chưa cài thì tooltip ghi "Not installed"; game đang mở đã có viền đỏ).
+          // Đang tải: vòng tiến trình thay cho viền "đang mở", và giữ nguyên góc bo để vòng ôm khít icon.
           className={`size-12 rounded-2xl transition-all ${
-            // Đang tải: vòng tiến trình thay cho viền "đang mở", và giữ nguyên góc bo để vòng ôm khít icon.
             busy ? '' : active ? 'ring-2 ring-brand ring-offset-2 ring-offset-rail' : 'group-hover:rounded-xl'
-          } ${
-            installed ? '' : 'opacity-60 saturate-[.35] group-hover:opacity-90 group-hover:saturate-100'
           }`}
         />
         {busy && <ProgressRing pct={pct} paused={state?.status === 'paused'} />}
@@ -175,7 +174,7 @@ function ProgressRing({ pct, paused }: { pct: number; paused: boolean }): React.
   const len = 4 * 16 + 2 * Math.PI * 19 // 4 cạnh thẳng 16 + 4 góc phần tư bán kính 19
   return (
     <svg className="pointer-events-none absolute -inset-1.5" viewBox="0 0 60 60">
-      <path d={d} fill="none" stroke="rgba(255,255,255,0.12)" strokeWidth="3" />
+      <path d={d} fill="none" strokeWidth="3" className="stroke-fg/15" />
       <path
         d={d}
         fill="none"
@@ -248,7 +247,7 @@ function AccountButton(): React.JSX.Element {
     }
   }, [open])
 
-  const item = 'flex w-full items-center gap-3 rounded-md px-3 py-2 text-left text-sm transition hover:bg-white/10'
+  const item = 'flex w-full items-center gap-3 rounded-md px-3 py-2 text-left text-sm transition hover:bg-fg/10'
 
   return (
     <div ref={ref} className="relative mt-1">
@@ -256,7 +255,7 @@ function AccountButton(): React.JSX.Element {
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
         aria-label="Account"
-        className={`grid size-11 place-items-center rounded-2xl transition ${open ? 'bg-white/10' : 'hover:bg-white/5'}`}
+        className={`grid size-11 place-items-center rounded-2xl transition ${open ? 'bg-fg/10' : 'hover:bg-fg/5'}`}
       >
         {user?.avatarUrl ? (
           <img src={user.avatarUrl} alt="" referrerPolicy="no-referrer" className="size-9 rounded-full object-cover" draggable={false} />

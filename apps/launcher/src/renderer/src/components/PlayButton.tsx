@@ -33,7 +33,7 @@ export function PlayButton({
         disabled={pending || !run}
         className={`inline-flex items-center justify-center gap-3 rounded-xl font-display font-bold tracking-wider shadow-lg transition ${sizing} ${
           passive
-            ? 'cursor-default bg-white/10 text-white shadow-none'
+            ? 'cursor-default bg-fg/10 text-fg shadow-none'
             : 'bg-brand text-on-brand shadow-brand/25 hover:-translate-y-0.5 hover:bg-brand-hover active:translate-y-0 disabled:translate-y-0 disabled:opacity-70'
         }`}
       >
@@ -45,12 +45,12 @@ export function PlayButton({
         {label}
       </button>
       {status === 'update-available' && state?.installedVersion && state.latestVersion && (
-        <span className="text-center text-xs text-white/70">
+        <span className="text-center text-xs text-fg/70">
           v{state.installedVersion} → v{state.latestVersion}
         </span>
       )}
       {!game.owned && !game.isFree && !state?.installedVersion && (
-        <span className="text-center text-xs text-white/60">Purchases are coming soon.</span>
+        <span className="text-center text-xs text-fg/60">Purchases are coming soon.</span>
       )}
       {error && <span className="rounded-lg bg-red-500/15 px-3 py-2 text-xs text-red-300">{error}</span>}
     </div>
@@ -75,7 +75,7 @@ function ProgressPanel({ gameId, state, large }: { gameId: string; state: Instal
   const canPause = state.status === 'downloading' || state.status === 'verifying'
 
   return (
-    <div className={`flex flex-col gap-2 rounded-xl border border-white/10 bg-panel/90 p-4 backdrop-blur ${large ? 'w-96' : 'w-80'}`}>
+    <div className={`flex flex-col gap-2 rounded-xl border border-fg/10 bg-panel/90 p-4 backdrop-blur ${large ? 'w-96' : 'w-80'}`}>
       <div className="flex items-center justify-between gap-3">
         <div className="min-w-0">
           <div className="text-sm font-semibold">
@@ -102,9 +102,9 @@ function ProgressPanel({ gameId, state, large }: { gameId: string; state: Instal
           </IconButton>
         </div>
       </div>
-      <div className="h-2 overflow-hidden rounded-full bg-white/10">
+      <div className="h-2 overflow-hidden rounded-full bg-fg/10">
         <div
-          className={`h-full rounded-full transition-[width] duration-200 ${paused ? 'bg-white/40' : 'bg-brand'}`}
+          className={`h-full rounded-full transition-[width] duration-200 ${paused ? 'bg-fg/40' : 'bg-brand'}`}
           style={{ width: `${pct}%` }}
         />
       </div>
@@ -125,7 +125,7 @@ function IconButton(props: {
       aria-label={props.label}
       onClick={props.onClick}
       disabled={props.disabled}
-      className="grid size-9 place-items-center rounded-lg bg-white/10 text-white transition hover:bg-white/20 disabled:opacity-30"
+      className="grid size-9 place-items-center rounded-lg bg-fg/10 text-fg transition hover:bg-fg/20 disabled:opacity-30"
     >
       {props.children}
     </button>

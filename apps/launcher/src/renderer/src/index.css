@@ -1,6 +1,9 @@
 @import 'tailwindcss';
 @plugin '@tailwindcss/typography';
 
+/* dark: / light: theo <html data-theme> (lib/theme.ts), không theo media query. */
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *, .scheme-dark, .scheme-dark *));
+
 @theme {
   --font-sans: 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif;
   --font-display: 'Segoe UI Variable Display', 'Segoe UI', system-ui, sans-serif;
@@ -17,6 +20,44 @@
   --color-brand: #d64535;
   --color-brand-hover: #e35a4a;
   --color-on-brand: #ffffff;
+  /* Màu "mực" của chữ và lớp phủ (bg-fg/10, border-fg/20…): trắng trên nền tối, gần đen trên nền sáng. */
+  --color-fg: #ffffff;
+  --scroll-thumb: #2c2c37;
+}
+
+/* Giao diện sáng: giấy ấm + đỏ son đậm hơn một chút để đủ tương phản trên nền sáng. */
+:root[data-theme='light'] {
+  --color-bg: #f5f3ef;
+  --color-rail: #ebe7e1;
+  --color-panel: #ffffff;
+  --color-panel-2: #f0ece6;
+  --color-line: #e0dad2;
+  --color-muted: #6b6772;
+  --color-text: #1a1920;
+  --color-brand: #c23a2b;
+  --color-brand-hover: #a8322a;
+  --color-fg: #17161c;
+  --scroll-thumb: #cfc8bf;
+}
+
+/* Ảnh có hai bản theo giao diện (ví dụ logo launcher). */
+:root[data-theme='light'] .only-dark,
+:root:not([data-theme='light']) .only-light {
+  display: none;
+}
+
+/* Vùng nằm trên ảnh (thẻ game, nút trên banner…): luôn dùng màu tối dù đang ở giao diện sáng. */
+.scheme-dark {
+  --color-bg: #0c0c10;
+  --color-brand: #d64535;
+  --color-brand-hover: #e35a4a;
+  --color-panel: #14141a;
+  --color-panel-2: #1b1b23;
+  --color-line: #26262f;
+  --color-muted: #a3a3ae;
+  --color-text: #ecebef;
+  --color-fg: #ffffff;
+  color: var(--color-text);
 }
 
 html,
@@ -66,7 +107,7 @@ body {
   height: 10px;
 }
 ::-webkit-scrollbar-thumb {
-  background: #2c2c37;
+  background: var(--scroll-thumb);
   border-radius: 8px;
   border: 2px solid var(--color-bg);
 }
