@@ -1,14 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
 import { Navigate, Outlet, Route, Routes, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { WifiOff } from 'lucide-react'
-import { TitleBar, WindowBar } from './components/TitleBar'
+import { WindowBar } from './components/TitleBar'
 import { Rail } from './components/Rail'
-import { useAuth } from './state/auth'
 import { useCatalog } from './state/catalog'
 import { useConfirm } from './state/confirm'
-import { isBusy } from './lib/installStatus'
+import { isInLibrary } from './lib/recent'
 import { lastGame } from './lib/lastGame'
-import Login from './pages/Login'
 import Store from './pages/Store'
 import Library from './pages/Library'
 import GamePage from './pages/GamePage'
@@ -43,7 +41,6 @@ function OfflineBanner(): React.JSX.Element | null {
 }
 
 function Shell(): React.JSX.Element {
-  const { user } = useAuth()
   const { pathname } = useLocation()
   const main = useRef<HTMLElement>(null)
 
@@ -52,11 +49,6 @@ function Shell(): React.JSX.Element {
     main.current?.scrollTo({ top: 0 })
   }, [pathname])
 
-  if (user === undefined) {
-    // Đang khôi phục phiên đăng nhập lần trước.
-    return <div className="grid flex-1 place-items-center text-sm text-muted">Connecting…</div>
-  }
-  if (!user) return <Navigate to="/login" replace />
   return (
     <div className="flex h-full">
       <Rail />
@@ -71,11 +63,11 @@ function Shell(): React.JSX.Element {
   )
 }
 
-/** Mở launcher: quay lại game mở gần nhất, không có thì game đầu tiên của người chơi, không có nữa thì Store. */
+/** Mở launcher: quay lại game mở gần nhất, không có thì game đầu tiên trong Library, không có nữa thì trang Games. */
 function Home(): React.JSX.Element {
-  const { games, installs, loading } = useCatalog()
+  const { games, installs, favorites, loading } = useCatalog()
   if (loading) return <div className="h-full" />
-  const mine = games.filter((g) => g.owned || installs[g.id]?.installedVersion || isBusy(installs[g.id]?.status))
+  const mine = games.filter((g) => isInLibrary(g, installs[g.id], favorites))
   const last = lastGame()
   const pick = mine.find((g) => g.id === last) ?? mine[0]
   return <Navigate to={pick ? `/games/${pick.id}` : '/store'} replace />
@@ -85,16 +77,6 @@ function Home(): React.JSX.Element {
 function LegacyGameRedirect(): React.JSX.Element {
   const { id } = useParams()
   return <Navigate to={id ? `/games/${id}` : '/'} replace />
-}
-
-function LoginScreen(): React.JSX.Element {
-  return (
-    <div className="flex h-full flex-col">
-      <TitleBar />
-      <OfflineBanner />
-      <Login />
-    </div>
-  )
 }
 
 export default function App(): React.JSX.Element {
@@ -124,7 +106,7 @@ export default function App(): React.JSX.Element {
   return (
     <div className="h-full">
       <Routes>
-        <Route path="/login" element={<LoginScreen />} />
+        <Route path="/login" element={<Navigate to="/" replace />} />
         <Route element={<Shell />}>
           <Route index element={<Home />} />
           <Route path="store" element={<Store />} />

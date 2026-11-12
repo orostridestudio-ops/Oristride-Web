@@ -11,6 +11,12 @@ export function rewritePath(pathname: string): string | null {
   return null
 }
 
+/** /data/games.json, /data/news.json → catalog/*.json trên CDN (CMS sinh ra). */
+export function catalogFile(pathname: string): string | null {
+  const m = /^\/data\/(games|news)\.json$/.exec(pathname)
+  return m ? `${CDN_URL}/catalog/${m[1]}.json` : null
+}
+
 export interface LauncherInfo {
   version: string
   /** Link tải thẳng file cài đặt trên CDN. */

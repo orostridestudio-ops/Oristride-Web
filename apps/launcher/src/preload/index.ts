@@ -1,7 +1,7 @@
 import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron'
 import { IPC, type LauncherApi } from '@shared/ipc'
 import type { InstallState } from '@shared/catalog'
-import type { AuthUser, LauncherUpdate } from '@shared/ipc'
+import type { LauncherUpdate } from '@shared/ipc'
 
 const api: LauncherApi = {
   window: {
@@ -31,8 +31,14 @@ const api: LauncherApi = {
     installUpdate: () => ipcRenderer.send(IPC.appInstallUpdate),
     checkUpdate: () => ipcRenderer.invoke(IPC.appCheckUpdate)
   },
-  store: {
-    claim: (id) => ipcRenderer.invoke(IPC.storeClaim, id)
+  library: {
+    favorites: () => ipcRenderer.invoke(IPC.libraryFavorites),
+    setFavorite: (id, on) => ipcRenderer.invoke(IPC.librarySetFavorite, id, on),
+    onFavoritesChanged: (cb) => {
+      const listener = (_: IpcRendererEvent, ids: string[]): void => cb(ids)
+      ipcRenderer.on(IPC.libraryFavoritesChanged, listener)
+      return () => ipcRenderer.removeListener(IPC.libraryFavoritesChanged, listener)
+    }
   },
   catalog: {
     games: () => ipcRenderer.invoke(IPC.catalogGames),
@@ -61,17 +67,6 @@ const api: LauncherApi = {
     get: () => ipcRenderer.invoke(IPC.settingsGet),
     chooseInstallRoot: () => ipcRenderer.invoke(IPC.settingsChooseInstallRoot),
     update: (patch) => ipcRenderer.invoke(IPC.settingsUpdate, patch)
-  },
-  auth: {
-    getUser: () => ipcRenderer.invoke(IPC.authGetUser),
-    onUserChanged: (cb) => {
-      const listener = (_: IpcRendererEvent, user: AuthUser | null): void => cb(user)
-      ipcRenderer.on(IPC.authUserChanged, listener)
-      return () => ipcRenderer.removeListener(IPC.authUserChanged, listener)
-    },
-    signInWithGoogle: () => ipcRenderer.invoke(IPC.authSignInWithGoogle),
-    cancelGoogle: () => ipcRenderer.invoke(IPC.authCancelGoogle),
-    signOut: () => ipcRenderer.invoke(IPC.authSignOut)
   }
 }
 

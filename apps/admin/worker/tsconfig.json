@@ -9,5 +9,5 @@
     "skipLibCheck": true,
     "noEmit": true
   },
-  "include": ["./**/*.ts", "../../../packages/shared/src/manifest.ts", "../../../packages/shared/src/publishRules.ts"]
+  "include": ["./**/*.ts", "../../../packages/shared/src/manifest.ts", "../../../packages/shared/src/publishRules.ts", "../../../packages/shared/src/content.ts"]
 }

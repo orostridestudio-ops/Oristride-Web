@@ -20,7 +20,6 @@ import {
   type InstallRecord
 } from './registry'
 import { freeBytesAt, getInstallRoot } from './settings'
-import { getAccessToken } from './auth'
 
 type JobKind = 'install' | 'verify'
 
@@ -124,7 +123,7 @@ async function titleOf(gameId: string): Promise<string> {
 
 /**
  * Shortcut ngoài Desktop: chạy launcher với --oro-launch=<gameId> (không chạy thẳng exe game),
- * để launcher kiểm tra cập nhật và truyền token đăng nhập như khi bấm CHƠI.
+ * để launcher kiểm tra cập nhật như khi bấm CHƠI.
  */
 async function createDesktopShortcut(gameId: string, installPath: string, manifest: GameManifest): Promise<string | undefined> {
   if (process.platform !== 'win32') return undefined
@@ -285,11 +284,6 @@ export async function startInstall(gameId: string, options: InstallOptions = {})
   if (options.installRoot !== undefined && (typeof options.installRoot !== 'string' || options.installRoot.length > 260)) {
     return fail('Invalid install folder.')
   }
-  // Chỉ cài game đã có trong Library. Game đã cài từ trước (hoặc đang tải dở) thì vẫn cập nhật / tải tiếp được.
-  if (!game.owned && !(await getRecord(gameId)) && !halted.has(gameId)) {
-    return fail(game.isFree ? 'Add this game to your library first.' : 'You don\'t own this game yet.')
-  }
-
   let target: GameManifest
   try {
     target = await fetchManifest(await fetchLatest(gameId))
@@ -388,16 +382,6 @@ export async function openInstallFolder(gameId: string): Promise<ActionResult> {
   return err ? fail(err) : ok
 }
 
-/**
- * Token đăng nhập truyền cho game: access token Supabase của người chơi (JWT, hết hạn sau ~1 giờ).
- * Game kiểm tra bằng cách gọi Supabase `auth.getUser(token)` hoặc xác minh JWT.
- * Nâng cấp sau: đổi sang mã dùng một lần do Edge Function cấp, vì tham số dòng lệnh có thể bị
- * process khác trên máy đọc được.
- */
-async function issueGameToken(): Promise<string | null> {
-  return getAccessToken()
-}
-
 export async function playGame(gameId: string, win: BrowserWindow | null): Promise<ActionResult> {
   if (running.has(gameId)) return ok
   const state = await getState(gameId)
@@ -415,10 +399,8 @@ export async function playGame(gameId: string, win: BrowserWindow | null): Promi
   }
   if (!(await stat(exe).catch(() => null))) return fail(`Missing ${manifest.executable}. Run "Verify files".`)
 
-  const token = await issueGameToken()
-  if (!token) return fail('Your session has expired. Sign out and sign in again.')
-
-  const child = spawn(exe, [`--oro-token=${token}`], {
+  // Không còn tài khoản người chơi: game chạy không cần tham số đăng nhập.
+  const child = spawn(exe, [], {
     cwd: rec.installPath,
     detached: true,
     stdio: 'ignore',

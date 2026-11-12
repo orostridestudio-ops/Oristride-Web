@@ -1,4 +1,4 @@
-import { formatBytes, formatDate, launcherInfo, priceLabel, releaseLabel, type Game, type News } from './data'
+import { formatBytes, formatDate, launcherInfo, releaseLabel, type Game, type News } from './data'
 
 /** Thoát ký tự HTML cho mọi chữ lấy từ database trước khi chèn vào trang. */
 export function esc(s: string | null | undefined): string {
@@ -28,7 +28,7 @@ export function gameCard(g: Game): string {
     <div class="card-body">
       <h3>${esc(g.title)}</h3>
       <p>${esc(g.tagline)}</p>
-      <div class="card-meta"><span>${esc(priceLabel(g))}</span>${g.tags
+      <div class="card-meta"><span>Free</span>${g.tags
         .slice(0, 2)
         .map((t) => `<span>${esc(t)}</span>`)
         .join('')}</div>

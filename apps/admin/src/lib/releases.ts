@@ -1,12 +1,12 @@
 /**
  * Phát hành bản build game từ trình duyệt: quét thư mục → sha256 từng file → chỉ upload file
  * chưa có trên kho → ghi manifest → đổi phiên bản hiện hành. Cùng kết quả với CLI publisher.
- * Mọi thao tác ghi đi qua Worker /api (xem worker/index.ts), kèm token Supabase của admin.
+ * Mọi thao tác ghi đi qua Worker /api (xem worker/index.ts); đăng nhập do Cloudflare Access kiểm tra.
  */
 import { createSHA256 } from 'hash-wasm'
 import type { GameManifest, ManifestFile } from '@shared/manifest'
 import { isExcluded, objectKeyFor } from '@shared/publishRules'
-import { supabase } from './supabase'
+
 
 export interface ReleaseInfo {
   version: string
@@ -31,23 +31,30 @@ export interface PickedBuild {
 
 // ---------- API ----------
 
-async function authHeader(): Promise<string> {
-  const { data } = await supabase.auth.getSession()
-  if (!data.session) throw new Error('You are signed out. Sign in again.')
-  return `Bearer ${data.session.access_token}`
-}
+/*
+ * Đăng nhập do Cloudflare Access lo: cookie của Access tự đi kèm mọi request cùng origin, không cần header.
+ * Phiên Access hết hạn → Access chuyển hướng request sang trang đăng nhập (khác origin).
+ */
+const SIGNED_OUT = 'Could not reach the CMS server. If you have been away for a while, your sign-in may have expired: reload the page.'
 
 export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   const res = await withRetry(async () => {
-    const r = await fetch(`/api/${path}`, {
-      ...init,
-      headers: {
-        authorization: await authHeader(),
-        'content-type': 'application/json',
-        ...init.headers
-      }
-    })
-    if (r.status >= 500) throw new Error(`Server error ${r.status}`)
+    let r: Response
+    try {
+      r = await fetch(`/api/${path}`, {
+        ...init,
+        redirect: 'manual',
+        headers: { 'content-type': 'application/json', ...init.headers }
+      })
+    } catch (err) {
+      if ((err as Error).name === 'AbortError') throw err
+      throw new Error(SIGNED_OUT)
+    }
+    if (r.type === 'opaqueredirect') throw new Error('Your sign-in expired. Reload the page to sign in again.')
+    if (r.status >= 500) {
+      const body = (await r.json().catch(() => ({}))) as { error?: string }
+      throw new Error(body.error ?? `Server error ${r.status}`)
+    }
     return r
   }, init.signal ?? undefined)
   const body = (await res.json().catch(() => ({}))) as T & { error?: string }
@@ -201,12 +208,11 @@ async function pool<T>(items: T[], n: number, fn: (item: T) => Promise<void>): P
 }
 
 /** PUT bằng XHR để có tiến trình upload. onBytes nhận số byte mới gửi thêm. */
-function xhrPut(url: string, body: Blob, auth: string, onBytes: (n: number) => void, signal: AbortSignal): Promise<unknown> {
+function xhrPut(url: string, body: Blob, onBytes: (n: number) => void, signal: AbortSignal): Promise<unknown> {
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest()
     let sent = 0
     xhr.open('PUT', url)
-    xhr.setRequestHeader('authorization', auth)
     xhr.upload.onprogress = (e) => {
       onBytes(e.loaded - sent)
       sent = e.loaded
@@ -226,7 +232,7 @@ function xhrPut(url: string, body: Blob, auth: string, onBytes: (n: number) => v
     }
     xhr.onerror = () => {
       onBytes(-sent)
-      reject(new Error('Network error while uploading'))
+      reject(new Error(`Network error while uploading. ${SIGNED_OUT}`))
     }
     xhr.onabort = () => {
       onBytes(-sent)
@@ -244,7 +250,7 @@ function xhrPut(url: string, body: Blob, auth: string, onBytes: (n: number) => v
 export async function uploadFile(path: string, file: File, onBytes: (n: number) => void, signal: AbortSignal): Promise<void> {
   const base = `/api/${path}`
   if (file.size <= PART_SIZE) {
-    await withRetry(async () => xhrPut(base, file, await authHeader(), onBytes, signal), signal)
+    await withRetry(async () => xhrPut(base, file, onBytes, signal), signal)
     return
   }
   const { uploadId } = await api<{ uploadId: string }>(`${path}/uploads`, { method: 'POST', body: '{}', signal })
@@ -253,7 +259,7 @@ export async function uploadFile(path: string, file: File, onBytes: (n: number) 
     const parts: { partNumber: number; etag: string }[] = []
     for (let n = 1, off = 0; off < file.size; n++, off += PART_SIZE) {
       const part = (await withRetry(
-        async () => xhrPut(`${base}/uploads/${id}/${n}`, file.slice(off, off + PART_SIZE), await authHeader(), onBytes, signal),
+        async () => xhrPut(`${base}/uploads/${id}/${n}`, file.slice(off, off + PART_SIZE), onBytes, signal),
         signal
       )) as { partNumber: number; etag: string }
       parts.push({ partNumber: part.partNumber, etag: part.etag })

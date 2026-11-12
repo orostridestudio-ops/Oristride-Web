@@ -3,7 +3,7 @@ import { Link, useParams } from 'react-router-dom'
 import { ArrowLeft, CheckCircle2, FolderOpen, Loader2, RotateCcw, Trash2, UploadCloud, X } from 'lucide-react'
 import { executableCandidates, nextPatch, VERSION_RE, compareVersions } from '@shared/publishRules'
 import { Banner, Field, inputClass, Toggle } from '../components/Form'
-import { errorText, supabase } from '../lib/supabase'
+import { getGame } from '../lib/content'
 import {
   deleteAllReleases,
   deleteRelease,
@@ -62,15 +62,9 @@ export default function Releases(): React.JSX.Element {
   }, [id])
 
   useEffect(() => {
-    void supabase
-      .from('games')
-      .select('title')
-      .eq('id', id)
-      .single()
-      .then(({ data, error: err }) => {
-        if (err) setError(errorText(err))
-        else setTitle((data as { title: string }).title)
-      })
+    getGame(id)
+      .then((g) => setTitle(g.title))
+      .catch((err: Error) => setError(err.message))
     void load()
   }, [id, load])
 
@@ -197,11 +191,8 @@ export default function Releases(): React.JSX.Element {
     setDone(null)
     try {
       const r = await deleteAllReleases(id)
-      const { error: err } = await supabase.from('games').update({ published: false }).eq('id', id)
-      setDone(
-        `Deleted ${r.deletedVersions} version(s). ${cleanupText(r)} ` +
-          (err ? `Could not hide the game: ${errorText(err)}` : 'The game is now hidden from the Store.')
-      )
+      // Worker tự ẩn game (published = false) khi xoá hết bản build.
+      setDone(`Deleted ${r.deletedVersions} version(s). ${cleanupText(r)} The game is now hidden from the launcher and website.`)
       setConfirmId('')
       await load()
     } catch (err) {
@@ -436,7 +427,7 @@ export default function Releases(): React.JSX.Element {
         <section className="mt-10 rounded-xl border border-red-500/30 p-5">
           <h2 className="mb-1 font-semibold text-red-300">Delete all builds</h2>
           <p className="mb-4 text-sm text-muted">
-            Removes every version of {title} from the CDN and hides the game from the Store. Players who already installed it keep their
+            Removes every version of {title} from the CDN and hides the game from the launcher and website. Players who already installed it keep their
             copy but can no longer download, repair or update it. The game page and who owns it are kept, so you can publish again later.
           </p>
           <div className="flex items-center gap-2">

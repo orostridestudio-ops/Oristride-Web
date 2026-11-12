@@ -18,15 +18,13 @@ Khi phát triển hằng ngày thì không cần phát hành: `npm.cmd run dev` 
 
 ## Thêm một game mới vào launcher (2 bước)
 
-1. **CMS → Games → New game** (hoặc Supabase Table Editor): điền id (chữ thường, gạch ngang, ví dụ
-   `star-quest`), tên, mô tả, ảnh, ảnh chụp màn hình, ngày phát hành, giá. Bật *Visible* khi muốn
-   hiện trong Store.
+1. **CMS → Games → New game**: điền id (chữ thường, gạch ngang, ví dụ `star-quest`), tên, mô tả, ảnh,
+   ảnh chụp màn hình, ngày phát hành. Bật *Visible* khi muốn hiện trong launcher và website.
 2. **Phát hành bản build** bằng publisher với **cùng `id`**:
    `npm.cmd run publish-game -- --game star-quest --version 1.0.0 --dir <thư mục build>`
 
-Tin tức: **Table Editor → `news` → Insert row** (`game_id` để trống = tin chung; đặt
-`published_at` ở tương lai để hẹn giờ đăng). Launcher tự thấy thay đổi trong vòng 1 giờ khi
-cửa sổ đang mở (6 giờ khi nằm dưới khay), hoặc ngay khi mở lại launcher. Cấu trúc bảng: `supabase/migrations/`.
+Tin tức: **CMS → News**. Launcher tự thấy thay đổi trong vòng 1 giờ khi cửa sổ đang mở
+(6 giờ khi nằm dưới khay), hoặc ngay khi mở lại launcher.
 
 ## Publisher
 
@@ -68,8 +66,8 @@ npm run samples -- --clean --publish first
 ```
 
 Lệnh trên tạo 2 game giả theo bố cục build Unity tại `<ORO_WORK_DIR>/samples` (mỗi game 2 phiên bản) và phát hành
-bản đầu của mỗi game lên dev-cdn. File `.exe` giả mở một cửa sổ hiện phiên bản và token
-nhận được qua `--oro-token=...`, và ghi lại mỗi lần chạy vào `launch-log.txt`.
+bản đầu của mỗi game lên dev-cdn, kèm `catalog/games.json` mẫu để launcher bản dev hiện 2 game này. File `.exe`
+giả mở một cửa sổ hiện phiên bản, và ghi lại mỗi lần chạy vào `launch-log.txt`.
 
 Để test cập nhật, phát hành bản thứ hai:
 

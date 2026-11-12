@@ -1,6 +1,7 @@
 import { app, BrowserWindow, ipcMain, type IpcMainEvent, type IpcMainInvokeEvent } from 'electron'
 import { IPC, type AppInfo } from '@shared/ipc'
-import { claimFreeGame, getGames, getNews } from './services/catalog'
+import { getGames, getNews } from './services/catalog'
+import { getFavorites, setFavorite } from './services/favorites'
 import { CDN_URL } from './services/config'
 import {
   cancelInstall,
@@ -17,12 +18,6 @@ import { requestQuit } from './services/shell'
 import { checkLauncherUpdate, getUpdateState, installUpdateNow } from './services/updater'
 import { prepareInstall } from './services/installs'
 import type { InstallOptions } from '@shared/ipc'
-import {
-  cancelGoogleSignIn,
-  getCurrentUser,
-  signInWithGoogle,
-  signOut
-} from './services/auth'
 
 function str(value: unknown, max = 320): string {
   if (typeof value !== 'string' || value.length > max) throw new Error('Invalid argument')
@@ -59,7 +54,8 @@ export function registerIpc(): void {
 
   ipcMain.handle(IPC.catalogGames, () => getGames())
   ipcMain.handle(IPC.catalogNews, () => getNews())
-  ipcMain.handle(IPC.storeClaim, (_e, id) => claimFreeGame(gameIdArg(id)))
+  ipcMain.handle(IPC.libraryFavorites, () => getFavorites())
+  ipcMain.handle(IPC.librarySetFavorite, (_e, id, on) => setFavorite(gameIdArg(id), on === true))
 
   ipcMain.handle(IPC.installStates, () => getInstallStates())
   ipcMain.handle(IPC.installStart, (_e, id, opts) => {
@@ -91,9 +87,4 @@ export function registerIpc(): void {
 
   ipcMain.handle(IPC.settingsGet, () => getSettings())
   ipcMain.handle(IPC.settingsChooseInstallRoot, (e) => chooseInstallRoot(winOf(e)))
-
-  ipcMain.handle(IPC.authGetUser, () => getCurrentUser())
-  ipcMain.handle(IPC.authSignInWithGoogle, (e) => signInWithGoogle(winOf(e)))
-  ipcMain.handle(IPC.authCancelGoogle, () => cancelGoogleSignIn())
-  ipcMain.handle(IPC.authSignOut, () => signOut())
 }

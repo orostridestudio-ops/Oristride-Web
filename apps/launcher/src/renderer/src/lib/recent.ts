@@ -1,9 +1,9 @@
 import type { GameInfo, InstallState } from '@shared/catalog'
 import { isBusy } from './installStatus'
 
-/** Game người chơi đang có: đã sở hữu, đã cài, hoặc đang tải. */
-export function isInLibrary(game: GameInfo, state?: InstallState): boolean {
-  return game.owned || Boolean(state?.installedVersion) || isBusy(state?.status)
+/** Game trong Library: đã cài, đang tải, hoặc được đánh dấu yêu thích. */
+export function isInLibrary(game: GameInfo, state: InstallState | undefined, favorites: Set<string>): boolean {
+  return favorites.has(game.id) || Boolean(state?.installedVersion) || isBusy(state?.status)
 }
 
 /**

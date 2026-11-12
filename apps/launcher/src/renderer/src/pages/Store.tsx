@@ -6,22 +6,24 @@ import { useCatalog } from '../state/catalog'
 import { GameArt } from '../components/GameArt'
 import { NewsList } from '../components/NewsList'
 import { PlayButton } from '../components/PlayButton'
-import { PriceTag, isComingSoon, releaseLabel } from '../components/StoreBits'
+import { FavoriteButton, isComingSoon, releaseLabel } from '../components/StoreBits'
+import { QuickAction } from '../components/QuickAction'
+import { formatBytes } from '../lib/format'
 
 const ROTATE_MS = 9000
 
-type Filter = 'all' | 'free' | 'soon' | 'new'
+type Filter = 'all' | 'available' | 'installed' | 'soon'
 
 const FILTERS: { key: Filter; label: string }[] = [
   { key: 'all', label: 'All games' },
-  { key: 'new', label: 'Not in your library' },
-  { key: 'free', label: 'Free' },
+  { key: 'available', label: 'Ready to download' },
+  { key: 'installed', label: 'Installed' },
   { key: 'soon', label: 'Coming soon' }
 ]
 
 const fold = (s: string): string => s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/gi, 'd').toLowerCase()
 
-/** Store: game nổi bật + lưới poster mọi game của studio (nhận / mua) + tin mới. */
+/** Trang Games: game nổi bật + danh sách mọi game của studio (tải về ngay trên thẻ, bấm tim để thêm vào Library) + tin mới. */
 export default function Store(): React.JSX.Element {
   const { games, installs, news, loading } = useCatalog()
   const [filter, setFilter] = useState<Filter>('all')
@@ -43,18 +45,16 @@ export default function Store(): React.JSX.Element {
     return [...count.values()].sort((a, b) => b.n - a.n || a.label.localeCompare(b.label))
   }, [games])
 
-  const inLibrary = (g: GameInfo): boolean => g.owned || Boolean(installs[g.id]?.installedVersion)
-
   const list = useMemo(() => {
     const q = fold(query.trim())
     return games
       .filter((g) =>
-        filter === 'free'
-          ? g.isFree
-          : filter === 'soon'
-            ? isComingSoon(g)
-            : filter === 'new'
-              ? !(g.owned || installs[g.id]?.installedVersion)
+        filter === 'soon'
+          ? isComingSoon(g)
+          : filter === 'installed'
+            ? Boolean(installs[g.id]?.installedVersion)
+            : filter === 'available'
+              ? !isComingSoon(g)
               : true
       )
       .filter((g) => !tag || g.tags.some((t) => fold(t) === fold(tag)))
@@ -82,14 +82,14 @@ export default function Store(): React.JSX.Element {
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <div className="text-xs font-semibold tracking-[0.25em] text-brand uppercase">Orostride Studio</div>
-          <h1 className="mt-1 font-display text-4xl font-black tracking-tight">Store</h1>
+          <h1 className="mt-1 font-display text-4xl font-black tracking-tight">Games</h1>
         </div>
         <div className="relative w-80">
           <Search size={16} className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-muted" />
           <input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search the store"
+            placeholder="Search games"
             className="w-full rounded-full border border-line bg-panel py-2.5 pr-9 pl-11 text-sm outline-none focus:border-brand"
           />
           {query && (
@@ -158,14 +158,14 @@ export default function Store(): React.JSX.Element {
               ? `No games match "${query}".`
               : tag
                 ? `No ${tag} games match these filters yet.`
-                : filter === 'new'
-                  ? "You've got every game we've made so far."
+                : filter === 'installed'
+                  ? "You haven't installed any games yet."
                   : 'Nothing here yet.'}
           </div>
         ) : (
           <div className="grid grid-cols-[repeat(auto-fill,minmax(190px,1fr))] gap-6">
             {list.map((g) => (
-              <Poster key={g.id} game={g} owned={inLibrary(g)} installed={Boolean(installs[g.id]?.installedVersion)} />
+              <Poster key={g.id} game={g} />
             ))}
           </div>
         )}
@@ -240,27 +240,40 @@ function Spotlight({ games }: { games: GameInfo[] }): React.JSX.Element {
   )
 }
 
-/** Poster dọc: ảnh bìa, tên, thể loại, giá / đã có. */
-function Poster({ game, owned, installed }: { game: GameInfo; owned: boolean; installed: boolean }): React.JSX.Element {
+/** Poster dọc: ảnh bìa, tên, thể loại; nút tim (yêu thích) và nút tải / chơi ngay trên thẻ. */
+function Poster({ game }: { game: GameInfo }): React.JSX.Element {
+  const { installs } = useCatalog()
+  const state = installs[game.id]
+  const installed = Boolean(state?.installedVersion)
+  const sub = [game.tags.slice(0, 2).join(' · ') || releaseLabel(game), !installed && game.sizeBytes ? formatBytes(game.sizeBytes) : null]
+    .filter(Boolean)
+    .join(' · ')
   return (
-    <Link to={`/games/${game.id}`} className="group flex flex-col gap-3">
-      <div className="relative aspect-[3/4] overflow-hidden rounded-2xl border border-fg/5 transition duration-300 group-hover:-translate-y-1 group-hover:border-brand/60 group-hover:shadow-2xl group-hover:shadow-black/60">
+    <div className="group flex flex-col gap-3">
+      <Link
+        to={`/games/${game.id}`}
+        className="relative block aspect-[3/4] overflow-hidden rounded-2xl border border-fg/5 transition duration-300 group-hover:-translate-y-1 group-hover:border-brand/60 group-hover:shadow-2xl group-hover:shadow-black/60"
+      >
         <GameArt game={game} variant="cover" className="absolute inset-0 size-full transition duration-500 group-hover:scale-105" />
-        <div className="absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-black/70 to-transparent" />
+        <div className="absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-black/80 to-transparent" />
         <div className="absolute top-3 right-3">
-          {owned ? (
-            <span className="inline-flex items-center gap-1 rounded-full bg-black/60 px-2.5 py-1 text-xs font-semibold text-emerald-300 backdrop-blur">
-              <Check size={12} /> {installed ? 'Installed' : 'In library'}
-            </span>
-          ) : (
-            <PriceTag game={game} />
-          )}
+          <FavoriteButton gameId={game.id} />
         </div>
-      </div>
+        {installed && (
+          <span className="absolute top-3 left-3 inline-flex items-center gap-1 rounded-full bg-black/60 px-2.5 py-1 text-xs font-semibold text-emerald-300 backdrop-blur">
+            <Check size={12} /> Installed
+          </span>
+        )}
+        <div className="absolute right-3 bottom-3" onClick={(e) => e.preventDefault()}>
+          <QuickAction game={game} state={state} />
+        </div>
+      </Link>
       <div className="px-1">
-        <div className="truncate font-semibold group-hover:text-brand">{game.title}</div>
-        <div className="truncate text-xs text-muted">{game.tags.slice(0, 2).join(' · ') || releaseLabel(game)}</div>
+        <Link to={`/games/${game.id}`} className="block truncate font-semibold hover:text-brand">
+          {game.title}
+        </Link>
+        <div className="truncate text-xs text-muted">{sub}</div>
       </div>
-    </Link>
+    </div>
   )
 }

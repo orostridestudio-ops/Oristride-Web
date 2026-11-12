@@ -7,9 +7,9 @@
 | App | Electron 45 + React 19 + Tailwind 4, TypeScript, build bằng electron-vite |
 | Đóng gói / tự cập nhật | electron-builder (NSIS .exe) + electron-updater |
 | Kho file game | Cloudflare R2 (dev: file server chạy trên máy) |
-| Backend | Supabase (tài khoản, game, quyền sở hữu, tin tức); CMS và website đọc/ghi cùng project |
+| Dữ liệu game, tin tức | File JSON trên R2: CMS lưu ở bucket riêng `orostride-cms`, sinh `catalog/*.json` công khai cho launcher và website |
 | Engine game | Unity, mỗi game < 2 GB |
-| Đăng nhập | Supabase Auth, **chỉ Google** (launcher và CMS) — xem [AUTH.md](AUTH.md) |
+| Đăng nhập | Người chơi: **không cần tài khoản** (game đều miễn phí). CMS: Cloudflare Access — xem [CMS.md](CMS.md) |
 
 ## Cấu trúc thư mục
 
@@ -24,30 +24,29 @@ E:\Launcher
 │     │  ├─ ipc.ts                Đăng ký các handler IPC
 │     │  └─ services/
 │     │     ├─ config.ts          Địa chỉ kho (ORO_CDN_URL, gắn lúc build), số luồng tải, số lần thử lại
-│     │     ├─ catalog.ts         Game/tin tức/quyền sở hữu từ Supabase (+ cache khi mất mạng) + bản mới nhất từ kho
+│     │     ├─ catalog.ts         catalog/*.json từ CDN (ETag, cache khi mất mạng) + bản mới nhất từ kho
 │     │     ├─ cdn.ts             Đọc latest.json / manifest.json từ kho
 │     │     ├─ patcher.ts         PatchJob: kiểm tra → tải (Range, thử lại, sha256) → cài
-│     │     ├─ installs.ts        Điều phối job, trạng thái game, chơi (truyền token), gỡ
+│     │     ├─ installs.ts        Điều phối job, trạng thái game, chơi, gỡ
 │     │     ├─ registry.ts        installs.json: game nào đã cài, bản nào, ở đâu
 │     │     ├─ settings.ts        settings.json: thư mục cài, dung lượng trống
 │     │     ├─ paths.ts           safeJoin: chặn đường dẫn độc hại trong manifest
 │     │     ├─ shell.ts           Khay hệ thống, thông báo Windows, tiến trình taskbar, hỏi khi thoát
 │     │     ├─ windowState.ts     Nhớ kích thước / vị trí cửa sổ
-│     │     ├─ auth.ts            Supabase Auth (Google), phiên mã hoá, dùng phiên đã lưu khi mất mạng
+│     │     ├─ favorites.ts       favorites.json: game yêu thích (Library = đã cài + yêu thích)
 │     │     └─ updater.ts         Tự cập nhật launcher
 │     ├─ preload/                 Cầu nối an toàn: expose `window.launcher`
 │     └─ renderer/                Giao diện React
 │        └─ src/{components,pages,state,lib}
 ├─ apps/admin/                    CMS (React) + Cloudflare Worker: admin.orostride.com
-├─ apps/web/                      Website studio + trang tài khoản: orostride.com
-├─ packages/shared/               Kiểu dữ liệu và quy tắc phát hành dùng chung (catalog, manifest, IPC)
+├─ apps/web/                      Website studio: orostride.com
+├─ packages/shared/               Kiểu dữ liệu và quy tắc dùng chung (content, catalog, manifest, IPC)
 ├─ tools/
 │  ├─ publisher/                  CLI: thư mục build → manifest → upload (dev-cdn / R2), rollback, release launcher
 │  ├─ dev-cdn/                    File server local thay cho R2 (Range, giới hạn tốc độ)
-│  ├─ sample-games/               Sinh build giả bố cục Unity + exe giả nhận token
+│  ├─ sample-games/               Sinh build giả bố cục Unity + catalog mẫu cho dev-cdn
 │  └─ branding/                   Dựng logo và icon
-├─ supabase/                      Migrations SQL, seed, mẫu email (đang không dùng)
-└─ docs/                          ARCHITECTURE.md, PUBLISHING.md, AUTH.md, CMS.md
+└─ docs/                          ARCHITECTURE.md, PUBLISHING.md, CMS.md
 ```
 
 Nguyên tắc: **renderer không bao giờ đụng trực tiếp vào file hay mạng**. Mọi việc nặng
@@ -62,6 +61,8 @@ games/<gameId>/latest.json                 → { version, manifestKey }
 games/<gameId>/<version>/manifest.json     → danh sách file + sha256 + size
 files/<2 ký tự đầu của hash>/<sha256>      → nội dung file, đặt tên theo hash
 launcher/latest.yml, launcher/*.exe        → kênh tự cập nhật launcher
+catalog/games.json, catalog/news.json      → danh sách game / tin tức (CMS sinh ra)
+media/…                                    → ảnh (CMS upload)
 ```
 
 File được lưu **theo hash** nên phiên bản mới chỉ upload những file thực sự thay đổi, và
@@ -91,7 +92,5 @@ manifest độc hại không thể ghi ra ngoài thư mục game.
 
 ## Mở game Unity
 
-Launcher chạy `<thư mục cài>/<executable>` với tham số `--oro-token=<token>`.
-Trong Unity đọc bằng `System.Environment.GetCommandLineArgs()`.
-Lưu ý: tham số dòng lệnh có thể bị process khác trên máy nhìn thấy, nên token nên là
-**token ngắn hạn, dùng một lần**; game đổi nó lấy phiên đăng nhập thật qua backend.
+Launcher chạy `<thư mục cài>/<executable>` không kèm tham số nào (không còn tài khoản người chơi, nên
+không còn token đăng nhập).

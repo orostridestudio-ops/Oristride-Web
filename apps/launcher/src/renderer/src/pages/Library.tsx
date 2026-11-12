@@ -1,15 +1,16 @@
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Loader2, Search, ShoppingBag, X } from 'lucide-react'
+import { Gamepad2, Search, X } from 'lucide-react'
 import type { GameInfo, InstallState } from '@shared/catalog'
 import { useCatalog } from '../state/catalog'
 import { GameArt } from '../components/GameArt'
 import { formatBytes } from '../lib/format'
 import { isBusy, statusLabel } from '../lib/installStatus'
 import { isInLibrary, sortByRecent } from '../lib/recent'
-import { useGameAction } from '../lib/useGameAction'
+import { FavoriteButton } from '../components/StoreBits'
+import { QuickAction } from '../components/QuickAction'
 
-type Filter = 'all' | 'installed' | 'not-installed' | 'updates'
+type Filter = 'all' | 'installed' | 'favorites' | 'updates'
 type Sort = 'recent' | 'name'
 
 const fold = (s: string): string => s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/gi, 'd').toLowerCase()
@@ -26,9 +27,9 @@ function playedLabel(iso?: string): string {
   return `Played ${new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}`
 }
 
-/** Library: mọi game của người chơi — game vừa chơi ở trên cùng, mỗi thẻ có nút chơi ngay. */
+/** Library: game đã cài / đang tải và game yêu thích — game vừa chơi ở trên cùng, mỗi thẻ có nút chơi ngay. */
 export default function Library(): React.JSX.Element {
-  const { games, installs, loading } = useCatalog()
+  const { games, installs, favorites, loading } = useCatalog()
   const [filter, setFilter] = useState<Filter>('all')
   const [sort, setSort] = useState<Sort>('recent')
   const [query, setQuery] = useState('')
@@ -36,10 +37,10 @@ export default function Library(): React.JSX.Element {
   const mine = useMemo(
     () =>
       sortByRecent(
-        games.filter((g) => isInLibrary(g, installs[g.id])),
+        games.filter((g) => isInLibrary(g, installs[g.id], favorites)),
         installs
       ),
-    [games, installs]
+    [games, installs, favorites]
   )
   const recent = mine.filter((g) => installs[g.id]?.lastPlayedAt).slice(0, 3)
 
@@ -50,15 +51,15 @@ export default function Library(): React.JSX.Element {
       .filter((g) =>
         filter === 'installed'
           ? installed(g)
-          : filter === 'not-installed'
-            ? !installed(g)
+          : filter === 'favorites'
+            ? favorites.has(g.id)
             : filter === 'updates'
               ? installs[g.id]?.status === 'update-available'
               : true
       )
       .filter((g) => !q || fold(g.title).includes(q))
     return sort === 'name' ? [...out].sort((a, b) => a.title.localeCompare(b.title)) : out
-  }, [mine, installs, filter, sort, query])
+  }, [mine, installs, favorites, filter, sort, query])
 
   if (loading) return <div className="p-10 pt-8 text-muted">Loading…</div>
 
@@ -66,13 +67,13 @@ export default function Library(): React.JSX.Element {
     return (
       <div className="grid h-full place-items-center p-8">
         <div className="flex flex-col items-center gap-4 text-center">
-          <ShoppingBag size={44} className="text-muted" />
+          <Gamepad2 size={44} className="text-muted" />
           <div>
             <div className="font-display text-2xl font-bold">Your library is empty</div>
-            <p className="mt-1 text-sm text-muted">Get a game from the Store and it shows up here.</p>
+            <p className="mt-1 text-sm text-muted">Games you install or mark as a favorite (♥) show up here.</p>
           </div>
           <Link to="/store" className="rounded-xl bg-brand px-5 py-2.5 text-sm font-bold text-on-brand hover:bg-brand-hover">
-            Browse the Store
+            Browse games
           </Link>
         </div>
       </div>
@@ -83,7 +84,7 @@ export default function Library(): React.JSX.Element {
   const filters: { key: Filter; label: string }[] = [
     { key: 'all', label: `All (${mine.length})` },
     { key: 'installed', label: 'Installed' },
-    { key: 'not-installed', label: 'Not installed' },
+    ...(favorites.size ? [{ key: 'favorites' as const, label: 'Favorites' }] : []),
     ...(updates ? [{ key: 'updates' as const, label: `Updates (${updates})` }] : [])
   ]
 
@@ -209,6 +210,9 @@ function GameCard({ game, state, big = false }: { game: GameInfo; state?: Instal
           <div className={`h-full ${state?.status === 'paused' ? 'bg-fg/40' : 'bg-brand'}`} style={{ width: `${pct}%` }} />
         </div>
       )}
+      <div className="absolute top-3 right-3">
+        <FavoriteButton gameId={game.id} />
+      </div>
       <div className="pointer-events-none absolute inset-x-0 bottom-0 flex items-end justify-between gap-3 p-4">
         <div className="min-w-0">
           <div className={`truncate font-display font-bold ${big ? 'text-2xl' : 'text-base'}`}>{game.title}</div>
@@ -219,36 +223,5 @@ function GameCard({ game, state, big = false }: { game: GameInfo; state?: Instal
         </div>
       </div>
     </div>
-  )
-}
-
-/** Nút nhỏ trên thẻ: Play / Install / Update…; đang tải thì bấm để mở trang game (có tạm dừng / huỷ). */
-function QuickAction({ game, state }: { game: GameInfo; state?: InstallState }): React.JSX.Element | null {
-  const action = useGameAction(game, state)
-  if (isBusy(state?.status)) {
-    return (
-      <Link to={`/games/${game.id}`} className="rounded-lg bg-black/50 px-3 py-1.5 text-xs font-semibold backdrop-blur hover:bg-black/70">
-        View
-      </Link>
-    )
-  }
-  const { label, Icon, run, pending, passive } = action
-  if (!run && !passive) return null
-  return (
-    <button
-      onClick={run ? () => void run() : undefined}
-      disabled={pending || !run}
-      title={action.error ?? undefined}
-      className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-bold tracking-wider transition ${
-        passive ? 'cursor-default bg-fg/15 text-fg' : 'bg-brand text-on-brand hover:bg-brand-hover'
-      }`}
-    >
-      {pending ? (
-        <Loader2 size={14} className="animate-spin" />
-      ) : (
-        <Icon size={14} fill={state?.status === 'installed' ? 'currentColor' : 'none'} />
-      )}
-      {label}
-    </button>
   )
 }

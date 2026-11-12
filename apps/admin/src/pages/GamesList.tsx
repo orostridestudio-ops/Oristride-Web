@@ -1,9 +1,8 @@
 import { useEffect, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
-import { CloudUpload, Loader2, Plus, Sparkles, Star } from 'lucide-react'
+import { Loader2, Plus, Sparkles, Star } from 'lucide-react'
 import { Banner } from '../components/Form'
-import { errorText, supabase, type GameRow } from '../lib/supabase'
-import { moveOldMedia, scanOldMedia, type MoveScan } from '../lib/moveMedia'
+import { listGames, type GameRow } from '../lib/content'
 import { planCleanup, runCleanup, type CleanupPlan } from '../lib/cleanupMedia'
 import { fmtBytes } from '../lib/releases'
 
@@ -13,14 +12,11 @@ export default function GamesList(): React.JSX.Element {
   const notice = (useLocation().state as { notice?: string } | null)?.notice
 
   useEffect(() => {
-    void supabase
-      .from('games')
-      .select('*')
-      .order('sort_order')
-      .order('title')
-      .then(({ data, error: err }) => {
-        if (err) setError(errorText(err))
-        setRows((data as GameRow[]) ?? [])
+    listGames()
+      .then(setRows)
+      .catch((err: Error) => {
+        setError(err.message)
+        setRows([])
       })
   }, [])
 
@@ -36,7 +32,7 @@ export default function GamesList(): React.JSX.Element {
         </Link>
       </div>
       <p className="mb-4 text-sm text-muted">
-        Edit what players see in the Store. Open a game and use <b className="text-white">Builds &amp; releases</b> to upload a new build.
+        Edit what players see in the launcher and on orostride.com. Open a game and use <b className="text-white">Builds &amp; releases</b> to upload a new build.
       </p>
       {error && <Banner kind="error">{error}</Banner>}
       {notice && (
@@ -44,7 +40,6 @@ export default function GamesList(): React.JSX.Element {
           <Banner kind="ok">{notice}</Banner>
         </div>
       )}
-      <MoveMediaBanner />
       {rows === null ? (
         <Loader2 className="animate-spin text-muted" />
       ) : (
@@ -84,67 +79,12 @@ export default function GamesList(): React.JSX.Element {
   )
 }
 
-/** Còn ảnh trên Supabase Storage (băng thông có hạn) → một nút chuyển hết sang CDN. Không còn thì không hiện gì. */
-function MoveMediaBanner(): React.JSX.Element | null {
-  const [scan, setScan] = useState<MoveScan | null>(null)
-  const [progress, setProgress] = useState<string | null>(null)
-  const [result, setResult] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null)
-
-  useEffect(() => {
-    void scanOldMedia()
-      .then(setScan)
-      .catch(() => setScan(null))
-  }, [])
-
-  const run = async (): Promise<void> => {
-    if (!scan) return
-    setResult(null)
-    setProgress(`0 / ${scan.count}`)
-    try {
-      const n = await moveOldMedia(scan, (d, t) => setProgress(`${d} / ${t}`))
-      setResult({ kind: 'ok', text: `Moved ${n} image${n === 1 ? '' : 's'} to the CDN. The launcher and website pick up the new links within a few minutes.` })
-      setScan(await scanOldMedia())
-    } catch (err) {
-      setResult({ kind: 'error', text: `${(err as Error).message} Images moved so far are saved; click again to continue.` })
-      setScan(await scanOldMedia().catch(() => scan))
-    } finally {
-      setProgress(null)
-    }
-  }
-
-  if (result && (!scan || scan.count === 0)) {
-    return (
-      <div className="mb-4">
-        <Banner kind={result.kind}>{result.text}</Banner>
-      </div>
-    )
-  }
-  if (!scan || scan.count === 0) return null
-  return (
-    <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-400/30 bg-amber-400/10 px-4 py-3 text-sm">
-      <div>
-        <b>{scan.count} image{scan.count === 1 ? ' is' : 's are'} still stored on Supabase.</b> Supabase's free plan only includes about 5 GB of
-        image traffic a month. Move them to the CDN (free traffic, also compressed to WebP).
-        {result && <div className={`mt-1 ${result.kind === 'error' ? 'text-red-300' : 'text-emerald-300'}`}>{result.text}</div>}
-      </div>
-      <button
-        onClick={() => void run()}
-        disabled={progress !== null}
-        className="flex shrink-0 items-center gap-2 rounded-lg bg-brand px-4 py-2 font-semibold text-white hover:bg-brand-hover disabled:opacity-60"
-      >
-        {progress !== null ? <Loader2 size={16} className="animate-spin" /> : <CloudUpload size={16} />}
-        {progress !== null ? `Moving… ${progress}` : 'Move images to the CDN'}
-      </button>
-    </div>
-  )
-}
-
 /** Dọn kho: ảnh đã thay / gỡ trên CMS và file game của các bản đã xoá. Quét trước (chỉ đếm), xác nhận rồi mới xoá. */
 function CleanupImages(): React.JSX.Element {
   const [busy, setBusy] = useState<'scan' | 'delete' | null>(null)
   const [plan, setPlan] = useState<CleanupPlan | null>(null)
   const [result, setResult] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null)
-  const images = plan ? plan.cdn.unused + plan.supabasePaths.length : 0
+  const images = plan ? plan.cdn.unused : 0
   const total = plan ? images + plan.files.deletedFiles : 0
 
   const scan = async (): Promise<void> => {
@@ -163,7 +103,7 @@ function CleanupImages(): React.JSX.Element {
     if (!plan) return
     setBusy('delete')
     try {
-      const r = await runCleanup(plan)
+      const r = await runCleanup()
       setResult({
         kind: 'ok',
         text: `Deleted ${r.deleted} unused file${r.deleted === 1 ? '' : 's'}${r.freedBytes ? ` and freed ${fmtBytes(r.freedBytes)} on the CDN` : ''}.`
@@ -208,7 +148,7 @@ function CleanupImages(): React.JSX.Element {
                   {plan.cdn.unused > 0 && <> ({fmtBytes(plan.cdn.freedBytes)})</>}
                 </b>
               )}
-              {plan.supabasePaths.length > 0 && <>, including {plan.supabasePaths.length} old ones on Supabase</>}. Images in use (
+              . Images in use (
               {plan.cdn.inUse}) and the files of every published version are kept. Deleting can't be undone.
             </>
           )}

@@ -19,18 +19,15 @@ export const IPC = {
   gamePlay: 'game:play',
   settingsGet: 'settings:get',
   settingsChooseInstallRoot: 'settings:choose-install-root',
-  authGetUser: 'auth:get-user',
-  authUserChanged: 'auth:user-changed',
-  authSignInWithGoogle: 'auth:sign-in-google',
-  authCancelGoogle: 'auth:cancel-google',
-  authSignOut: 'auth:sign-out',
+  libraryFavorites: 'library:favorites',
+  librarySetFavorite: 'library:set-favorite',
+  libraryFavoritesChanged: 'library:favorites-changed',
   settingsUpdate: 'settings:update',
   installPrepare: 'install:prepare',
   installChooseFolder: 'install:choose-folder',
   appNavigate: 'app:navigate',
   appQuit: 'app:quit',
   appConfirmQuit: 'app:confirm-quit',
-  storeClaim: 'store:claim',
   appUpdateState: 'app:update-state',
   appUpdateChanged: 'app:update-changed',
   appInstallUpdate: 'app:install-update',
@@ -65,15 +62,6 @@ export interface InstallPlan {
 export interface InstallOptions {
   installRoot?: string
   desktopShortcut?: boolean
-}
-
-/** Thông tin người chơi hiển thị trong launcher (không chứa token). */
-export interface AuthUser {
-  id: string
-  email: string
-  displayName: string
-  avatarUrl?: string
-  provider: string
 }
 
 
@@ -119,9 +107,12 @@ export interface LauncherApi {
     /** Hỏi CDN ngay có bản launcher mới không (nút trong Settings). */
     checkUpdate(): Promise<UpdateCheckResult>
   }
-  store: {
-    /** Nhận game miễn phí vào Library. */
-    claim(gameId: string): Promise<ActionResult>
+  library: {
+    /** Id các game người chơi đánh dấu yêu thích (lưu trên máy). */
+    favorites(): Promise<string[]>
+    /** Bật / tắt yêu thích; trả về danh sách mới. */
+    setFavorite(gameId: string, favorite: boolean): Promise<string[]>
+    onFavoritesChanged(cb: (ids: string[]) => void): () => void
   }
   catalog: {
     games(): Promise<GameInfo[]>
@@ -150,14 +141,5 @@ export interface LauncherApi {
     get(): Promise<AppSettings>
     chooseInstallRoot(): Promise<AppSettings>
     update(patch: Partial<Pick<AppSettings, 'closeToTray'>>): Promise<AppSettings>
-  }
-  auth: {
-    /** Người chơi đang đăng nhập (đã khôi phục phiên từ lần trước nếu còn hạn), hoặc null. */
-    getUser(): Promise<AuthUser | null>
-    onUserChanged(cb: (user: AuthUser | null) => void): () => void
-    /** Mở trình duyệt để đăng nhập Google; resolve khi xong, bị huỷ, hoặc hết 5 phút. */
-    signInWithGoogle(): Promise<ActionResult>
-    cancelGoogle(): Promise<void>
-    signOut(): Promise<void>
   }
 }

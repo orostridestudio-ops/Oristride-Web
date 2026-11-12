@@ -1,5 +1,5 @@
 // "Game" giả để test launcher: mở cửa sổ hiển thị tên game, phiên bản (đọc từ game-info.txt
-// cạnh file exe) và các tham số launcher truyền vào, đặc biệt là --oro-token=...
+// cạnh file exe) và các tham số được truyền vào (launcher hiện không truyền tham số nào).
 // Biên dịch bằng csc.exe có sẵn trên Windows (.NET Framework 4, cú pháp C# 5).
 using System;
 using System.Collections.Generic;
@@ -28,18 +28,12 @@ static class FakeGame
         string version = info.ContainsKey("version") ? info["version"] : "?";
         string accent = info.ContainsKey("accent") ? info["accent"] : "#ff5a36";
 
-        string token = null;
-        foreach (string a in args)
-        {
-            if (a.StartsWith("--oro-token=")) token = a.Substring("--oro-token=".Length);
-        }
-
-        // Ghi lại lần chạy để test tự động có thể kiểm tra token đã được truyền đúng.
+        // Ghi lại mỗi lần chạy (để test tự động kiểm tra game đã được mở).
         try
         {
             File.AppendAllText(Path.Combine(dir, "launch-log.txt"),
-                string.Format("{0:o}\tversion={1}\ttoken={2}\targs={3}{4}",
-                    DateTime.Now, version, token ?? "(none)", string.Join(" ", args), Environment.NewLine));
+                string.Format("{0:o}\tversion={1}\targs={2}{3}",
+                    DateTime.Now, version, string.Join(" ", args), Environment.NewLine));
         }
         catch (Exception) { }
 
@@ -74,16 +68,6 @@ static class FakeGame
             AutoSize = true,
             Location = new Point(44, 120)
         };
-        var tokenLabel = new Label
-        {
-            Text = token != null ? "Token từ launcher: " + token : "Không nhận được token (game được mở trực tiếp, không qua launcher)",
-            Font = new Font("Consolas", 11),
-            ForeColor = token != null ? Color.FromArgb(110, 231, 160) : Color.FromArgb(250, 160, 90),
-            AutoSize = false,
-            Width = 640,
-            Height = 60,
-            Location = new Point(44, 180)
-        };
         var argsLabel = new Label
         {
             Text = "Tham số: " + (args.Length > 0 ? string.Join(" ", args) : "(không có)"),
@@ -92,13 +76,12 @@ static class FakeGame
             AutoSize = false,
             Width = 640,
             Height = 60,
-            Location = new Point(44, 250)
+            Location = new Point(44, 180)
         };
 
         form.Controls.Add(bar);
         form.Controls.Add(heading);
         form.Controls.Add(sub);
-        form.Controls.Add(tokenLabel);
         form.Controls.Add(argsLabel);
         Application.Run(form);
     }

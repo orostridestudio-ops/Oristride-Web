@@ -4,13 +4,13 @@ import { ArrowLeft, Loader2, Trash2, UploadCloud } from 'lucide-react'
 import { Banner, Field, inputClass, Toggle } from '../components/Form'
 import { ImageField } from '../components/ImageField'
 import { ScreenshotsField } from '../components/ScreenshotsField'
-import { errorText, minorUnits, supabase, type GameRow } from '../lib/supabase'
+import { getGame, saveGame, type GameDraft } from '../lib/content'
 import { deleteGamePermanently } from '../lib/deleteGame'
 import { fmtBytes } from '../lib/releases'
 
 const ID_RE = /^[a-z0-9][a-z0-9-]{1,48}$/
 
-const EMPTY: GameRow = {
+const EMPTY: GameDraft = {
   id: '',
   title: '',
   tagline: '',
@@ -19,19 +19,15 @@ const EMPTY: GameRow = {
   accent: '#ff5a36',
   cover_url: null,
   banner_url: null,
+  icon_url: null,
   tags: [],
   featured: false,
   sort_order: 100,
   published: false,
-  is_free: true,
-  price_cents: 0,
-  currency: 'USD',
   screenshots: [],
   release_date: null,
   requirements: ''
 }
-
-const CURRENCIES = ['USD', 'EUR', 'VND']
 
 /** "Sky Raiders 2" → "sky-raiders-2" */
 function slugify(title: string): string {
@@ -49,10 +45,9 @@ export default function GameEdit(): React.JSX.Element {
   const { id } = useParams()
   const isNew = !id
   const navigate = useNavigate()
-  const [g, setG] = useState<GameRow | null>(isNew ? EMPTY : null)
+  const [g, setG] = useState<GameDraft | null>(isNew ? EMPTY : null)
   const [idTouched, setIdTouched] = useState(false)
   const [tagsText, setTagsText] = useState('')
-  const [priceText, setPriceText] = useState('')
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [saved, setSaved] = useState<string | null>(null)
@@ -61,32 +56,25 @@ export default function GameEdit(): React.JSX.Element {
 
   useEffect(() => {
     if (isNew) return
-    void supabase
-      .from('games')
-      .select('*')
-      .eq('id', id)
-      .single()
-      .then(({ data, error: err }) => {
-        if (err) setError(errorText(err))
-        else {
-          const row = { ...EMPTY, ...(data as GameRow) }
-          setG(row)
-          setTagsText(row.tags.join(', '))
-          setPriceText(row.price_cents ? String(row.price_cents / minorUnits(row.currency)) : '')
-        }
+    getGame(id)
+      .then((data) => {
+        const row = { ...EMPTY, ...data }
+        setG(row)
+        setTagsText(row.tags.join(', '))
       })
+      .catch((err: Error) => setError(err.message))
   }, [id, isNew])
 
   if (!g)
     return <div className="p-8">{error ? <Banner kind="error">{error}</Banner> : <Loader2 className="animate-spin text-muted" />}</div>
 
-  const set = <K extends keyof GameRow>(k: K, v: GameRow[K]): void => {
+  const set = <K extends keyof GameDraft>(k: K, v: GameDraft[K]): void => {
     setG({ ...g, [k]: v })
     setSaved(null)
   }
 
   const removeGame = async (): Promise<void> => {
-    if (!window.confirm(`Permanently delete ${g.title}? Builds, news and ownership will be gone. This cannot be undone.`)) return
+    if (!window.confirm(`Permanently delete ${g.title}? Builds and news will be gone. This cannot be undone.`)) return
     setDeleting(true)
     setError(null)
     try {
@@ -105,12 +93,9 @@ export default function GameEdit(): React.JSX.Element {
     if (!g.title.trim()) return setError('The game needs a title.')
     if (!ID_RE.test(g.id)) return setError('Game id may only contain lowercase letters, numbers and dashes (2–49 characters).')
     if (!/^#[0-9a-fA-F]{6}$/.test(g.accent)) return setError('Accent color must look like #rrggbb.')
-    const price = Number(priceText.replace(/,/g, ''))
-    if (!g.is_free && !(price > 0)) return setError('Enter a price greater than 0, or mark the game as free to play.')
     setSaving(true)
-    const row: GameRow = {
+    const row: GameDraft = {
       ...g,
-      price_cents: g.is_free ? 0 : Math.round(price * minorUnits(g.currency)),
       title: g.title.trim(),
       tagline: g.tagline.trim(),
       tags: tagsText
@@ -118,12 +103,14 @@ export default function GameEdit(): React.JSX.Element {
         .map((t) => t.trim())
         .filter(Boolean)
     }
-    delete row.updated_at
-    const res = isNew ? await supabase.from('games').insert(row) : await supabase.from('games').update(row).eq('id', id)
-    setSaving(false)
-    if (res.error) return setError(errorText(res.error))
-    setG(row)
-    setSaved('Saved. The launcher will pick this up within a few minutes.')
+    try {
+      setG(await saveGame(row))
+      setSaved('Saved. orostride.com shows it right away; the launcher picks it up within an hour (or when reopened).')
+    } catch (err) {
+      return setError((err as Error).message)
+    } finally {
+      setSaving(false)
+    }
     if (isNew) navigate(`/games/${row.id}`, { replace: true })
   }
 
@@ -265,38 +252,10 @@ export default function GameEdit(): React.JSX.Element {
             />
             <Toggle
               label="Featured"
-              hint="Shown in the big banner on the Store page."
+              hint="Shown in the big banner on the Games page."
               checked={g.featured}
               onChange={(v) => set('featured', v)}
             />
-          </div>
-          <div className="flex flex-col gap-3 rounded-xl border border-line bg-panel p-4">
-            <Toggle
-              label="Free to play"
-              hint="Players click Get to add it to their library. Turn off to set a price (purchases are coming soon)."
-              checked={g.is_free}
-              onChange={(v) => set('is_free', v)}
-            />
-            {!g.is_free && (
-              <div className="grid grid-cols-[1fr_120px] gap-3 pl-12">
-                <Field label="Price">
-                  <input
-                    inputMode="decimal"
-                    value={priceText}
-                    onChange={(e) => setPriceText(e.target.value)}
-                    placeholder={g.currency === 'VND' ? '99000' : '9.99'}
-                    className={inputClass}
-                  />
-                </Field>
-                <Field label="Currency">
-                  <select value={g.currency} onChange={(e) => set('currency', e.target.value)} className={inputClass}>
-                    {CURRENCIES.map((c) => (
-                      <option key={c}>{c}</option>
-                    ))}
-                  </select>
-                </Field>
-              </div>
-            )}
           </div>
         </div>
 

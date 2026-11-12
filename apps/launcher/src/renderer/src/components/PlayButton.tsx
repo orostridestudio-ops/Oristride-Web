@@ -7,7 +7,7 @@ import { isBusy, statusLabel } from '../lib/installStatus'
 import { useGameAction } from '../lib/useGameAction'
 
 /**
- * Nút hành động chính của một game: GET / INSTALL / UPDATE / PLAY, hoặc thanh tiến trình
+ * Nút hành động chính của một game: INSTALL / UPDATE / PLAY, hoặc thanh tiến trình
  * kèm tạm dừng · tiếp tục · huỷ khi đang tải.
  */
 export function PlayButton({
@@ -48,9 +48,6 @@ export function PlayButton({
         <span className="text-center text-xs text-fg/70">
           v{state.installedVersion} → v{state.latestVersion}
         </span>
-      )}
-      {!game.owned && !game.isFree && !state?.installedVersion && (
-        <span className="text-center text-xs text-fg/60">Purchases are coming soon.</span>
       )}
       {error && <span className="rounded-lg bg-red-500/15 px-3 py-2 text-xs text-red-300">{error}</span>}
     </div>

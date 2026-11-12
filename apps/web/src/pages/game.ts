@@ -1,6 +1,6 @@
 import '../style.css'
 import '../site/site.css'
-import { getGame, listNews, priceLabel, releaseLabel, type Game } from '../site/data'
+import { getGame, listNews, releaseLabel, type Game } from '../site/data'
 import { $, emptyState, errorState, esc, gameArt, initSite, newsCard, safeUrl } from '../site/ui'
 
 initSite()
@@ -26,7 +26,7 @@ function render(g: Game): string {
         ${g.tagline ? `<p class="intro">${esc(g.tagline)}</p>` : ''}
         <div class="tags">${g.tags.map((t) => `<a class="chip" href="/games/?tag=${encodeURIComponent(t)}">${esc(t)}</a>`).join('')}</div>
         <div class="actions">
-          <a class="button primary" href="#launcher">${g.is_free ? 'Get it free' : `Get it · ${esc(priceLabel(g))}`} in Orostride Launcher</a>
+          <a class="button primary" href="#launcher">Download free in Orostride Launcher</a>
         </div>
         <p class="hero-meta">${[esc(g.developer), release && esc(release)].filter(Boolean).join(' · ')}</p>
       </div>
@@ -51,7 +51,7 @@ function render(g: Game): string {
     </div>
     <aside class="facts">
       <dl>
-        <dt>Price</dt><dd>${esc(priceLabel(g))}</dd>
+        <dt>Price</dt><dd>Free</dd>
         <dt>Developer</dt><dd>${esc(g.developer)}</dd>
         ${release ? `<dt>Release</dt><dd>${esc(release.replace(/^(Released|Coming) /, ''))}</dd>` : ''}
         <dt>Platform</dt><dd>Windows · Orostride Launcher</dd>

@@ -96,7 +96,7 @@ export default function Settings(): React.JSX.Element {
             <span className="block text-sm font-medium">Minimize to system tray when closing the window</span>
             <span className="block text-xs leading-relaxed text-muted">
               Keeps the launcher running in the background so it can notify you about updates. While a game is downloading, the launcher
-              always stays in the tray until the download finishes. To quit, use the account menu → Quit, or right-click the tray icon.
+              always stays in the tray until the download finishes. To quit, use the power button at the bottom of the left bar, or right-click the tray icon.
             </span>
           </span>
         </label>

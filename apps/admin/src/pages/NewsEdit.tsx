@@ -5,10 +5,10 @@ import { Banner, Field, inputClass, toLocalInput } from '../components/Form'
 import { ImageField } from '../components/ImageField'
 import { RichEditor } from '../components/RichEditor'
 import { sanitizeArticle } from '../lib/article'
-import { errorText, supabase, type GameRow, type NewsRow } from '../lib/supabase'
+import { deleteNews, getNews, listGames, saveNews, type GameRow, type NewsDraft } from '../lib/content'
 import { newsStatus } from './NewsList'
 
-type Draft = Omit<NewsRow, 'id' | 'updated_at'>
+type Draft = NewsDraft
 
 const EMPTY: Draft = {
   game_id: null,
@@ -34,21 +34,13 @@ export default function NewsEdit(): React.JSX.Element {
   const [saved, setSaved] = useState<string | null>(null)
 
   useEffect(() => {
-    void supabase
-      .from('games')
-      .select('*')
-      .order('sort_order')
-      .then(({ data }) => setGames((data as GameRow[]) ?? []))
+    listGames()
+      .then(setGames)
+      .catch(() => setGames([]))
     if (!isNew) {
-      void supabase
-        .from('news')
-        .select('*')
-        .eq('id', id)
-        .single()
-        .then(({ data, error: err }) => {
-          if (err) setError(errorText(err))
-          else setDraft(data as NewsRow)
-        })
+      getNews(id)
+        .then(setDraft)
+        .catch((err: Error) => setError(err.message))
     }
   }, [id, isNew])
 
@@ -77,27 +69,36 @@ export default function NewsEdit(): React.JSX.Element {
     }
     setSaving(true)
     setError(null)
-    const row = { ...draft, title: draft.title.trim(), summary: draft.summary.trim(), published: publish }
-    const res = isNew
-      ? await supabase.from('news').insert(row).select('id').single()
-      : await supabase.from('news').update(row).eq('id', id).select('id').single()
-    setSaving(false)
-    if (res.error) {
-      setError(errorText(res.error))
+    let row
+    try {
+      row = await saveNews({ ...draft, title: draft.title.trim(), summary: draft.summary.trim(), published: publish })
+    } catch (err) {
+      setError((err as Error).message)
       return
+    } finally {
+      setSaving(false)
     }
     setDraft(row)
     setDirty(false)
     const s = newsStatus(row)
-    setSaved(publish ? (s.key === 'scheduled' ? 'Scheduled.' : 'Published! It will show up in the launcher within a few minutes.') : 'Draft saved.')
-    if (isNew) navigate(`/news/${(res.data as { id: string }).id}`, { replace: true })
+    setSaved(
+      publish
+        ? s.key === 'scheduled'
+          ? 'Scheduled. It goes live within 15 minutes of the publish time.'
+          : 'Published! orostride.com shows it right away; the launcher picks it up within an hour (or when reopened).'
+        : 'Draft saved.'
+    )
+    if (isNew) navigate(`/news/${row.id}`, { replace: true })
   }
 
   const remove = async (): Promise<void> => {
     if (!window.confirm(`Delete "${draft.title}"? This can't be undone.`)) return
-    const { error: err } = await supabase.from('news').delete().eq('id', id)
-    if (err) setError(errorText(err))
-    else navigate('/news')
+    try {
+      await deleteNews(id!)
+      navigate('/news')
+    } catch (err) {
+      setError((err as Error).message)
+    }
   }
 
   const status = newsStatus(draft)

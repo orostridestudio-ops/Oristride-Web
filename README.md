@@ -6,13 +6,14 @@ Launcher cài trên máy để phát hành game của Orostride Studio, cùng CM
 |---|---|
 | Launcher (Electron) | `apps/launcher` |
 | CMS: tin tức, thông tin game, đăng build, cập nhật launcher | `apps/admin` → **https://admin.orostride.com** |
-| Website studio (game, tin tức lấy từ Supabase — đăng trên CMS là hiện), Privacy, Terms | `apps/web` → **https://orostride.com** |
+| Website studio (game, tin tức — đăng trên CMS là hiện), Privacy, Terms | `apps/web` → **https://orostride.com** |
 | Kho file game và bản cập nhật launcher | Cloudflare R2 → **https://cdn.orostride.com** |
-| Tài khoản, danh sách game, tin tức | Supabase |
+| Danh sách game, tin tức | File JSON trên R2 (CMS lưu ở bucket riêng `orostride-cms`, công khai ở `cdn.orostride.com/catalog/`) |
+| Đăng nhập CMS | Cloudflare Access (người chơi không cần tài khoản) |
 | Logo Orostride Studio | `branding/` (dựng bằng `tools/branding`) |
 
 Tài liệu chi tiết: [Kiến trúc](docs/ARCHITECTURE.md) · [Phát hành game và R2](docs/PUBLISHING.md) ·
-[Đăng nhập](docs/AUTH.md) · [CMS](docs/CMS.md)
+[CMS](docs/CMS.md)
 
 > **Windows / PowerShell:** gõ `npm.cmd` thay cho `npm` (PowerShell chặn `npm.ps1`). Mọi lệnh
 > bên dưới chạy ở thư mục gốc `E:\Launcher`. Tham số cho script đặt sau `--`, ví dụ
@@ -83,7 +84,7 @@ npm.cmd run dist:dir -w @launcher/app    # chỉ thư mục chạy được (win
 ```
 
 - Bản dev dùng thư mục dữ liệu riêng `%APPDATA%\Orostride Launcher (dev)`, nên chạy được song song
-  với launcher đã cài và không đụng vào phiên đăng nhập hay game đã cài của bản thật.
+  với launcher đã cài và không đụng vào cài đặt hay game đã cài của bản thật.
 - Launcher build ra tải game và tự cập nhật từ `ORO_CDN_URL` (gắn vào lúc build).
 
 ### Phát hành bản launcher mới
@@ -154,7 +155,7 @@ npm.cmd run admin:api        # API phát hành (Worker) trên máy, cổng 8787,
 Khi sửa CMS trên máy, chạy cả `admin` và `admin:api` (hai cửa sổ terminal). Bản trên máy ghi vào
 R2 giả lập trong `<ORO_WORK_DIR>\wrangler`, không đụng vào kho thật.
 
-Thay đổi cấu trúc database (`supabase/migrations/*.sql`) phải chạy tay trong **Supabase → SQL Editor**.
+Chạy trên máy thì không cần đăng nhập; trên mạng CMS được bảo vệ bằng Cloudflare Access (cài đặt lần đầu: [CMS.md](docs/CMS.md)).
 
 ---
 
@@ -205,13 +206,12 @@ npm.cmd run cdn -- --port 9000 --root D:\cdn     # đổi cổng / thư mục kh
 ```
 apps/launcher      Launcher Electron (main process, preload, giao diện React)
 apps/admin         CMS (React) + Cloudflare Worker (worker/) phục vụ admin.orostride.com
-apps/web           orostride.com: website studio (game, tin tức), Privacy, Terms, trang tài khoản
+apps/web           orostride.com: website studio (game, tin tức), Privacy, Terms
 packages/shared    Kiểu dữ liệu và quy tắc phát hành dùng chung
 tools/publisher    publish-game, release:launcher, r2:check
 tools/dev-cdn      Kho file giả trên máy
 tools/sample-games Game mẫu để thử
 tools/branding     Dựng logo
 branding/          Logo đã xuất (SVG, PNG, ICO)
-supabase/          SQL tạo bảng / quyền trên Supabase, mẫu email (email-templates/)
 docs/              Tài liệu
 ```

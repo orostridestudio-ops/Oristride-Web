@@ -1,9 +1,5 @@
 import { Navigate, Route, Routes } from 'react-router-dom'
-import { Loader2 } from 'lucide-react'
-import { useAuth } from './lib/auth'
 import { Layout } from './components/Layout'
-import Login from './pages/Login'
-import NotAdmin from './pages/NotAdmin'
 import NewsList from './pages/NewsList'
 import NewsEdit from './pages/NewsEdit'
 import GamesList from './pages/GamesList'
@@ -11,19 +7,8 @@ import GameEdit from './pages/GameEdit'
 import Releases from './pages/Releases'
 import LauncherPage from './pages/LauncherPage'
 
+/** Đăng nhập do Cloudflare Access làm trước khi trang này tải: ai mở được trang là đã được phép. */
 export default function App(): React.JSX.Element {
-  const { session, isAdmin } = useAuth()
-
-  if (session === undefined || (session && isAdmin === undefined)) {
-    return (
-      <div className="grid min-h-screen place-items-center text-muted">
-        <Loader2 className="animate-spin" />
-      </div>
-    )
-  }
-  if (!session) return <Login />
-  if (!isAdmin) return <NotAdmin />
-
   return (
     <Routes>
       <Route element={<Layout />}>

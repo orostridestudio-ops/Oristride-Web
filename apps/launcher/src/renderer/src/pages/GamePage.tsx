@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { ChevronLeft, ChevronRight, FolderOpen, MoreHorizontal, ShieldCheck, ShoppingBag, Trash2 } from 'lucide-react'
+import { ChevronLeft, ChevronRight, FolderOpen, Gamepad2, MoreHorizontal, ShieldCheck, Trash2 } from 'lucide-react'
 import type { GameInfo, InstallState } from '@shared/catalog'
 import type { ActionResult } from '@shared/ipc'
 import { useCatalog } from '../state/catalog'
@@ -8,23 +8,24 @@ import { FadeImage } from '../components/FadeImage'
 import { GameArt } from '../components/GameArt'
 import { NewsList } from '../components/NewsList'
 import { PlayButton } from '../components/PlayButton'
-import { PriceTag, mediaOf, releaseLabel } from '../components/StoreBits'
-import { formatBytes, formatPrice } from '../lib/format'
+import { FavoriteButton, mediaOf, releaseLabel } from '../components/StoreBits'
+import { formatBytes } from '../lib/format'
 import { isBusy, statusLabel } from '../lib/installStatus'
+import { isInLibrary } from '../lib/recent'
 import { useUninstall } from '../lib/useUninstall'
 import { rememberGame } from '../lib/lastGame'
 
 /**
  * Trang của một game — vừa là chỗ chơi (đã có game) vừa là trang giới thiệu (chưa có):
- * ảnh lớn tràn màn hình, nút Play / Install / Update / Get ngay trên ảnh, bên dưới là ảnh chụp,
+ * ảnh lớn tràn màn hình, nút Play / Install / Update và nút yêu thích ngay trên ảnh, bên dưới là ảnh chụp,
  * giới thiệu, tin tức và thông số.
  */
 export default function GamePage(): React.JSX.Element {
   const { id } = useParams()
-  const { games, installs, news, loading } = useCatalog()
+  const { games, installs, news, favorites, loading } = useCatalog()
   const game = games.find((g) => g.id === id)
   const state = game ? installs[game.id] : undefined
-  const inLibrary = Boolean(game && (game.owned || state?.installedVersion || isBusy(state?.status)))
+  const inLibrary = Boolean(game && isInLibrary(game, state, favorites))
 
   useEffect(() => {
     if (game && inLibrary) rememberGame(game.id)
@@ -37,7 +38,7 @@ export default function GamePage(): React.JSX.Element {
         <div className="flex flex-col items-center gap-3">
           <div className="font-display text-2xl font-bold">This game isn't available</div>
           <Link to="/store" className="flex items-center gap-2 text-sm text-brand hover:underline">
-            <ShoppingBag size={16} /> Browse the store
+            <Gamepad2 size={16} /> Browse all games
           </Link>
         </div>
       </div>
@@ -53,7 +54,7 @@ export default function GamePage(): React.JSX.Element {
 
   return (
     <div className="pb-16">
-      <Hero game={game} state={state} inLibrary={inLibrary} />
+      <Hero game={game} state={state} />
 
       <div className="mx-auto grid max-w-6xl grid-cols-1 gap-10 px-10 pt-10 lg:grid-cols-[minmax(0,1fr)_300px]">
         <div className="flex min-w-0 flex-col gap-10">
@@ -76,7 +77,7 @@ export default function GamePage(): React.JSX.Element {
           <div className="rounded-2xl border border-line bg-panel p-5 text-sm">
             <Info label="Developer" value={game.developer} />
             <Info label="Release date" value={releaseLabel(game)} />
-            <Info label="Price" value={game.isFree ? 'Free to play' : formatPrice(game)} />
+            <Info label="Price" value="Free" />
             <Info label="Latest version" value={game.latestVersion ? `v${game.latestVersion}` : '—'} />
             {state?.installedVersion && <Info label="Installed" value={`v${state.installedVersion}`} />}
             <Info
@@ -127,7 +128,7 @@ export default function GamePage(): React.JSX.Element {
 }
 
 /** Ảnh game tràn màn hình, tên game và nút hành động chính đặt ngay trên ảnh. */
-function Hero({ game, state, inLibrary }: { game: GameInfo; state?: InstallState; inLibrary: boolean }): React.JSX.Element {
+function Hero({ game, state }: { game: GameInfo; state?: InstallState }): React.JSX.Element {
   const installed = Boolean(state?.installedVersion)
   const busy = isBusy(state?.status)
   // Ảnh banner luôn tông tối (kể cả giao diện sáng): phủ màu sáng lên ảnh làm ảnh bệt và mờ.
@@ -154,14 +155,13 @@ function Hero({ game, state, inLibrary }: { game: GameInfo; state?: InstallState
         {game.tagline && <p className="mt-4 line-clamp-2 max-w-2xl text-lg text-fg/80">{game.tagline}</p>}
 
         <div className="mt-7 flex flex-wrap items-end gap-x-8 gap-y-4">
-          <PlayButton game={game} state={state} size="lg" />
+          <div className="flex items-start gap-3">
+            <PlayButton game={game} state={state} size="lg" />
+            <FavoriteButton gameId={game.id} size="lg" />
+          </div>
           {!busy && (
             <div className="flex items-center gap-8 pb-2">
-              {inLibrary ? (
-                <Stat label="Status" value={installed ? statusLabel(state) : 'Not installed'} />
-              ) : (
-                <PriceTag game={game} size="lg" />
-              )}
+              <Stat label="Status" value={installed ? statusLabel(state) : 'Not installed'} />
               {installed && <Stat label="Version" value={`v${state?.installedVersion}`} />}
               {!installed && game.sizeBytes ? <Stat label="Download" value={formatBytes(game.sizeBytes)} /> : null}
             </div>

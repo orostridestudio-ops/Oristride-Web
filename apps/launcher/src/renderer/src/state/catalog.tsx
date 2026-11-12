@@ -1,41 +1,62 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import type { GameInfo, InstallState, NewsItem } from '@shared/catalog'
-import { useAuth } from './auth'
 
 interface CatalogData {
   loading: boolean
   games: GameInfo[]
   news: NewsItem[]
   installs: Record<string, InstallState>
+  /** Game người chơi đánh dấu yêu thích (lưu trên máy). */
+  favorites: Set<string>
 }
 
 interface CatalogContextValue extends CatalogData {
-  /** Đọc lại ngay (ví dụ sau khi bấm Get một game). */
+  /** Đọc lại ngay. */
   refresh(): Promise<void>
+  toggleFavorite(gameId: string): Promise<void>
 }
 
 const CatalogContext = createContext<CatalogContextValue | null>(null)
 
 export function CatalogProvider({ children }: { children: ReactNode }): React.JSX.Element {
-  const { user } = useAuth()
-  const [data, setData] = useState<CatalogData>({ loading: true, games: [], news: [], installs: {} })
+  const [data, setData] = useState<CatalogData>({ loading: true, games: [], news: [], installs: {}, favorites: new Set() })
   const alive = useRef(true)
 
   const refresh = useCallback(async () => {
-    const [games, news, states] = await Promise.all([
+    const [games, news, states, favorites] = await Promise.all([
       window.launcher.catalog.games(),
       window.launcher.catalog.news(),
-      window.launcher.install.states()
+      window.launcher.install.states(),
+      window.launcher.library.favorites()
     ])
     if (!alive.current) return
-    setData({ loading: false, games, news, installs: Object.fromEntries(states.map((s) => [s.gameId, s])) })
+    setData({
+      loading: false,
+      games,
+      news,
+      installs: Object.fromEntries(states.map((s) => [s.gameId, s])),
+      favorites: new Set(favorites)
+    })
   }, [])
 
-  // Tải lần đầu, và tải lại khi đổi tài khoản (mỗi người sở hữu game khác nhau).
+  const toggleFavorite = useCallback(async (gameId: string) => {
+    let on = false
+    setData((v) => {
+      on = !v.favorites.has(gameId)
+      const next = new Set(v.favorites)
+      if (on) next.add(gameId)
+      else next.delete(gameId)
+      return { ...v, favorites: next }
+    })
+    await window.launcher.library.setFavorite(gameId, on)
+  }, [])
+
   useEffect(() => {
-    if (user === undefined) return
     void refresh()
-  }, [user?.id, user === undefined, refresh])
+  }, [refresh])
+
+  // Yêu thích đổi ở cửa sổ khác / từ main.
+  useEffect(() => window.launcher.library.onFavoritesChanged((ids) => setData((v) => ({ ...v, favorites: new Set(ids) }))), [])
 
   useEffect(() => {
     alive.current = true
@@ -65,7 +86,7 @@ export function CatalogProvider({ children }: { children: ReactNode }): React.JS
     }
   }, [refresh])
 
-  return <CatalogContext.Provider value={{ ...data, refresh }}>{children}</CatalogContext.Provider>
+  return <CatalogContext.Provider value={{ ...data, refresh, toggleFavorite }}>{children}</CatalogContext.Provider>
 }
 
 export function useCatalog(): CatalogContextValue {

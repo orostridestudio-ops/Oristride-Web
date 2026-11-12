@@ -3,18 +3,32 @@
  * bản build game và bản cập nhật launcher lên R2 từ trình duyệt.
  *
  * - Ghi vào R2 qua binding BUCKET (không cần key R2; trình duyệt không bao giờ thấy quyền ghi).
- * - Mọi request /api/* phải kèm access token Supabase của một tài khoản admin (bảng `admins`).
+ * - Đăng nhập do Cloudflare Access làm (chặn trước admin.orostride.com); Worker kiểm tra lại JWT của Access.
+ * - Game và tin tức lưu ở bucket riêng CMS (games/<id>.json, news/<uuid>.json); mỗi lần lưu, Worker sinh lại
+ *   catalog/games.json + catalog/news.json trên CDN cho launcher và website (packages/shared/src/content.ts).
  * - Bố cục kho giống hệt CLI publisher: files/<ab>/<sha256>, games/<id>/<ver>/manifest.json,
  *   games/<id>/latest.json, launcher/latest.yml. Launcher không cần biết bản nào được đăng bằng cách nào.
  */
 import type { GameManifest, LatestPointer } from '../../../packages/shared/src/manifest'
 import { GAME_ID_RE, SHA256_RE, VERSION_RE, isSafeRelPath, objectKeyFor } from '../../../packages/shared/src/publishRules'
+import {
+  CATALOG_GAMES_KEY,
+  CATALOG_NEWS_KEY,
+  buildCatalog,
+  type CatalogFile,
+  type GameRecord,
+  type NewsRecord
+} from '../../../packages/shared/src/content'
 
 interface Env {
+  /** Bucket công khai (cdn.orostride.com): file game, bản cài launcher, ảnh, catalog/*.json. */
   BUCKET: R2Bucket
+  /** Bucket riêng tư: nội dung CMS (cả nháp). Không bao giờ public. */
+  CMS: R2Bucket
   ASSETS: Fetcher
-  SUPABASE_URL: string
-  SUPABASE_KEY: string
+  /** Cloudflare Access: tên miền team (ví dụ orostride.cloudflareaccess.com) và Application Audience (AUD) tag. */
+  ACCESS_TEAM_DOMAIN?: string
+  ACCESS_AUD?: string
   /** Tự dọn (sau khi đăng / xoá phiên bản) giữ file mới upload trong khoảng này (có thể thuộc bản đang upload dở). Mặc định 1. */
   GC_GRACE_HOURS?: string
   /** Địa chỉ công khai của bucket (ảnh trả về cho CMS): https://cdn.orostride.com; chạy trên máy: http://localhost:8787. */
@@ -44,43 +58,73 @@ const json = (data: unknown, status = 200): Response =>
     headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' }
   })
 
-// ---------- Xác thực ----------
+// ---------- Xác thực (Cloudflare Access) ----------
+// Cloudflare Access chặn admin.orostride.com: chỉ email được cho phép mới tới được Worker, kèm JWT do Access ký.
+// Worker vẫn kiểm tra chữ ký JWT (phòng ai đó gọi thẳng Worker mà không qua Access).
 
-/** token → hạn (ms). Isolate của Worker sống qua nhiều request nên đỡ phải hỏi Supabase cho từng phần upload. */
-const adminCache = new Map<string, number>()
+const isLocal = (env: Env): boolean => /^http:\/\/localhost/.test(env.CDN_URL)
 
-async function requireAdmin(req: Request, env: Env): Promise<string> {
-  const auth = req.headers.get('authorization') ?? ''
-  const token = auth.startsWith('Bearer ') ? auth.slice(7) : ''
-  if (!token) throw new HttpError(401, 'Not signed in.')
-  const email = emailFromJwt(token)
-  const cached = adminCache.get(token)
-  if (cached && cached > Date.now()) return email
+function b64urlBytes(s: string): Uint8Array {
+  const b = atob(s.replace(/-/g, '+').replace(/_/g, '/').padEnd(s.length + ((4 - (s.length % 4)) % 4), '='))
+  return Uint8Array.from(b, (c) => c.charCodeAt(0))
+}
+const b64urlJson = <T>(s: string): T => JSON.parse(new TextDecoder().decode(b64urlBytes(s))) as T
 
-  // is_admin() chạy trên database bằng chính token này: Supabase kiểm tra chữ ký + hạn của token.
-  const res = await fetch(`${env.SUPABASE_URL}/rest/v1/rpc/is_admin`, {
-    method: 'POST',
-    headers: { apikey: env.SUPABASE_KEY, authorization: auth, 'content-type': 'application/json' },
-    body: '{}'
-  })
-  if (res.status === 401) throw new HttpError(401, 'Your session expired. Sign in again.')
-  if (!res.ok) throw new HttpError(502, `Supabase returned ${res.status} while checking admin access.`)
-  if ((await res.json()) !== true) throw new HttpError(403, 'Your account does not have admin access.')
+/** Khoá công khai của Access (đổi định kỳ): giữ trong isolate 1 giờ, gặp kid lạ thì tải lại. */
+let accessKeys: { keys: Map<string, CryptoKey>; until: number } | null = null
 
-  if (adminCache.size > 500) adminCache.clear()
-  adminCache.set(token, Date.now() + 60_000)
-  return email
+async function accessKey(team: string, kid: string): Promise<CryptoKey | undefined> {
+  if (!accessKeys || accessKeys.until < Date.now() || !accessKeys.keys.has(kid)) {
+    const res = await fetch(`https://${team}/cdn-cgi/access/certs`)
+    if (!res.ok) throw new HttpError(502, `Could not load Cloudflare Access keys (${res.status}).`)
+    const { keys } = (await res.json()) as { keys: (JsonWebKey & { kid: string })[] }
+    const map = new Map<string, CryptoKey>()
+    for (const k of keys) {
+      map.set(k.kid, await crypto.subtle.importKey('jwk', k, { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['verify']))
+    }
+    accessKeys = { keys: map, until: Date.now() + 3_600_000 }
+  }
+  return accessKeys.keys.get(kid)
 }
 
-/** Chỉ để ghi lại ai phát hành — quyền thật đã do Supabase kiểm tra ở requireAdmin. */
-function emailFromJwt(token: string): string {
-  try {
-    const part = token.split('.')[1]!.replace(/-/g, '+').replace(/_/g, '/')
-    const payload = JSON.parse(atob(part.padEnd(part.length + ((4 - (part.length % 4)) % 4), '='))) as { email?: string }
-    return payload.email ?? 'unknown'
-  } catch {
-    return 'unknown'
+function cookie(req: Request, name: string): string | null {
+  for (const part of (req.headers.get('cookie') ?? '').split(';')) {
+    const [k, ...v] = part.trim().split('=')
+    if (k === name) return v.join('=')
   }
+  return null
+}
+
+/** Trả về email người dùng CMS. Chạy trên máy (CDN_URL localhost) thì bỏ qua kiểm tra. */
+async function requireAdmin(req: Request, env: Env): Promise<string> {
+  if (isLocal(env)) return 'dev@localhost'
+  const team = env.ACCESS_TEAM_DOMAIN?.replace(/^https?:\/\//, '').replace(/\/$/, '')
+  if (!team || !env.ACCESS_AUD) {
+    throw new HttpError(500, 'Cloudflare Access is not set up yet: set ACCESS_TEAM_DOMAIN and ACCESS_AUD in wrangler.jsonc.')
+  }
+  const token = req.headers.get('cf-access-jwt-assertion') ?? cookie(req, 'CF_Authorization')
+  if (!token) throw new HttpError(401, 'Not signed in. Reload the page to sign in again.')
+  const [h, p, sig] = token.split('.')
+  if (!h || !p || !sig) throw new HttpError(401, 'Invalid sign-in token. Reload the page to sign in again.')
+  let header: { kid?: string; alg?: string }
+  let payload: { aud?: string | string[]; exp?: number; iss?: string; email?: string }
+  try {
+    header = b64urlJson(h)
+    payload = b64urlJson(p)
+  } catch {
+    throw new HttpError(401, 'Invalid sign-in token. Reload the page to sign in again.')
+  }
+  const key = header.kid ? await accessKey(team, header.kid) : undefined
+  const valid =
+    !!key &&
+    header.alg === 'RS256' &&
+    (await crypto.subtle.verify('RSASSA-PKCS1-v1_5', key, b64urlBytes(sig), new TextEncoder().encode(`${h}.${p}`)))
+  const aud = Array.isArray(payload.aud) ? payload.aud : [payload.aud]
+  if (!valid || !aud.includes(env.ACCESS_AUD) || payload.iss !== `https://${team}`) {
+    throw new HttpError(401, 'Invalid sign-in token. Reload the page to sign in again.')
+  }
+  if (!payload.exp || payload.exp * 1000 < Date.now()) throw new HttpError(401, 'Your session expired. Reload the page to sign in again.')
+  return payload.email ?? 'unknown'
 }
 
 // ---------- Tiện ích ----------
@@ -342,6 +386,7 @@ async function deleteAllReleases(env: Env, gameId: string, body: { confirm?: str
     keys.filter((k) => k !== latestKey(gameId))
   )
   const deletedVersions = keys.filter((k) => k.endsWith('/manifest.json')).length
+  await hideGame(env, gameId)
   return json({ ok: true, deletedVersions, ...(await collectGarbage(env)) })
 }
 
@@ -536,13 +581,219 @@ async function cleanupMedia(env: Env, body: { used?: unknown; dryRun?: boolean }
   return json({ unused: doomed.length, freedBytes, inUse, deleted: body.dryRun ? 0 : doomed.length })
 }
 
-/** Chỉ dùng khi chạy trên máy (CDN_URL = localhost): trả ảnh trong media/ như cdn.orostride.com. */
+/** Chỉ dùng khi chạy trên máy (CDN_URL = localhost): trả ảnh (media/) và catalog/*.json như cdn.orostride.com. */
 async function serveMedia(env: Env, key: string): Promise<Response> {
-  const obj = key.startsWith('media/') && !key.includes('..') ? await env.BUCKET.get(key) : null
+  const obj = /^(media|catalog)\//.test(key) && !key.includes('..') ? await env.BUCKET.get(key) : null
   if (!obj) return new Response('Not found', { status: 404 })
   const headers = new Headers()
   obj.writeHttpMetadata(headers)
   return new Response(obj.body, { headers })
+}
+
+// ---------- Nội dung: game và tin tức ----------
+// Bản đầy đủ ở bucket CMS (riêng tư); mỗi lần ghi → sinh lại catalog/*.json công khai.
+// updated_at làm "phiên bản": lưu đè bản đã bị tab / người khác sửa sau khi mình mở → 409.
+
+const gameRecordKey = (id: string): string => `games/${id}.json`
+const newsRecordKey = (id: string): string => `news/${id}.json`
+const CMS_STATE_KEY = 'state.json'
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
+const ACCENT_RE = /^#[0-9a-fA-F]{6}$/
+const DATE_RE = /^\d{4}-\d{2}-\d{2}$/
+
+async function readRecord<T>(env: Env, key: string): Promise<T | null> {
+  const obj = await env.CMS.get(key)
+  return obj ? ((await obj.json()) as T) : null
+}
+
+async function readRecords<T>(env: Env, prefix: string): Promise<T[]> {
+  const keys: string[] = []
+  let cursor: string | undefined
+  do {
+    const page = await env.CMS.list({ prefix, cursor })
+    keys.push(...page.objects.map((o) => o.key).filter((k) => k.endsWith('.json')))
+    cursor = page.truncated ? page.cursor : undefined
+  } while (cursor)
+  const out: T[] = []
+  for (let i = 0; i < keys.length; i += 25) {
+    const batch = await Promise.all(keys.slice(i, i + 25).map((k) => readRecord<T>(env, k)))
+    for (const x of batch) if (x !== null) out.push(x)
+  }
+  return out
+}
+
+const writeRecord = (env: Env, key: string, data: unknown): Promise<R2Object> =>
+  env.CMS.put(key, JSON.stringify(data, null, 2) + '\n', { httpMetadata: { contentType: 'application/json; charset=utf-8' } })
+
+const putPublicJson = (env: Env, key: string, data: unknown): Promise<R2Object> =>
+  env.BUCKET.put(key, JSON.stringify(data), { httpMetadata: { contentType: 'application/json; charset=utf-8', cacheControl: CACHE_NONE } })
+
+/** Sinh lại catalog/games.json + catalog/news.json từ toàn bộ nội dung CMS. */
+async function publishCatalog(env: Env): Promise<void> {
+  const [games, news] = await Promise.all([readRecords<GameRecord>(env, 'games/'), readRecords<NewsRecord>(env, 'news/')])
+  const built = buildCatalog(games, news)
+  const generatedAt = new Date().toISOString()
+  await Promise.all([
+    putPublicJson(env, CATALOG_GAMES_KEY, { generatedAt, items: built.games } satisfies CatalogFile<unknown>),
+    putPublicJson(env, CATALOG_NEWS_KEY, { generatedAt, items: built.news } satisfies CatalogFile<unknown>),
+    writeRecord(env, CMS_STATE_KEY, { generatedAt, nextScheduled: built.nextScheduled })
+  ])
+}
+
+/** Cron (15 phút): tin hẹn giờ vừa tới giờ đăng → sinh lại catalog. */
+async function publishScheduled(env: Env): Promise<void> {
+  const state = await readRecord<{ nextScheduled: string | null }>(env, CMS_STATE_KEY)
+  if (state?.nextScheduled && Date.parse(state.nextScheduled) <= Date.now()) await publishCatalog(env)
+}
+
+const str = (v: unknown, max = 100_000): string => (typeof v === 'string' ? v.slice(0, max) : '')
+const strOrNull = (v: unknown): string | null => (typeof v === 'string' && v.trim() ? v.trim() : null)
+const strList = (v: unknown): string[] =>
+  Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string' && x.trim() !== '').map((x) => x.trim()) : []
+
+function cleanGame(id: string, b: Partial<GameRecord>): GameRecord {
+  const title = str(b.title, 200).trim()
+  if (!title) throw new HttpError(400, 'Title is required.')
+  const accent = str(b.accent, 7)
+  if (accent && !ACCENT_RE.test(accent)) throw new HttpError(400, 'Accent must be a color like #d64535.')
+  const release = strOrNull(b.release_date)
+  if (release && !DATE_RE.test(release)) throw new HttpError(400, 'Release date must look like 2026-12-31.')
+  return {
+    id,
+    title,
+    tagline: str(b.tagline, 500).trim(),
+    description: str(b.description),
+    developer: str(b.developer, 200).trim() || 'Orostride Studio',
+    accent: accent || '#d64535',
+    cover_url: strOrNull(b.cover_url),
+    banner_url: strOrNull(b.banner_url),
+    icon_url: strOrNull(b.icon_url),
+    tags: strList(b.tags),
+    featured: b.featured === true,
+    sort_order: Number.isFinite(Number(b.sort_order)) ? Math.round(Number(b.sort_order)) : 100,
+    published: b.published === true,
+    screenshots: strList(b.screenshots),
+    release_date: release,
+    requirements: str(b.requirements, 10_000),
+    updated_at: new Date().toISOString()
+  }
+}
+
+function cleanNews(id: string, b: Partial<NewsRecord>): NewsRecord {
+  const title = str(b.title, 300).trim()
+  if (!title) throw new HttpError(400, 'Title is required.')
+  const at = str(b.published_at, 40)
+  if (!at || Number.isNaN(Date.parse(at))) throw new HttpError(400, 'Publish date is not valid.')
+  const gameId = strOrNull(b.game_id)
+  if (gameId && !GAME_ID_RE.test(gameId)) throw new HttpError(400, 'Invalid game id.')
+  return {
+    id,
+    game_id: gameId,
+    title,
+    summary: str(b.summary, 2000).trim(),
+    body_html: str(b.body_html, 1_000_000),
+    image_url: strOrNull(b.image_url),
+    url: strOrNull(b.url),
+    published: b.published === true,
+    published_at: new Date(at).toISOString(),
+    updated_at: new Date().toISOString()
+  }
+}
+
+/** expected: updated_at của bản người dùng đã mở; null = đang tạo mới. */
+function checkVersion(existing: { updated_at: string } | null, expected: unknown, what: string): void {
+  if (expected === null || expected === undefined) {
+    if (existing) throw new HttpError(409, `A ${what} with this id already exists.`)
+    return
+  }
+  if (!existing) throw new HttpError(404, `This ${what} was deleted in another tab.`)
+  if (existing.updated_at !== expected) {
+    throw new HttpError(
+      409,
+      `This ${what} was changed in another tab or by someone else. Reload the page to see the latest version, then make your changes again.`
+    )
+  }
+}
+
+async function contentApi(req: Request, env: Env, kind: string | undefined, rawId: string | undefined): Promise<Response> {
+  const m = req.method
+  if (kind === 'games') {
+    if (!rawId) {
+      if (m === 'GET') return json(await readRecords<GameRecord>(env, 'games/'))
+      throw new HttpError(405, 'Method not allowed')
+    }
+    const id = gameIdOf(rawId)
+    const key = gameRecordKey(id)
+    if (m === 'GET') {
+      const g = await readRecord<GameRecord>(env, key)
+      if (!g) throw new HttpError(404, 'Game not found.')
+      return json(g)
+    }
+    if (m === 'PUT') {
+      const body = await readJson<{ record?: Partial<GameRecord>; expectedUpdatedAt?: string | null }>(req)
+      checkVersion(await readRecord<GameRecord>(env, key), body.expectedUpdatedAt, 'game')
+      const record = cleanGame(id, body.record ?? {})
+      await writeRecord(env, key, record)
+      await publishCatalog(env)
+      return json(record)
+    }
+    if (m === 'DELETE') {
+      if (!(await env.CMS.head(key))) throw new HttpError(404, 'Game not found.')
+      // Xoá game kèm tin tức của game đó (giống delete_game cũ).
+      const news = (await readRecords<NewsRecord>(env, 'news/')).filter((n) => n.game_id === id)
+      await env.CMS.delete([key, ...news.map((n) => newsRecordKey(n.id))])
+      await publishCatalog(env)
+      return json({ ok: true, deletedNews: news.length })
+    }
+  }
+  if (kind === 'news') {
+    if (!rawId) {
+      if (m === 'GET') return json(await readRecords<NewsRecord>(env, 'news/'))
+      if (m === 'POST') {
+        const body = await readJson<{ record?: Partial<NewsRecord> }>(req)
+        const record = cleanNews(crypto.randomUUID(), body.record ?? {})
+        await writeRecord(env, newsRecordKey(record.id), record)
+        await publishCatalog(env)
+        return json(record)
+      }
+      throw new HttpError(405, 'Method not allowed')
+    }
+    if (!UUID_RE.test(rawId)) throw new HttpError(400, 'Invalid news id.')
+    const key = newsRecordKey(rawId)
+    if (m === 'GET') {
+      const n = await readRecord<NewsRecord>(env, key)
+      if (!n) throw new HttpError(404, 'News post not found.')
+      return json(n)
+    }
+    if (m === 'PUT') {
+      const body = await readJson<{ record?: Partial<NewsRecord>; expectedUpdatedAt?: string }>(req)
+      // Tin luôn đã tồn tại khi PUT (tạo mới dùng POST), nên thiếu expectedUpdatedAt = không kiểm được → từ chối.
+      checkVersion(await readRecord<NewsRecord>(env, key), body.expectedUpdatedAt ?? '', 'news post')
+      const record = cleanNews(rawId, body.record ?? {})
+      await writeRecord(env, key, record)
+      await publishCatalog(env)
+      return json(record)
+    }
+    if (m === 'DELETE') {
+      await env.CMS.delete(key)
+      await publishCatalog(env)
+      return json({ ok: true })
+    }
+  }
+  // Sinh lại catalog/*.json bằng tay (script chuyển dữ liệu gọi sau khi ghi nội dung).
+  if (kind === 'publish' && m === 'POST') {
+    await publishCatalog(env)
+    return json({ ok: true })
+  }
+  throw new HttpError(404, 'Not found')
+}
+
+/** Xoá hết bản build → ẩn game khỏi launcher / website (thông tin game vẫn giữ). */
+async function hideGame(env: Env, gameId: string): Promise<void> {
+  const g = await readRecord<GameRecord>(env, gameRecordKey(gameId))
+  if (!g || !g.published) return
+  await writeRecord(env, gameRecordKey(gameId), { ...g, published: false, updated_at: new Date().toISOString() })
+  await publishCatalog(env)
 }
 
 // ---------- Router ----------
@@ -580,6 +831,7 @@ async function api(req: Request, env: Env, path: string[]): Promise<Response> {
     const body = await readJson<{ dryRun?: boolean }>(req)
     return json(await collectGarbage(env, { dryRun: body.dryRun === true, manual: true }))
   }
+  if (area === 'content') return contentApi(req, env, id, sub)
   if (area === 'me' && m === 'GET') return json({ email })
   throw new HttpError(404, 'Not found')
 }
@@ -587,7 +839,7 @@ async function api(req: Request, env: Env, path: string[]): Promise<Response> {
 export default {
   async fetch(req: Request, env: Env): Promise<Response> {
     const url = new URL(req.url)
-    if (url.pathname.startsWith('/media/') && /^http:\/\/localhost/.test(env.CDN_URL)) return serveMedia(env, url.pathname.slice(1))
+    if (/^\/(media|catalog)\//.test(url.pathname) && isLocal(env)) return serveMedia(env, url.pathname.slice(1))
     if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(req)
     try {
       return await api(req, env, url.pathname.slice(5).split('/').filter(Boolean))
@@ -596,5 +848,10 @@ export default {
       console.error(err)
       return json({ error: `Server error: ${(err as Error).message}` }, 500)
     }
+  },
+
+  /** Cron trong wrangler.jsonc: đăng tin hẹn giờ khi tới giờ. */
+  async scheduled(_event, env, ctx): Promise<void> {
+    ctx.waitUntil(publishScheduled(env))
   }
 } satisfies ExportedHandler<Env>

@@ -1,5 +1,3 @@
-import type { GameInfo } from '@shared/catalog'
-
 export function formatBytes(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`
   const units = ['KB', 'MB', 'GB', 'TB']
@@ -23,18 +21,4 @@ export function formatDuration(totalSeconds: number): string {
 
 export function formatDate(iso: string): string {
   return new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
-}
-
-/** Số đơn vị nhỏ nhất mỗi đơn vị tiền tệ (USD: 100 cent; VND, JPY: 1). */
-const MINOR_UNITS: Record<string, number> = { VND: 1, JPY: 1, KRW: 1 }
-
-/** "Free", "$9.99", "₫99,000"… */
-export function formatPrice(game: Pick<GameInfo, 'isFree' | 'priceCents' | 'currency'>): string {
-  if (game.isFree) return 'Free'
-  const divisor = MINOR_UNITS[game.currency] ?? 100
-  try {
-    return new Intl.NumberFormat('en-US', { style: 'currency', currency: game.currency }).format(game.priceCents / divisor)
-  } catch {
-    return `${(game.priceCents / divisor).toFixed(2)} ${game.currency}`
-  }
 }

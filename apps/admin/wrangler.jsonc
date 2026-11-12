@@ -1,4 +1,4 @@
-// Orostride CMS trên Cloudflare Workers: giao diện (dist/) + API phát hành game (worker/index.ts).
+// Orostride CMS trên Cloudflare Workers: giao diện (dist/) + API (worker/index.ts).
 // Deploy: npm.cmd run deploy -w @launcher/admin   →   https://admin.orostride.com
 {
   "$schema": "../../node_modules/wrangler/config-schema.json",
@@ -9,16 +9,26 @@
     "directory": "./dist",
     "binding": "ASSETS",
     "not_found_handling": "single-page-application",
-    "run_worker_first": ["/api/*", "/media/*"]
+    "run_worker_first": ["/api/*", "/media/*", "/catalog/*"]
   },
   // Ghi thẳng vào bucket qua binding: không cần key R2 trong Worker.
-  "r2_buckets": [{ "binding": "BUCKET", "bucket_name": "orostride-games" }],
-  // Publishable key là key công khai (giống trong launcher); quyền admin do Supabase kiểm tra.
+  // BUCKET: công khai qua cdn.orostride.com. CMS: riêng tư (nội dung CMS, cả nháp) — tạo một lần:
+  //   npx.cmd wrangler r2 bucket create orostride-cms
+  "r2_buckets": [
+    { "binding": "BUCKET", "bucket_name": "orostride-games" },
+    { "binding": "CMS", "bucket_name": "orostride-cms" }
+  ],
+  // Đăng nhập CMS bằng Cloudflare Access (xem docs/CMS.md). Điền 2 giá trị lấy từ Zero Trust → Access → Applications.
   "vars": {
-    "SUPABASE_URL": "https://zhqmkmntivuijgrzzdvi.supabase.co",
-    "SUPABASE_KEY": "sb_publishable_735Bxp4u6x8jztMEwm4EQA__Wp4eeAP",
-    "CDN_URL": "https://cdn.orostride.com"
+    "CDN_URL": "https://cdn.orostride.com",
+    "ACCESS_TEAM_DOMAIN": "fancy-river-9559.cloudflareaccess.com",
+    "ACCESS_AUD": "8ed8535203ce09cf677f086b2f3c813d7ee977d2af719a45d9018585e80b3a29"
   },
+  // Đăng tin hẹn giờ: mỗi 15 phút kiểm tra có tin vừa tới giờ đăng không.
+  "triggers": { "crons": ["*/15 * * * *"] },
   "routes": [{ "pattern": "admin.orostride.com", "custom_domain": true }],
+  // Chỉ phục vụ qua admin.orostride.com (có Cloudflare Access chắn trước): tắt địa chỉ *.workers.dev và link preview.
+  "workers_dev": false,
+  "preview_urls": false,
   "observability": { "enabled": true }
 }

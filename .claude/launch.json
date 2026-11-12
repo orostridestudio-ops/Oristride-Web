@@ -33,6 +33,20 @@
         "@launcher/admin"
       ],
       "port": 8787
+    },
+    {
+      "name": "web-local",
+      "runtimeExecutable": "npm.cmd",
+      "runtimeArgs": [
+        "run",
+        "dev",
+        "-w",
+        "@launcher/web"
+      ],
+      "port": 5175,
+      "env": {
+        "ORO_WEB_DATA_URL": "http://localhost:8787"
+      }
     }
   ]
 }

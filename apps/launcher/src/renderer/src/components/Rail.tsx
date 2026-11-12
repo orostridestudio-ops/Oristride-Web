@@ -1,11 +1,9 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { NavLink, useLocation, useNavigate } from 'react-router-dom'
-import { Heart, LayoutGrid, LogOut, Newspaper, Power, RefreshCw, Settings, ShoppingBag } from 'lucide-react'
+import { NavLink, useLocation } from 'react-router-dom'
+import { Coffee, Gamepad2, LayoutGrid, Newspaper, Power, RefreshCw, Settings } from 'lucide-react'
 import type { GameInfo, InstallState } from '@shared/catalog'
 import type { LauncherUpdate } from '@shared/ipc'
-import { useAuth } from '../state/auth'
 import { useCatalog } from '../state/catalog'
-import { useConfirm } from '../state/confirm'
 import { isBusy, statusLabel } from '../lib/installStatus'
 import { isInLibrary, sortByRecent } from '../lib/recent'
 import { SUPPORT_URL } from '../lib/links'
@@ -13,13 +11,13 @@ import { GameArt } from './GameArt'
 import { Logo } from './Logo'
 
 /**
- * Cột trái của launcher: Store · Library · News, rồi biểu tượng các game của người chơi
- * (game vừa chơi ở trên cùng — bấm là tới thẳng nút Play). Dưới: cập nhật launcher, Cài đặt, tài khoản.
+ * Cột trái của launcher: Games · Library · News, rồi biểu tượng các game trong Library (đã cài / yêu thích;
+ * game vừa chơi ở trên cùng — bấm là tới thẳng nút Play). Dưới: cập nhật launcher, Ko-fi, Cài đặt, thoát.
  */
 export function Rail(): React.JSX.Element {
-  const { games, installs } = useCatalog()
+  const { games, installs, favorites } = useCatalog()
   const mine = sortByRecent(
-    games.filter((g) => isInLibrary(g, installs[g.id])),
+    games.filter((g) => isInLibrary(g, installs[g.id], favorites)),
     installs
   )
 
@@ -30,8 +28,8 @@ export function Rail(): React.JSX.Element {
       </NavLink>
 
       <div className="no-drag flex flex-col items-center gap-1.5">
-        <RailLink to="/store" label="Store" icon={<ShoppingBag size={20} />} />
-        <RailLink to="/library" label="Library" sub="All your games" icon={<LayoutGrid size={20} />} />
+        <RailLink to="/store" label="Games" sub="Every game we've made" icon={<Gamepad2 size={20} />} />
+        <RailLink to="/library" label="Library" sub="Installed and favorite games" icon={<LayoutGrid size={20} />} />
         <RailLink to="/news" label="News" icon={<Newspaper size={20} />} />
       </div>
 
@@ -42,12 +40,12 @@ export function Rail(): React.JSX.Element {
           <GameIcon key={g.id} game={g} state={installs[g.id]} />
         ))}
         {mine.length === 0 && (
-          <Tip label="Your games show up here" sub="Get one from the Store">
+          <Tip label="Your games show up here" sub="Install a game or mark it as a favorite">
             <NavLink
               to="/store"
               className="grid size-12 place-items-center rounded-2xl border border-dashed border-fg/15 text-muted hover:border-brand hover:text-brand"
             >
-              <ShoppingBag size={18} />
+              <Gamepad2 size={18} />
             </NavLink>
           </Tip>
         )}
@@ -63,11 +61,19 @@ export function Rail(): React.JSX.Element {
             aria-label="Support us on Ko-fi"
             className="grid size-11 place-items-center rounded-2xl text-muted transition hover:bg-brand/10 hover:text-brand"
           >
-            <Heart size={19} />
+            <Coffee size={19} />
           </a>
         </Tip>
         <RailLink to="/settings" label="Settings" icon={<Settings size={20} />} />
-        <AccountButton />
+        <Tip label="Quit launcher">
+          <button
+            onClick={() => window.launcher.app.quit()}
+            aria-label="Quit launcher"
+            className="grid size-11 place-items-center rounded-2xl text-muted transition hover:bg-fg/5 hover:text-fg"
+          >
+            <Power size={19} />
+          </button>
+        </Tip>
       </div>
     </nav>
   )
@@ -219,89 +225,5 @@ function LauncherUpdateButton(): React.JSX.Element | null {
         <span className="absolute top-1.5 right-1.5 size-2 animate-pulse rounded-full bg-emerald-400" />
       </button>
     </Tip>
-  )
-}
-
-// ---------- Tài khoản ----------
-
-function AccountButton(): React.JSX.Element {
-  const { user, signOut } = useAuth()
-  const navigate = useNavigate()
-  const confirm = useConfirm()
-  const [open, setOpen] = useState(false)
-  const ref = useRef<HTMLDivElement>(null)
-
-  useEffect(() => {
-    if (!open) return
-    const onDown = (e: MouseEvent): void => {
-      if (!ref.current?.contains(e.target as Node)) setOpen(false)
-    }
-    const onKey = (e: KeyboardEvent): void => {
-      if (e.key === 'Escape') setOpen(false)
-    }
-    window.addEventListener('mousedown', onDown)
-    window.addEventListener('keydown', onKey)
-    return () => {
-      window.removeEventListener('mousedown', onDown)
-      window.removeEventListener('keydown', onKey)
-    }
-  }, [open])
-
-  const item = 'flex w-full items-center gap-3 rounded-md px-3 py-2 text-left text-sm transition hover:bg-fg/10'
-
-  return (
-    <div ref={ref} className="relative mt-1">
-      <button
-        onClick={() => setOpen((v) => !v)}
-        aria-expanded={open}
-        aria-label="Account"
-        className={`grid size-11 place-items-center rounded-2xl transition ${open ? 'bg-fg/10' : 'hover:bg-fg/5'}`}
-      >
-        {user?.avatarUrl ? (
-          <img src={user.avatarUrl} alt="" referrerPolicy="no-referrer" className="size-9 rounded-full object-cover" draggable={false} />
-        ) : (
-          <div className="grid size-9 place-items-center rounded-full bg-brand/20 text-sm font-bold text-brand uppercase">
-            {user?.displayName.slice(0, 1)}
-          </div>
-        )}
-      </button>
-
-      {open && (
-        <div className="absolute bottom-0 left-full z-50 ml-3 w-64 rounded-xl border border-line bg-panel-2 p-1.5 shadow-2xl shadow-black/60">
-          <div className="border-b border-line px-3 pt-1.5 pb-2.5">
-            <div className="truncate text-sm font-semibold">{user?.displayName}</div>
-            <div className="truncate text-xs text-muted">{user?.email}</div>
-          </div>
-          <div className="pt-1.5">
-            <button
-              className={item}
-              onClick={() => {
-                setOpen(false)
-                navigate('/settings')
-              }}
-            >
-              <Settings size={16} className="text-muted" /> Settings
-            </button>
-            <button
-              className={item}
-              onClick={async () => {
-                setOpen(false)
-                const yes = await confirm({
-                  title: 'Sign out?',
-                  message: 'You will need to sign in again to play your games on this PC.',
-                  confirmLabel: 'Sign out'
-                })
-                if (yes) await signOut()
-              }}
-            >
-              <LogOut size={16} className="text-muted" /> Sign out
-            </button>
-            <button className={item} onClick={() => window.launcher.app.quit()}>
-              <Power size={16} className="text-muted" /> Quit launcher
-            </button>
-          </div>
-        </div>
-      )}
-    </div>
   )
 }

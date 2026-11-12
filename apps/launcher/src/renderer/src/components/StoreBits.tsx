@@ -1,21 +1,30 @@
-import { Check } from 'lucide-react'
+import { Heart } from 'lucide-react'
 import type { GameInfo } from '@shared/catalog'
-import { formatPrice } from '../lib/format'
+import { useCatalog } from '../state/catalog'
 
-/** "Free" / "$9.99" / "In library" */
-export function PriceTag({ game, size = 'sm' }: { game: GameInfo; size?: 'sm' | 'lg' }): React.JSX.Element {
-  const pad = size === 'lg' ? 'px-3 py-1.5 text-sm' : 'px-2.5 py-1 text-xs'
-  if (game.owned) {
-    return (
-      <span className={`inline-flex items-center gap-1 rounded-md bg-green-500/20 font-semibold text-green-300 ${pad}`}>
-        <Check size={size === 'lg' ? 14 : 12} /> In library
-      </span>
-    )
-  }
+/** Nút trái tim: thêm / bỏ game khỏi Library (yêu thích, lưu trên máy). */
+export function FavoriteButton({ gameId, size = 'sm' }: { gameId: string; size?: 'sm' | 'lg' }): React.JSX.Element {
+  const { favorites, toggleFavorite } = useCatalog()
+  const on = favorites.has(gameId)
+  const label = on ? 'Remove from favorites' : 'Add to favorites'
   return (
-    <span className={`inline-block rounded-md font-bold ${pad} ${game.isFree ? 'bg-brand text-on-brand' : 'bg-white/90 text-black'}`}>
-      {game.isFree ? 'Free to Play' : formatPrice(game)}
-    </span>
+    <button
+      type="button"
+      title={label}
+      aria-label={label}
+      aria-pressed={on}
+      onClick={(e) => {
+        // Nằm trong thẻ game (là một link): không mở trang game khi bấm tim.
+        e.preventDefault()
+        e.stopPropagation()
+        void toggleFavorite(gameId)
+      }}
+      className={`grid shrink-0 place-items-center rounded-full transition ${
+        size === 'lg' ? 'size-12 border border-fg/15 bg-black/40 backdrop-blur hover:border-fg/40' : 'size-8 bg-black/55 backdrop-blur hover:bg-black/75'
+      } ${on ? 'text-brand' : 'text-fg/80 hover:text-fg'}`}
+    >
+      <Heart size={size === 'lg' ? 20 : 15} fill={on ? 'currentColor' : 'none'} />
+    </button>
   )
 }
 

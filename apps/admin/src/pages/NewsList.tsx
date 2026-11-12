@@ -2,14 +2,15 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Loader2, Plus } from 'lucide-react'
 import { Banner } from '../components/Form'
-import { errorText, supabase, type GameRow, type NewsRow } from '../lib/supabase'
+import { listGames, listNews, newsStatus as statusOf, type GameRow, type NewsRow } from '../lib/content'
 
 type Filter = 'all' | 'published' | 'scheduled' | 'draft'
 
 export function newsStatus(n: Pick<NewsRow, 'published' | 'published_at'>): { label: string; cls: string; key: Filter } {
-  if (!n.published) return { label: 'Draft', cls: 'bg-white/10 text-muted', key: 'draft' }
-  if (new Date(n.published_at) > new Date()) return { label: 'Scheduled', cls: 'bg-sky-500/15 text-sky-300', key: 'scheduled' }
-  return { label: 'Published', cls: 'bg-green-500/15 text-green-300', key: 'published' }
+  const key = statusOf(n)
+  if (key === 'draft') return { label: 'Draft', cls: 'bg-white/10 text-muted', key }
+  if (key === 'scheduled') return { label: 'Scheduled', cls: 'bg-sky-500/15 text-sky-300', key }
+  return { label: 'Published', cls: 'bg-green-500/15 text-green-300', key }
 }
 
 export default function NewsList(): React.JSX.Element {
@@ -19,14 +20,15 @@ export default function NewsList(): React.JSX.Element {
   const [filter, setFilter] = useState<Filter>('all')
 
   useEffect(() => {
-    void Promise.all([
-      supabase.from('news').select('*').order('published_at', { ascending: false }),
-      supabase.from('games').select('*')
-    ]).then(([n, g]) => {
-      if (n.error || g.error) setError(errorText(n.error ?? g.error))
-      setRows((n.data as NewsRow[]) ?? [])
-      setGames(Object.fromEntries(((g.data as GameRow[]) ?? []).map((x) => [x.id, x])))
-    })
+    Promise.all([listNews(), listGames()])
+      .then(([n, g]) => {
+        setRows(n)
+        setGames(Object.fromEntries(g.map((x) => [x.id, x])))
+      })
+      .catch((err: Error) => {
+        setError(err.message)
+        setRows([])
+      })
   }, [])
 
   const shown = (rows ?? []).filter((r) => filter === 'all' || newsStatus(r).key === filter)

@@ -20,7 +20,9 @@ import { copyFile, mkdir, rm, writeFile } from 'node:fs/promises'
 import { dirname, join, resolve } from 'node:path'
 import { once } from 'node:events'
 import { parseArgs } from 'node:util'
-import { REPO_ROOT, SAMPLES_ROOT } from '../../publisher/src/workdir.ts'
+import { CDN_ROOT, REPO_ROOT, SAMPLES_ROOT } from '../../publisher/src/workdir.ts'
+import { LocalStorage } from '../../publisher/src/storage.ts'
+import { CATALOG_GAMES_KEY, CATALOG_NEWS_KEY, buildCatalog, type GameRecord, type NewsRecord } from '../../../packages/shared/src/content.ts'
 
 const OUT_ROOT = SAMPLES_ROOT
 const CSC = 'C:\\Windows\\Microsoft.NET\\Framework64\\v4.0.30319\\csc.exe'
@@ -193,7 +195,51 @@ async function main(): Promise<void> {
         )
       }
     }
+    await writeSampleCatalog()
   }
+}
+
+/** catalog/games.json + news.json trên dev-cdn (trên mạng thì CMS sinh ra): để launcher bản dev có game mà hiện. */
+async function writeSampleCatalog(): Promise<void> {
+  const now = new Date().toISOString()
+  const games: GameRecord[] = makeGames().map((g, i) => ({
+    id: g.id,
+    title: g.title,
+    tagline: `Sample game for testing the launcher (${g.versions.map((v) => v.version).join(' → ')}).`,
+    description: 'A fake Unity-style build made by tools/sample-games. It opens a small window showing its version.',
+    developer: 'Orostride Studio',
+    accent: g.accent,
+    cover_url: null,
+    banner_url: null,
+    icon_url: null,
+    tags: i === 0 ? ['Action', 'Sample'] : ['Casual', 'Sample'],
+    featured: i === 0,
+    sort_order: i,
+    published: true,
+    screenshots: [],
+    release_date: null,
+    requirements: 'OS: Windows 10 or 11',
+    updated_at: now
+  }))
+  const news: NewsRecord[] = [
+    {
+      id: '00000000-0000-4000-8000-000000000001',
+      game_id: games[0]?.id ?? null,
+      title: 'Sample news post',
+      summary: 'This post comes from tools/sample-games.',
+      body_html: '<p>Hello from the sample catalog.</p>',
+      image_url: null,
+      url: null,
+      published: true,
+      published_at: now,
+      updated_at: now
+    }
+  ]
+  const built = buildCatalog(games, news)
+  const storage = new LocalStorage(CDN_ROOT)
+  await storage.putJson(CATALOG_GAMES_KEY, { generatedAt: now, items: built.games })
+  await storage.putJson(CATALOG_NEWS_KEY, { generatedAt: now, items: built.news })
+  console.log(`✔ catalog → ${CDN_ROOT} (${built.games.length} game)`)
 }
 
 main().catch((err: unknown) => {
