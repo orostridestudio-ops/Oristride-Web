@@ -224,8 +224,18 @@ function MediaViewer({ media }: { media: string[] }): React.JSX.Element {
   const current = media[Math.min(i, media.length - 1)]!
   return (
     <div className="flex flex-col gap-3">
+      {/* Khung 16:9 cố định cho bố cục ổn định, nhưng ảnh luôn hiện TRỌN VẸN (không cắt) dù tỉ lệ nào;
+          phần trống hai bên lấp bằng chính ảnh đó phóng to, làm mờ và tối đi. */}
       <div className="group relative aspect-video overflow-hidden rounded-2xl bg-black">
-        <FadeImage key={current} src={current} alt="" className="size-full object-cover" draggable={false} />
+        <img
+          key={`bg-${current}`}
+          src={current}
+          alt=""
+          aria-hidden="true"
+          draggable={false}
+          className="absolute inset-0 size-full scale-110 object-cover opacity-50 blur-2xl"
+        />
+        <FadeImage key={current} src={current} alt="" className="relative size-full object-contain" draggable={false} />
         {media.length > 1 && (
           <>
             <button

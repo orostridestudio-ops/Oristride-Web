@@ -21,16 +21,24 @@ export function AuthProvider({ children }: { children: ReactNode }): React.JSX.E
     return () => data.subscription.unsubscribe()
   }, [])
 
+  // Chỉ kiểm tra lại quyền admin khi ĐỔI NGƯỜI (đăng nhập / đăng xuất / tài khoản khác).
+  // Supabase tự làm mới phiên mỗi khi quay lại tab (đối tượng session mới, cùng người dùng): trước đây việc đó
+  // làm CMS hiện màn hình chờ và gỡ cả trang đang mở → mất bản build đang upload, bài viết chưa lưu.
   const userId = session?.user.id
+  const signedOut = session === null
   useEffect(() => {
     if (!userId) {
-      setIsAdmin(session === null ? false : undefined)
+      setIsAdmin(signedOut ? false : undefined)
       return
     }
+    let alive = true
     setIsAdmin(undefined)
     // is_admin() chạy trên database — đây chỉ để hiển thị; quyền thật do RLS kiểm tra mỗi lần ghi.
-    void supabase.rpc('is_admin').then(({ data, error }) => setIsAdmin(!error && data === true))
-  }, [userId, session])
+    void supabase.rpc('is_admin').then(({ data, error }) => alive && setIsAdmin(!error && data === true))
+    return () => {
+      alive = false
+    }
+  }, [userId, signedOut])
 
   return <Ctx.Provider value={{ session, isAdmin }}>{children}</Ctx.Provider>
 }

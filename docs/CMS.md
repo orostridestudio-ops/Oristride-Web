@@ -9,6 +9,13 @@ tức nằm ở project Supabase của launcher; ảnh và file game ở R2 (`cd
 đăng trước đây còn nằm ở Supabase Storage (gói miễn phí chỉ ~5 GB băng thông/tháng): trang **Games** sẽ
 hiện nút **Move images to the CDN** để chuyển hết trong một lần bấm (chạy lại được nếu bị ngắt giữa chừng).
 
+Thay hay gỡ ảnh trên CMS **không xoá file cũ** (phòng trường hợp chưa bấm Save, hoặc ảnh dùng ở nhiều chỗ).
+Cuối trang **Games** có mục **Clean up storage**: quét ảnh không còn game hay tin tức nào dùng (trên CDN
+và ảnh cũ còn sót ở Supabase) và file game không còn phiên bản nào dùng, hiện số lượng để xác nhận rồi mới xoá.
+Ảnh xoá ngay, nên **bấm Save** game / tin đang sửa trước: ảnh đã upload mà chưa Save cũng bị tính là không dùng.
+File game cũng xoá ngay, nên đừng bấm trong lúc đang upload build. Mỗi lần đăng hoặc xoá phiên bản, CMS cũng tự
+dọn file game thừa (lần tự dọn giữ lại file upload trong 1 giờ gần nhất, phòng bản đang upload dở ở tab khác).
+
 ## Đăng bản build game (cho GD)
 
 1. Mở **admin.orostride.com** → đăng nhập → **Games** → chọn game → **Builds & releases**.
@@ -33,8 +40,9 @@ hiện nút **Move images to the CDN** để chuyển hết trong một lần b�
   Thông tin game và danh sách người sở hữu vẫn giữ, đăng build mới là game sống lại. Người đã cài vẫn
   chơi bản trên máy nhưng không tải lại / sửa file / cập nhật được.
 - File trên R2 được lưu theo hash và dùng chung giữa các phiên bản (và giữa các game có file giống
-  nhau), nên xoá phiên bản chỉ dọn những file **không còn bản nào dùng**. File mới upload trong 24 giờ
-  gần nhất được giữ lại (có thể thuộc bản đang upload dở) và sẽ được dọn ở lần xoá sau.
+  nhau), nên xoá phiên bản chỉ dọn những file **không còn bản nào dùng**. File mới upload trong 1 giờ
+  gần nhất được giữ lại (có thể thuộc bản đang upload dở) và sẽ được dọn ở lần đăng / xoá sau, hoặc
+  ngay khi bấm **Clean up storage** trên trang Games.
 
 ### Xoá hẳn game demo / game đăng thử
 
@@ -76,7 +84,7 @@ Thêm biên tập viên khác: họ đăng nhập CMS một lần, rồi chạy 
   Ảnh có thể **kéo thả** hoặc **dán (Ctrl+V)** thẳng vào bài.
 - **Xem trước như trong launcher** trước khi đăng.
 - **Lưu nháp** (người chơi chưa thấy) · **Đăng bài** · đặt *Ngày đăng* ở tương lai → **hẹn giờ**.
-- Launcher hiện bài mới khi người chơi quay lại cửa sổ, hoặc tối đa sau 5 phút.
+- Launcher hiện bài mới trong vòng 1 giờ khi cửa sổ đang mở (6 giờ khi nằm dưới khay), hoặc ngay khi mở lại launcher.
 
 ## Bảo mật
 

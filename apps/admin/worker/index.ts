@@ -15,7 +15,7 @@ interface Env {
   ASSETS: Fetcher
   SUPABASE_URL: string
   SUPABASE_KEY: string
-  /** File mới upload trong khoảng này không bị dọn (có thể thuộc bản đang upload dở). Mặc định 24. */
+  /** Tự dọn (sau khi đăng / xoá phiên bản) giữ file mới upload trong khoảng này (có thể thuộc bản đang upload dở). Mặc định 1. */
   GC_GRACE_HOURS?: string
   /** Địa chỉ công khai của bucket (ảnh trả về cho CMS): https://cdn.orostride.com; chạy trên máy: http://localhost:8787. */
   CDN_URL: string
@@ -254,7 +254,13 @@ async function publishRelease(
     }
   })
   if (body.makeLatest !== false) await writeLatest(env, gameId, m.version)
-  return json({ ok: true, version: m.version, latest: body.makeLatest !== false })
+  // Dọn luôn file thừa của các bản đã xoá trước đó (file mới upload trong 1 giờ chưa được dọn lúc xoá).
+  // Lỗi dọn dẹp không làm hỏng việc phát hành.
+  const cleanup = await collectGarbage(env).catch((err: Error) => {
+    console.error('[gc after publish]', err)
+    return null
+  })
+  return json({ ok: true, version: m.version, latest: body.makeLatest !== false, cleanup })
 }
 
 async function writeLatest(env: Env, gameId: string, version: string): Promise<void> {
@@ -277,9 +283,14 @@ async function setLatest(env: Env, gameId: string, body: { version?: string }): 
  * Xoá các file nội dung (files/…) không còn manifest nào — của BẤT KỲ game nào — dùng tới.
  * File được lưu theo hash nên nhiều phiên bản / nhiều game có thể dùng chung một file;
  * không bao giờ xoá file theo "phiên bản", chỉ xoá file không còn ai tham chiếu.
- * File mới upload trong GC_GRACE_HOURS giờ gần nhất được giữ lại (có thể thuộc bản đang upload dở).
+ * - Tự dọn (sau khi đăng / xoá phiên bản): giữ file upload trong GC_GRACE_HOURS giờ gần nhất (mặc định 1) —
+ *   có thể thuộc một bản khác đang upload dở ở tab khác.
+ * - Bấm "Clean up storage" (manual): xoá ngay mọi file không còn phiên bản nào dùng.
  */
-async function collectGarbage(env: Env): Promise<{ deletedFiles: number; freedBytes: number; keptRecent: number }> {
+async function collectGarbage(
+  env: Env,
+  opts: { dryRun?: boolean; manual?: boolean } = {}
+): Promise<{ deletedFiles: number; freedBytes: number; keptRecent: number }> {
   const manifests = (await listAll(env, 'games/')).filter((o) => o.key.endsWith('/manifest.json'))
   const referenced = new Set<string>()
   for (let i = 0; i < manifests.length; i += 20) {
@@ -292,8 +303,8 @@ async function collectGarbage(env: Env): Promise<{ deletedFiles: number; freedBy
     )
   }
 
-  const graceHours = Number(env.GC_GRACE_HOURS ?? '24')
-  const cutoff = Date.now() - (Number.isFinite(graceHours) ? graceHours : 24) * 3_600_000
+  const graceHours = opts.manual ? 0 : Number(env.GC_GRACE_HOURS ?? '1')
+  const cutoff = Date.now() - (Number.isFinite(graceHours) ? graceHours : 1) * 3_600_000
   const doomed: string[] = []
   let freedBytes = 0
   let keptRecent = 0
@@ -306,7 +317,7 @@ async function collectGarbage(env: Env): Promise<{ deletedFiles: number; freedBy
     doomed.push(o.key)
     freedBytes += o.size
   }
-  await deleteKeys(env, doomed)
+  if (!opts.dryRun) await deleteKeys(env, doomed)
   return { deletedFiles: doomed.length, freedBytes, keptRecent }
 }
 
@@ -487,6 +498,34 @@ async function deleteMedia(env: Env, body: { urls?: string[] }): Promise<Respons
   return json({ deleted: keys.length })
 }
 
+/**
+ * Dọn ảnh không còn dùng: mọi ảnh trong media/ không có trong `used` (link ảnh mà CMS đọc được từ game + tin tức).
+ * Xoá ngay, kể cả ảnh vừa upload: ảnh đã upload mà chưa bấm Save ở tab khác cũng bị xoá — CMS báo trước điều này.
+ * dryRun: chỉ đếm, không xoá — CMS hiện con số cho người dùng xác nhận trước.
+ */
+async function cleanupMedia(env: Env, body: { used?: unknown; dryRun?: boolean }): Promise<Response> {
+  if (!Array.isArray(body.used)) throw new HttpError(400, 'Missing list of images in use.')
+  const prefix = `${env.CDN_URL.replace(/\/$/, '')}/`
+  const usedKeys = new Set(
+    body.used
+      .filter((u): u is string => typeof u === 'string' && u.startsWith(prefix))
+      .map((u) => decodeURIComponent(u.slice(prefix.length).split('?')[0]!))
+  )
+  const doomed: string[] = []
+  let freedBytes = 0
+  let inUse = 0
+  for (const o of await listAll(env, 'media/')) {
+    if (usedKeys.has(o.key)) {
+      inUse++
+      continue
+    }
+    doomed.push(o.key)
+    freedBytes += o.size
+  }
+  if (!body.dryRun) await deleteKeys(env, doomed)
+  return json({ unused: doomed.length, freedBytes, inUse, deleted: body.dryRun ? 0 : doomed.length })
+}
+
 /** Chỉ dùng khi chạy trên máy (CDN_URL = localhost): trả ảnh trong media/ như cdn.orostride.com. */
 async function serveMedia(env: Env, key: string): Promise<Response> {
   const obj = key.startsWith('media/') && !key.includes('..') ? await env.BUCKET.get(key) : null
@@ -524,6 +563,11 @@ async function api(req: Request, env: Env, path: string[]): Promise<Response> {
   if (area === 'media' && !id) {
     if (m === 'PUT') return uploadMedia(req, env, new URL(req.url))
     if (m === 'DELETE') return deleteMedia(env, await readJson(req))
+  }
+  if (area === 'media' && id === 'cleanup' && m === 'POST') return cleanupMedia(env, await readJson(req))
+  if (area === 'storage' && id === 'cleanup' && m === 'POST') {
+    const body = await readJson<{ dryRun?: boolean }>(req)
+    return json(await collectGarbage(env, { dryRun: body.dryRun === true, manual: true }))
   }
   if (area === 'me' && m === 'GET') return json({ email })
   throw new HttpError(404, 'Not found')

@@ -74,7 +74,7 @@ export const setLatest = (gameId: string, version: string): Promise<unknown> =>
     body: JSON.stringify({ version })
   })
 
-/** Kết quả dọn file trên kho sau khi xoá. keptRecent: file mới upload (< 24 giờ) chưa dọn. */
+/** Kết quả dọn file trên kho sau khi xoá. keptRecent: file mới upload (< 1 giờ) chưa dọn. */
 export interface CleanupResult {
   deletedFiles: number
   freedBytes: number

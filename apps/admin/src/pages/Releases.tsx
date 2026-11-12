@@ -172,7 +172,7 @@ export default function Releases(): React.JSX.Element {
     r.deletedFiles
       ? `Freed ${fmtBytes(r.freedBytes)} (${r.deletedFiles} file${r.deletedFiles > 1 ? 's' : ''}).`
       : r.keptRecent
-        ? `Files uploaded in the last 24 hours are cleaned up on a later delete.`
+        ? `Some files were uploaded less than an hour ago and were kept. Use Clean up storage on the Games page to remove them now.`
         : 'No files to free: they are still used by other versions.'
 
   const removeVersion = async (v: string): Promise<void> => {
