@@ -1,8 +1,10 @@
 import { useRef, useState } from 'react'
 import { ChevronLeft, ChevronRight, ImagePlus, Loader2, X } from 'lucide-react'
 import { uploadImage } from '../lib/upload'
+import { LibraryButton } from './ImageField'
+import { MediaLibrary } from './MediaLibrary'
 
-/** Danh sách ảnh chụp màn hình: upload nhiều ảnh (bấm / kéo thả), đổi thứ tự, xoá. */
+/** Danh sách ảnh chụp màn hình: upload nhiều ảnh (bấm / kéo thả) hoặc chọn từ thư viện, đổi thứ tự, xoá. */
 export function ScreenshotsField({
   value,
   onChange,
@@ -13,6 +15,7 @@ export function ScreenshotsField({
   folder: string
 }): React.JSX.Element {
   const [busy, setBusy] = useState(0)
+  const [library, setLibrary] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const input = useRef<HTMLInputElement>(null)
   const latest = useRef(value)
@@ -46,7 +49,10 @@ export function ScreenshotsField({
     <div>
       <div className="mb-1.5 flex items-baseline justify-between">
         <div className="text-xs font-semibold text-muted uppercase">Screenshots</div>
-        <div className="text-xs text-muted">16:9, 1920×1080 recommended · shown in this order</div>
+        <div className="flex items-center gap-3 text-xs text-muted">
+          16:9, 1920×1080 recommended · shown in this order
+          <LibraryButton onClick={() => setLibrary(true)} />
+        </div>
       </div>
       <div
         className="grid grid-cols-3 gap-3"
@@ -96,6 +102,17 @@ export function ScreenshotsField({
           e.target.value = ''
         }}
       />
+      {library && (
+        <MediaLibrary
+          multiple
+          exclude={value}
+          onPick={(urls) => {
+            latest.current = [...latest.current, ...urls.filter((u) => !latest.current.includes(u))]
+            onChange(latest.current)
+          }}
+          onClose={() => setLibrary(false)}
+        />
+      )}
     </div>
   )
 }

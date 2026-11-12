@@ -1,13 +1,12 @@
 import { api } from './releases'
-import { supabase, type GameRow, type NewsRow } from './supabase'
+import { collectUsage } from './mediaLibrary'
+import { supabase } from './supabase'
 
 /**
  * Dọn ảnh không còn dùng (đã thay / gỡ trên CMS): trên CDN (R2, media/…) và ảnh cũ còn sót trong Supabase Storage.
  * Ảnh "đang dùng" = mọi link trong game (cover, banner, icon, screenshot) và tin tức (ảnh bìa + ảnh chèn trong bài).
  * Xoá ngay mọi ảnh không còn dùng, kể cả ảnh vừa upload mà chưa bấm Save (CMS nhắc trước khi xoá).
  */
-
-const URL_RE = /https?:\/\/[^\s"'<>)]+/g
 
 export interface CleanupPlan {
   used: string[]
@@ -19,19 +18,7 @@ export interface CleanupPlan {
 }
 
 async function collectUsed(): Promise<string[]> {
-  const [g, n] = await Promise.all([supabase.from('games').select('*'), supabase.from('news').select('image_url, body_html')])
-  // Đọc thiếu dữ liệu thì dừng hẳn: danh sách "đang dùng" thiếu sẽ làm xoá nhầm ảnh.
-  if (g.error) throw new Error(`Could not read games: ${g.error.message}`)
-  if (n.error) throw new Error(`Could not read news: ${n.error.message}`)
-  const used = new Set<string>()
-  for (const x of (g.data ?? []) as GameRow[]) {
-    for (const u of [x.cover_url, x.banner_url, x.icon_url, ...(x.screenshots ?? [])]) if (u) used.add(u)
-  }
-  for (const x of (n.data ?? []) as Pick<NewsRow, 'image_url' | 'body_html'>[]) {
-    if (x.image_url) used.add(x.image_url)
-    for (const u of x.body_html?.match(URL_RE) ?? []) used.add(u.replace(/&amp;/g, '&'))
-  }
-  return [...used]
+  return [...(await collectUsage()).keys()]
 }
 
 /** Mọi file trong bucket `media` (duyệt từng thư mục). */

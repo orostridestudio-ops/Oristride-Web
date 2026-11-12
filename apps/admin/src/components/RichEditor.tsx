@@ -8,6 +8,7 @@ import {
   Heading2,
   Heading3,
   ImagePlus,
+  Images,
   Italic,
   Link2,
   List,
@@ -21,10 +22,11 @@ import {
   Undo2
 } from 'lucide-react'
 import { uploadImage } from '../lib/upload'
+import { MediaLibrary } from './MediaLibrary'
 
 /**
  * Trình soạn bài viết: tiêu đề, chữ đậm/nghiêng/gạch chân, danh sách, trích dẫn, link, ảnh.
- * Ảnh: bấm nút, kéo thả hoặc dán (Ctrl+V) — tự upload lên Supabase Storage.
+ * Ảnh: bấm nút, kéo thả hoặc dán (Ctrl+V) — tự upload lên CDN; hoặc chèn lại ảnh đã upload từ thư viện.
  * Trả về HTML; launcher lọc lại HTML này trước khi hiển thị.
  */
 export function RichEditor({
@@ -37,6 +39,7 @@ export function RichEditor({
   onError(msg: string): void
 }): React.JSX.Element {
   const [uploading, setUploading] = useState(0)
+  const [library, setLibrary] = useState(false)
   const editorRef = useRef<Editor | null>(null)
   const fileInput = useRef<HTMLInputElement>(null)
 
@@ -164,6 +167,9 @@ export function RichEditor({
         <B title="Insert image" onClick={() => fileInput.current?.click()}>
           {uploading > 0 ? <Loader2 size={16} className="animate-spin" /> : <ImagePlus size={16} />}
         </B>
+        <B title="Insert image from library" onClick={() => setLibrary(true)}>
+          <Images size={16} />
+        </B>
         <Sep />
         <B title="Undo (Ctrl+Z)" disabled={!editor.can().undo()} onClick={() => c().undo().run()}>
           <Undo2 size={16} />
@@ -185,6 +191,20 @@ export function RichEditor({
         />
       </div>
       <EditorContent editor={editor} />
+      {library && (
+        <MediaLibrary
+          multiple
+          onPick={(urls) => {
+            // Chèn cả loạt một lần: setImage nối tiếp sẽ thay mất ảnh vừa chèn (ảnh đó đang được chọn).
+            editor
+              .chain()
+              .focus()
+              .insertContent(urls.map((src) => ({ type: 'image', attrs: { src } })))
+              .run()
+          }}
+          onClose={() => setLibrary(false)}
+        />
+      )}
     </div>
   )
 }

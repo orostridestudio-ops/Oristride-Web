@@ -487,6 +487,16 @@ async function uploadMedia(req: Request, env: Env, url: URL): Promise<Response> 
   return json({ key, url: `${env.CDN_URL.replace(/\/$/, '')}/${key}` })
 }
 
+/** Thư viện ảnh: mọi ảnh trong media/, mới nhất trước — CMS cho chọn lại ảnh đã upload thay vì upload lại. */
+async function listMedia(env: Env): Promise<Response> {
+  const base = env.CDN_URL.replace(/\/$/, '')
+  const items = (await listAll(env, 'media/'))
+    .filter((o) => /\.(webp|png|jpe?g|gif)$/i.test(o.key))
+    .sort((x, y) => y.uploaded.getTime() - x.uploaded.getTime())
+    .map((o) => ({ url: `${base}/${o.key}`, key: o.key, size: o.size, uploaded: o.uploaded.toISOString() }))
+  return json({ items })
+}
+
 /** Xoá ảnh theo link (chỉ ảnh của chính kho này, trong media/). Link lạ thì bỏ qua. */
 async function deleteMedia(env: Env, body: { urls?: string[] }): Promise<Response> {
   const prefix = `${env.CDN_URL.replace(/\/$/, '')}/`
@@ -561,6 +571,7 @@ async function api(req: Request, env: Env, path: string[]): Promise<Response> {
     if (id === 'versions' && sub && m === 'DELETE') return deleteLauncherVersion(env, versionOf(sub))
   }
   if (area === 'media' && !id) {
+    if (m === 'GET') return listMedia(env)
     if (m === 'PUT') return uploadMedia(req, env, new URL(req.url))
     if (m === 'DELETE') return deleteMedia(env, await readJson(req))
   }
