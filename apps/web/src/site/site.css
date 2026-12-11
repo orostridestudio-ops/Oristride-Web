@@ -218,7 +218,6 @@ body[data-page='news'] .nav a[data-nav='news'], body[data-page='article'] .nav a
 .game-card:hover .cover .art { transform: scale(1.06); }
 .game-card .badges { position: absolute; top: 14px; left: 14px; right: 14px; z-index: 1; display: flex; gap: 6px; flex-wrap: wrap; }
 .card-body { position: relative; padding: 20px 22px 22px; display: flex; flex-direction: column; gap: 8px; flex: 1; }
-.card-body::before { content: ''; position: absolute; left: 22px; top: 0; width: 36px; height: 3px; border-radius: 3px; background: var(--accent); transform: translateY(-50%); }
 .card-tags { font-size: 12px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: color-mix(in srgb, var(--accent) 70%, #fff); }
 .card-body h3 { font-size: 23px; }
 .card-body p { color: var(--muted) !important; font-size: 14px; line-height: 1.55; }
