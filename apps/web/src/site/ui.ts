@@ -66,7 +66,7 @@ export function gameFeature(g: Game): string {
       <h3 class="${titleSize(g.title)}">${titleHtml(g.title)}</h3>
       ${g.tagline ? `<p>${esc(g.tagline)}</p>` : ''}
       ${release ? `<span class="news-meta">${esc(release)}</span>` : ''}
-      <span class="card-cta">Discover ${esc(g.title)} <i>→</i></span>
+      <span class="card-cta">Discover ${esc(g.title.split(/:\s+|\s+[–—-]\s+/)[0])} <i>→</i></span>
     </div>
   </a>`
 }
