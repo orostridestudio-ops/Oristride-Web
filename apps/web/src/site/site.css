@@ -450,9 +450,9 @@ img.px { image-rendering: pixelated; }
 .to-top { color: var(--muted); text-decoration: none; }
 .to-top:hover { color: #fff; }
 .footer-giant {
-  font-family: var(--display); font-weight: 900; font-size: clamp(64px, 17vw, 260px); line-height: .78; letter-spacing: -0.04em; text-align: center;
-  color: transparent; -webkit-text-stroke: 1px color-mix(in srgb, var(--fg) 10%, transparent); margin-bottom: -.06em; user-select: none; white-space: nowrap;
-  background: linear-gradient(180deg, color-mix(in srgb, var(--fg) 8%, transparent), transparent 85%); -webkit-background-clip: text; background-clip: text;
+  font-family: var(--display); font-weight: 900; font-size: clamp(64px, 17vw, 260px); line-height: 1; letter-spacing: -0.04em; text-align: center;
+  color: transparent; -webkit-text-stroke: 1px color-mix(in srgb, var(--fg) 10%, transparent); padding: .04em 0 .12em; user-select: none; white-space: nowrap;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--fg) 9%, transparent), color-mix(in srgb, var(--fg) 3%, transparent)); -webkit-background-clip: text; background-clip: text;
 }
 
 /* ---------- Hiện dần khi cuộn tới ---------- */
