@@ -108,6 +108,10 @@ body[data-page='news'] .nav a[data-nav='news'], body[data-page='article'] .nav a
 .hero { position: relative; min-height: max(640px, 100svh); display: flex; flex-direction: column; justify-content: flex-end; overflow: hidden; isolation: isolate; }
 .hero-media { position: absolute; inset: 0; z-index: -2; }
 @keyframes float { 50% { transform: translateY(-14px); } }
+/* Đang chờ biết có game hay không: chỉ nền tối, chưa hiện nội dung (tránh hiện hero mặc định rồi giật sang ảnh game). */
+.hero-media, .hero-stage { transition: opacity .6s ease; }
+.js .hero--pending .hero-media, .js .hero--pending .hero-stage, .js .hero--pending .scroll-cue { opacity: 0; }
+.js .hero:not(.hero--pending) .hero-content { animation: rise .7s var(--ease) both; }
 /* Hero khi chưa có game: căn giữa, logo núi làm "đỉnh", dãy núi thấp làm nền. */
 .hero--brand { justify-content: center; text-align: center; }
 .hero--brand .hero-stage { justify-items: center; padding-top: calc(var(--header-h) + 48px); padding-bottom: 140px; }

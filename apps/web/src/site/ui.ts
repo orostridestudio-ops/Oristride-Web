@@ -179,16 +179,7 @@ export function initSite(): void {
   // Dải chữ chạy: nhân đôi nội dung để chạy vòng liền mạch.
   for (const t of document.querySelectorAll<HTMLElement>('[data-ticker]')) t.innerHTML += t.innerHTML
 
-  // Đốm lửa bay lên trên dãy núi.
-  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches
-  if (!calm) {
-    for (const box of document.querySelectorAll<HTMLElement>('[data-embers]')) {
-      box.innerHTML = Array.from({ length: 26 }, () => {
-        const r = Math.random
-        return `<i style="left:${(r() * 100).toFixed(1)}%;--s:${(r() * 3 + 1.5).toFixed(1)}px;--d:${(r() * 8 + 7).toFixed(1)}s;--delay:${(-r() * 15).toFixed(1)}s;--x:${(r() * 120 - 60).toFixed(0)}px"></i>`
-      }).join('')
-    }
-  }
+  initEmbers()
   observeReveal()
 }
 
@@ -201,6 +192,18 @@ export function markPixelated(img: HTMLImageElement): void {
   const shown = img.getBoundingClientRect()
   const ratio = Math.max(shown.width / img.naturalWidth, shown.height / img.naturalHeight) * (window.devicePixelRatio || 1)
   img.classList.toggle('px', ratio > 1.15)
+}
+
+/** Đốm lửa bay lên trên dãy núi (chỗ nào có data-embers). */
+export function initEmbers(): void {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
+  for (const box of document.querySelectorAll<HTMLElement>('[data-embers]')) {
+    if (box.childElementCount) continue
+    box.innerHTML = Array.from({ length: 26 }, () => {
+      const r = Math.random
+      return `<i style="left:${(r() * 100).toFixed(1)}%;--s:${(r() * 3 + 1.5).toFixed(1)}px;--d:${(r() * 8 + 7).toFixed(1)}s;--delay:${(-r() * 15).toFixed(1)}s;--x:${(r() * 120 - 60).toFixed(0)}px"></i>`
+    }).join('')
+  }
 }
 
 /** Phần tử có data-reveal hiện dần khi cuộn tới. Gọi lại sau khi chèn nội dung mới. */

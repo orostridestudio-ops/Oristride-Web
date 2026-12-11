@@ -79,12 +79,31 @@ function load<T>(name: 'games' | 'news'): Promise<T[]> {
       // Chưa có file (CMS chưa lưu gì) = danh sách rỗng.
       if (res.status === 404) return []
       if (!res.ok) throw new Error(`Could not load data (${res.status})`)
-      return ((await res.json()) as CatalogFile<unknown>).items ?? []
+      const items = ((await res.json()) as CatalogFile<unknown>).items ?? []
+      try {
+        localStorage.setItem(`oro:${name}`, JSON.stringify(items))
+      } catch {
+        /* trình duyệt chặn lưu (chế độ riêng tư…) */
+      }
+      return items
     })
     p.catch(() => cache.delete(name))
     cache.set(name, p)
   }
   return p as Promise<T[]>
+}
+
+/**
+ * Danh sách game lần mở trước (lưu trên máy người xem). Trang chủ dùng để dựng hero ngay lập tức
+ * thay vì hiện hero mặc định rồi mới đổi sang ảnh game; bản mới vẫn tải ngầm bằng listGames().
+ */
+export function cachedGames(): Game[] | null {
+  try {
+    const raw = localStorage.getItem('oro:games')
+    return raw ? (JSON.parse(raw) as PublicGame[]).map(toGame) : null
+  } catch {
+    return null
+  }
 }
 
 export const listGames = async (): Promise<Game[]> => (await load<PublicGame>('games')).map(toGame)
