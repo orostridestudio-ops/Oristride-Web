@@ -8,7 +8,7 @@ const WEBP_QUALITY = 0.9
 
 /**
  * Upload ảnh lên CDN (R2 → cdn.orostride.com) và trả về link xem ảnh.
- * - Tự nén sang WebP (thường nhẹ hơn PNG 3–5 lần); nếu WebP không nhẹ hơn thì giữ file gốc.
+ * - Tự chuyển sang WebP, ưu tiên lossless để pixel art giữ nét (xem optimize); nếu không nhẹ hơn thì giữ file gốc.
  * - GIF giữ nguyên (nén sẽ mất ảnh động).
  * - Tên file ngẫu nhiên nên không bao giờ ghi đè ảnh cũ (link cũ trong bài viết vẫn sống).
  */
@@ -24,7 +24,15 @@ export async function uploadImage(file: Blob, folder: string): Promise<string> {
   return res.url
 }
 
-/** PNG/JPG/WEBP → WebP (thu nhỏ nếu quá lớn). Trả về bản nhẹ hơn trong hai bản. */
+/** Ảnh không nén mất dữ liệu (lossless) dưới mức này thì giữ nguyên chất lượng — đủ cho pixel art, banner, screenshot game. */
+const LOSSLESS_MAX_BYTES = 1.5 * 1024 * 1024
+
+/**
+ * PNG/JPG/WEBP → WebP (thu nhỏ nếu quá lớn).
+ * - Ưu tiên WebP lossless (giữ từng pixel, không loang màu): pixel art của studio luôn nét.
+ * - Ảnh chụp / ảnh nhiều chi tiết mà lossless quá nặng thì mới nén thường (quality 0.9).
+ * - Không bao giờ trả về file nặng hơn file gốc khi không phải thu nhỏ.
+ */
 export async function optimize(file: Blob): Promise<Blob> {
   if (file.type === 'image/gif') return file
   try {
@@ -35,12 +43,20 @@ export async function optimize(file: Blob): Promise<Blob> {
     const canvas = new OffscreenCanvas(w, h)
     const ctx = canvas.getContext('2d')!
     // Thu nhỏ mượt cho ảnh chụp; không thu nhỏ thì vẽ 1:1 (giữ nét pixel art).
+    ctx.imageSmoothingEnabled = scale < 1
     ctx.imageSmoothingQuality = 'high'
     ctx.drawImage(bmp, 0, 0, w, h)
     bmp.close()
-    const webp = await canvas.convertToBlob({ type: 'image/webp', quality: WEBP_QUALITY })
+    // quality 1 = WebP lossless trên Chrome / Edge.
+    const lossless = await canvas.convertToBlob({ type: 'image/webp', quality: 1 })
+    if (lossless.type === 'image/webp' && lossless.size <= LOSSLESS_MAX_BYTES) {
+      return lossless.size < file.size || scale < 1 ? lossless : file
+    }
+    // Ảnh gốc là PNG nhỏ gọn (pixel art) thì giữ PNG thay vì nén mất nét.
+    if (file.type === 'image/png' && scale === 1 && file.size <= LOSSLESS_MAX_BYTES) return file
+    const lossy = await canvas.convertToBlob({ type: 'image/webp', quality: WEBP_QUALITY })
     // Trình duyệt không hỗ trợ xuất WebP sẽ trả về PNG: khi đó cũng chỉ dùng nếu nhẹ hơn.
-    return webp.size < file.size || scale < 1 ? webp : file
+    return lossy.size < file.size || scale < 1 ? lossy : file
   } catch {
     return file
   }

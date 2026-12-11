@@ -12,6 +12,18 @@ export function safeUrl(u: string | null | undefined): string | null {
 
 export const $ = <T extends HTMLElement = HTMLElement>(sel: string): T | null => document.querySelector<T>(sel)
 
+/** Tên game cho tiêu đề lớn: "Brindlemoor: The Sunstone Hunt" → Brindlemoor + dòng phụ nhỏ "The Sunstone Hunt". */
+export function titleHtml(title: string): string {
+  const m = /^(.{3,}?)(?::\s+|\s+[–—-]\s+)(.+)$/.exec(title.trim())
+  return m ? `${esc(m[1])}<span class="title-sub">${esc(m[2])}</span>` : esc(title)
+}
+
+/** Lớp cỡ chữ theo độ dài tên (phần chính): tên dài thì nhỏ lại để không xuống quá nhiều dòng. */
+export function titleSize(title: string): string {
+  const main = title.split(/:\s+|\s+[–—-]\s+/)[0] ?? title
+  return main.length > 18 ? 'title-xl' : main.length > 11 ? 'title-l' : ''
+}
+
 /** Màu nhấn của game (đã kiểm tra dạng #rrggbb) — dùng làm --accent trên thẻ. */
 export const accentOf = (g: Game): string => (/^#[0-9a-f]{6}$/i.test(g.accent) ? g.accent : '#d64535')
 
@@ -51,7 +63,7 @@ export function gameFeature(g: Game): string {
     ${gameArt(g, 'banner')}
     <div class="feature-body">
       <div class="tags">${badges(g)}${g.tags.slice(0, 3).map((t) => `<span class="pill">${esc(t)}</span>`).join('')}</div>
-      <h3>${esc(g.title)}</h3>
+      <h3 class="${titleSize(g.title)}">${titleHtml(g.title)}</h3>
       ${g.tagline ? `<p>${esc(g.tagline)}</p>` : ''}
       ${release ? `<span class="news-meta">${esc(release)}</span>` : ''}
       <span class="card-cta">Discover ${esc(g.title)} <i>→</i></span>
@@ -126,10 +138,20 @@ export function initSite(): void {
   // Ảnh có lớp fade-img hiện dần khi tải xong (sự kiện load không nổi bọt nên bắt ở pha capture).
   const reveal = (e: Event): void => {
     const t = e.target
-    if (t instanceof HTMLImageElement && t.classList.contains('fade-img')) t.classList.add('loaded')
+    if (!(t instanceof HTMLImageElement)) return
+    if (t.classList.contains('fade-img')) t.classList.add('loaded')
+    markPixelated(t)
   }
   document.addEventListener('load', reveal, true)
   document.addEventListener('error', reveal, true)
+  for (const img of document.images) if (img.complete) markPixelated(img)
+  let resizeTimer = 0
+  window.addEventListener('resize', () => {
+    clearTimeout(resizeTimer)
+    resizeTimer = window.setTimeout(() => {
+      for (const img of document.images) markPixelated(img)
+    }, 150)
+  })
 
   // Header: trong suốt trên ảnh đầu trang, có nền khi cuộn xuống.
   const header = $('#site-header')
@@ -168,6 +190,17 @@ export function initSite(): void {
     }
   }
   observeReveal()
+}
+
+/**
+ * Game của studio là pixel art: ảnh bị phóng to (ảnh gốc nhỏ hơn chỗ hiển thị) thì dùng image-rendering: pixelated
+ * để từng ô pixel giữ nét thay vì bị làm mờ. Ảnh thu nhỏ giữ cách vẽ mượt (pixelated khi thu nhỏ sẽ răng cưa).
+ */
+export function markPixelated(img: HTMLImageElement): void {
+  if (!img.naturalWidth || img.closest('.brand, .hero-mark, .footer-brand')) return
+  const shown = img.getBoundingClientRect()
+  const ratio = Math.max(shown.width / img.naturalWidth, shown.height / img.naturalHeight) * (window.devicePixelRatio || 1)
+  img.classList.toggle('px', ratio > 1.15)
 }
 
 /** Phần tử có data-reveal hiện dần khi cuộn tới. Gọi lại sau khi chèn nội dung mới. */

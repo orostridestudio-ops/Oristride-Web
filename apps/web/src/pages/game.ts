@@ -1,7 +1,7 @@
 import '../style.css'
 import '../site/site.css'
 import { getGame, listGames, listNews, releaseLabel, type Game } from '../site/data'
-import { $, accentOf, badges, emptyState, errorState, esc, gameArt, gameCard, initSite, newsCard, observeReveal, safeUrl } from '../site/ui'
+import { $, accentOf, badges, titleHtml, titleSize, emptyState, errorState, esc, gameArt, gameCard, initSite, markPixelated, newsCard, observeReveal, safeUrl } from '../site/ui'
 
 initSite()
 
@@ -24,7 +24,7 @@ function render(g: Game): string {
       <div class="game-head">
         <a class="back" href="/games/">← All games</a>
         <div class="tags">${badges(g)}${g.tags.map((t) => `<a class="pill" href="/games/?tag=${encodeURIComponent(t)}">${esc(t)}</a>`).join('')}</div>
-        <h1>${esc(g.title)}</h1>
+        <h1 class="${titleSize(g.title)}">${titleHtml(g.title)}</h1>
         ${g.tagline ? `<p class="intro">${esc(g.tagline)}</p>` : ''}
         <div class="actions">
           ${link ? `<a class="button primary large" href="${esc(link)}" target="_blank" rel="noopener">${linkLabel} <span class="arrow">→</span></a>` : ''}
@@ -105,6 +105,7 @@ function wireGallery(shots: string[], title: string): void {
   const show = (n: number): void => {
     i = (n + shots.length) % shots.length
     mainImg.src = shots[i]!
+    mainImg.onload = (): void => markPixelated(mainImg)
     mainImg.alt = `${title} screenshot ${i + 1}`
     big.src = shots[i]!
     counter.textContent = `${i + 1} / ${shots.length}`
@@ -114,9 +115,11 @@ function wireGallery(shots: string[], title: string): void {
     const b = (e.target as HTMLElement).closest<HTMLElement>('[data-shot]')
     if (b) show(Number(b.dataset.shot))
   })
+  big.addEventListener('load', () => markPixelated(big))
   main.addEventListener('click', () => {
     big.src = shots[i]!
     dlg.showModal()
+    markPixelated(big)
   })
   dlg.addEventListener('click', (e) => {
     const t = e.target as HTMLElement

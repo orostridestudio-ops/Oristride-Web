@@ -1,7 +1,7 @@
 import '../style.css'
 import '../site/site.css'
 import { listGames, listNews, releaseLabel, type Game } from '../site/data'
-import { $, accentOf, badges, emptyState, errorState, esc, gameArt, gameCard, gameFeature, gameUrl, initSite, newsMagazine, observeReveal, safeUrl } from '../site/ui'
+import { $, accentOf, badges, titleHtml, titleSize, emptyState, errorState, esc, gameArt, gameCard, gameFeature, gameUrl, initSite, newsMagazine, observeReveal, safeUrl } from '../site/ui'
 
 initSite()
 
@@ -24,7 +24,7 @@ function heroSlider(all: Game[]): void {
       const link = safeUrl(g.link_url)
       return `<div class="slide-text ${i === 0 ? 'active' : ''}" ${i === 0 ? '' : 'aria-hidden="true"'}>
         <p class="eyebrow"><span class="signal"></span> ${g.featured ? 'Featured game' : 'From Orostride Studio'}${release ? ` · ${esc(release)}` : ''}</p>
-        ${i === 0 ? '<h1>' : '<h2 class="hero-title">'}${esc(g.title)}${i === 0 ? '</h1>' : '</h2>'}
+        ${i === 0 ? `<h1 class="${titleSize(g.title)}">` : `<h2 class="hero-title ${titleSize(g.title)}">`}${titleHtml(g.title)}${i === 0 ? '</h1>' : '</h2>'}
         ${g.tagline ? `<p class="intro">${esc(g.tagline)}</p>` : ''}
         <div class="hero-meta">${badges(g)}${g.tags.slice(0, 3).map((t) => `<span class="pill">${esc(t)}</span>`).join('')}</div>
         <div class="actions">
