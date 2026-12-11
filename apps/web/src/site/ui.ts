@@ -144,6 +144,17 @@ export function initSite(): void {
   }
   document.addEventListener('load', reveal, true)
   document.addEventListener('error', reveal, true)
+  // Ảnh chèn vào trang mà đã có sẵn trong bộ nhớ trình duyệt (complete ngay) thì hiện luôn, không mờ dần.
+  const instant = (img: HTMLImageElement): void => {
+    if (img.classList.contains('fade-img') && img.complete && img.naturalWidth) img.classList.add('instant', 'loaded')
+  }
+  new MutationObserver((records) => {
+    for (const r of records)
+      for (const n of r.addedNodes) {
+        if (n instanceof HTMLImageElement) instant(n)
+        else if (n instanceof HTMLElement) n.querySelectorAll<HTMLImageElement>('img.fade-img').forEach(instant)
+      }
+  }).observe(document.body, { childList: true, subtree: true })
   for (const img of document.images) if (img.complete) markPixelated(img)
   let resizeTimer = 0
   window.addEventListener('resize', () => {

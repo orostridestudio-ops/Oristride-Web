@@ -436,6 +436,12 @@ img.px { image-rendering: pixelated; }
 .showcase > :nth-child(n+5), .game-grid > :nth-child(n+5), .news-grid > :nth-child(n+5) { animation-delay: .28s; }
 img.fade-img { opacity: 0; transition: opacity .5s ease; }
 img.fade-img.loaded { opacity: 1; }
+/* Ảnh đã có sẵn trong bộ nhớ trình duyệt: hiện ngay, không mờ dần. */
+img.fade-img.instant { transition: none; }
+/* Dữ liệu lấy từ bản đã lưu trên máy (html.warm): nội dung hiện ngay, không diễn lại cảnh "đang tải". */
+.warm .game-card, .warm .game-feature, .warm .news-card, .warm .news-lead, .warm .news-row, .warm .empty, .warm .game-head, .warm .article-head,
+.warm .hero:not(.hero--pending) .hero-content { animation: none; }
+.warm .hero-media, .warm .hero-stage { transition: none; }
 
 /* ---------- Màn hình vừa ---------- */
 @media (max-width: 1080px) {

@@ -1,0 +1,10 @@
+# Cloudflare đọc file này khi phục vụ dist/ (mặc định mọi file max-age=0 → trình duyệt hỏi lại mỗi lần vào).
+# File trong /assets/ có mã hash trong tên (đổi nội dung = đổi tên) → cho trình duyệt giữ 1 năm, không cần hỏi lại.
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+
+# Logo, ảnh chia sẻ, favicon: ít khi đổi → giữ 1 tuần, sau đó vẫn dùng bản cũ trong lúc tải bản mới.
+/brand/*
+  Cache-Control: public, max-age=604800, stale-while-revalidate=86400
+/favicon.svg
+  Cache-Control: public, max-age=604800, stale-while-revalidate=86400

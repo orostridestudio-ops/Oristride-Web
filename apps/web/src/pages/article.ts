@@ -1,7 +1,7 @@
 import '../style.css'
 import '../site/site.css'
 import DOMPurify from 'dompurify'
-import { formatDate, getGame, getNews, listGames, listNews } from '../site/data'
+import { formatDate, getGame, getNews, listGames, listNews, onDataChange } from '../site/data'
 import { $, emptyState, errorState, esc, gameUrl, initSite, newsCard, observeReveal, safeUrl } from '../site/ui'
 
 initSite()
@@ -100,3 +100,5 @@ async function main(): Promise<void> {
 }
 
 void main()
+// Bản tải mới khác bản đã lưu trên máy → vẽ lại trang với dữ liệu mới.
+onDataChange(() => void main())

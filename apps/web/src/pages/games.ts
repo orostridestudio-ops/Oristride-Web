@@ -1,6 +1,6 @@
 import '../style.css'
 import '../site/site.css'
-import { listGames, type Game } from '../site/data'
+import { listGames, type Game, onDataChange } from '../site/data'
 import { $, emptyState, errorState, esc, gameCard, initSite } from '../site/ui'
 
 initSite()
@@ -41,14 +41,16 @@ async function main(): Promise<void> {
     grid.innerHTML = shown.length ? shown.map(gameCard).join('') : emptyState('No games in this genre yet.', 'Try another genre.')
   }
 
-  filters.addEventListener('click', (e) => {
+  filters.onclick = (e): void => {
     const a = (e.target as HTMLElement).closest<HTMLAnchorElement>('a.chip')
     if (!a) return
     e.preventDefault()
     history.replaceState(null, '', a.dataset.tag ? `?tag=${encodeURIComponent(a.dataset.tag)}` : location.pathname)
     render()
-  })
+  }
   render()
 }
 
 void main()
+// Bản tải mới khác bản đã lưu trên máy → vẽ lại trang với dữ liệu mới.
+onDataChange(() => void main())

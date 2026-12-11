@@ -70,27 +70,70 @@ const toNews = (n: PublicNews): News => ({
 })
 
 const cache = new Map<string, Promise<unknown[]>>()
+const listeners: (() => void)[] = []
 
-/** Mỗi file chỉ tải một lần cho mỗi lần mở trang. */
+function readSaved(name: 'games' | 'news'): unknown[] | null {
+  try {
+    const raw = localStorage.getItem(`oro:${name}`)
+    return raw ? (JSON.parse(raw) as unknown[]) : null
+  } catch {
+    return null
+  }
+}
+
+function fetchFresh(name: 'games' | 'news'): Promise<unknown[]> {
+  return fetch(`${CDN_URL}/catalog/${name}.json`, { cache: 'no-cache' }).then(async (res) => {
+    // Chưa có file (CMS chưa lưu gì) = danh sách rỗng.
+    if (res.status === 404) return []
+    if (!res.ok) throw new Error(`Could not load data (${res.status})`)
+    return ((await res.json()) as CatalogFile<unknown>).items ?? []
+  })
+}
+
+/**
+ * Lấy danh sách theo kiểu "có sẵn thì dùng ngay, tải mới ở nền":
+ * - Đã từng vào web: trả ngay bản lưu trên máy (không chờ mạng, không vòng xoay), đồng thời tải bản mới;
+ *   bản mới khác bản lưu thì cập nhật và báo onDataChange để trang vẽ lại.
+ * - Lần đầu: chờ tải như bình thường.
+ */
 function load<T>(name: 'games' | 'news'): Promise<T[]> {
   let p = cache.get(name)
   if (!p) {
-    p = fetch(`${CDN_URL}/catalog/${name}.json`, { cache: 'no-cache' }).then(async (res) => {
-      // Chưa có file (CMS chưa lưu gì) = danh sách rỗng.
-      if (res.status === 404) return []
-      if (!res.ok) throw new Error(`Could not load data (${res.status})`)
-      const items = ((await res.json()) as CatalogFile<unknown>).items ?? []
+    const saved = readSaved(name)
+    const fresh = fetchFresh(name).then((items) => {
+      const json = JSON.stringify(items)
       try {
-        localStorage.setItem(`oro:${name}`, JSON.stringify(items))
+        localStorage.setItem(`oro:${name}`, json)
       } catch {
         /* trình duyệt chặn lưu (chế độ riêng tư…) */
       }
+      if (saved && JSON.stringify(saved) !== json) {
+        cache.set(name, Promise.resolve(items))
+        for (const fn of listeners) fn()
+      }
       return items
     })
-    p.catch(() => cache.delete(name))
+    if (saved) {
+      document.documentElement.classList.add('warm')
+      fresh.catch(() => {})
+      p = Promise.resolve(saved)
+    } else {
+      p = fresh
+      p.catch(() => cache.delete(name))
+    }
     cache.set(name, p)
   }
   return p as Promise<T[]>
+}
+
+/** Gọi lại khi bản tải mới khác bản đã hiện (trang tự vẽ lại với dữ liệu mới). */
+export function onDataChange(fn: () => void): void {
+  let pending = 0
+  listeners.push(() => {
+    // Game và tin có thể cùng đổi: gộp thành một lần vẽ lại.
+    clearTimeout(pending)
+    pending = window.setTimeout(fn, 50)
+  })
 }
 
 /**

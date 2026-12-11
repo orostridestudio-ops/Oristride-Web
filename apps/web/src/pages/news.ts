@@ -1,6 +1,6 @@
 import '../style.css'
 import '../site/site.css'
-import { listGames, listNews, type News } from '../site/data'
+import { listGames, listNews, type News, onDataChange } from '../site/data'
 import { $, emptyState, errorState, esc, initSite, newsCard, newsMagazine } from '../site/ui'
 
 initSite()
@@ -51,14 +51,16 @@ async function main(): Promise<void> {
     }`
   }
 
-  filters.addEventListener('click', (e) => {
+  filters.onclick = (e): void => {
     const a = (e.target as HTMLElement).closest<HTMLAnchorElement>('a.chip')
     if (!a) return
     e.preventDefault()
     history.replaceState(null, '', a.dataset.key ? `?game=${encodeURIComponent(a.dataset.key)}` : location.pathname)
     render()
-  })
+  }
   render()
 }
 
 void main()
+// Bản tải mới khác bản đã lưu trên máy → vẽ lại trang với dữ liệu mới.
+onDataChange(() => void main())

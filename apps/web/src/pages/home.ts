@@ -1,6 +1,6 @@
 import '../style.css'
 import '../site/site.css'
-import { cachedGames, listGames, listNews, releaseLabel, type Game } from '../site/data'
+import { cachedGames, listGames, listNews, releaseLabel, type Game, onDataChange } from '../site/data'
 import { $, accentOf, badges, titleHtml, titleSize, emptyState, errorState, esc, gameArt, gameCard, gameFeature, gameUrl, initEmbers, initSite, newsMagazine, observeReveal, safeUrl } from '../site/ui'
 
 initSite()
@@ -152,3 +152,5 @@ async function main(): Promise<void> {
 }
 
 void main()
+// Bản tải mới khác bản đã lưu trên máy → vẽ lại trang với dữ liệu mới.
+onDataChange(() => void main())
