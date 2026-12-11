@@ -107,8 +107,21 @@ body[data-page='news'] .nav a[data-nav='news'], body[data-page='article'] .nav a
 /* ---------- Hero trang chủ ---------- */
 .hero { position: relative; min-height: max(640px, 100svh); display: flex; flex-direction: column; justify-content: flex-end; overflow: hidden; isolation: isolate; }
 .hero-media { position: absolute; inset: 0; z-index: -2; }
-.hero-mark { position: absolute; z-index: 1; right: 8%; top: 16%; width: min(32vw, 440px); filter: drop-shadow(0 30px 60px rgba(0, 0, 0, .55)) drop-shadow(0 0 90px rgba(214, 69, 53, .35)); animation: float 9s ease-in-out infinite; }
 @keyframes float { 50% { transform: translateY(-14px); } }
+/* Hero khi chưa có game: căn giữa, logo núi làm "đỉnh", dãy núi thấp làm nền. */
+.hero--brand { justify-content: center; text-align: center; }
+.hero--brand .hero-stage { justify-items: center; padding-top: calc(var(--header-h) + 48px); padding-bottom: 140px; }
+.hero--brand .hero-content { max-width: 1000px; display: flex; flex-direction: column; align-items: center; }
+.hero--brand h1 { margin-top: 18px; }
+.hero--brand .intro { margin-inline: auto; }
+.hero--brand .actions { justify-content: center; }
+.hero--brand .hero-shade { background: radial-gradient(80% 70% at 50% 42%, transparent 40%, rgba(9, 9, 12, .7)), linear-gradient(0deg, var(--bg) 0%, transparent 28%), linear-gradient(180deg, rgba(9, 9, 12, .6), transparent 20%); }
+.hero--brand .hero-brand-bg { background: radial-gradient(45% 45% at 50% 30%, rgba(214, 69, 53, .32), transparent 70%), radial-gradient(70% 50% at 50% 100%, rgba(168, 50, 42, .22), transparent 70%), linear-gradient(180deg, #0f0b10, var(--bg)); }
+.hero--brand .ridge-1 { height: 40%; }
+.hero--brand .ridge-2 { height: 28%; }
+.hero--brand .ridge-3 { height: 14%; }
+.hero-mark { width: clamp(104px, 11vw, 168px); height: auto; margin-bottom: 26px; filter: drop-shadow(0 18px 40px rgba(0, 0, 0, .6)) drop-shadow(0 0 60px rgba(214, 69, 53, .45)); animation: float 7s ease-in-out infinite; }
+@keyframes float { 50% { transform: translateY(-10px); } }
 .hero-brand-bg { position: absolute; inset: 0; background: radial-gradient(60% 55% at 70% 30%, rgba(214, 69, 53, .35), transparent 70%), radial-gradient(50% 40% at 15% 80%, rgba(168, 50, 42, .25), transparent 70%), linear-gradient(180deg, #0f0b10, var(--bg)); }
 .hero-shade { position: absolute; inset: 0; z-index: -1; pointer-events: none; background: linear-gradient(90deg, rgba(9, 9, 12, .92) 0%, rgba(9, 9, 12, .55) 45%, rgba(9, 9, 12, 0) 75%), linear-gradient(0deg, var(--bg) 0%, rgba(9, 9, 12, 0) 40%), linear-gradient(180deg, rgba(9, 9, 12, .65), transparent 22%); }
 .hero-stage { position: relative; display: grid; padding-top: calc(var(--header-h) + 60px); padding-bottom: 40px; }
@@ -452,7 +465,6 @@ img.fade-img.loaded { opacity: 1; }
   .site .rail-item { flex: 0 0 200px; }
   .game-hero-inner { grid-template-columns: 1fr; }
   .game-cover { display: none; }
-  .hero-mark { opacity: .25; right: -10%; width: 80vw; }
   .news-row { grid-template-columns: 110px 1fr; }
   .pillar { padding: 24px 24px 24px 80px; }
   .pillar-num { left: 24px; font-size: 26px; }

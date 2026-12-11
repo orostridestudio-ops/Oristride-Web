@@ -15,6 +15,7 @@ function heroSlider(all: Game[]): void {
   const stage = $('#hero-stage')
   const rail = $('#hero-rail')
   if (!slides.length || !hero || !media || !stage || !rail) return
+  hero.classList.remove('hero--brand')
 
   media.innerHTML = slides.map((g, i) => `<div class="slide-bg ${i === 0 ? 'active' : ''}">${gameArt(g, 'banner', '', i === 0)}</div>`).join('')
   stage.innerHTML = slides
