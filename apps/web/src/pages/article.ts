@@ -2,7 +2,7 @@ import '../style.css'
 import '../site/site.css'
 import DOMPurify from 'dompurify'
 import { formatDate, getGame, getNews } from '../site/data'
-import { $, emptyState, errorState, esc, initSite, safeUrl } from '../site/ui'
+import { $, emptyState, errorState, esc, gameUrl, initSite, safeUrl } from '../site/ui'
 
 initSite()
 
@@ -15,7 +15,7 @@ DOMPurify.addHook('afterSanitizeAttributes', (node) => {
   if (node.tagName === 'IMG') node.setAttribute('loading', 'lazy')
 })
 
-/** Cùng danh sách thẻ được phép như launcher (apps/launcher/src/renderer/src/lib/article.ts) và CMS. */
+/** Cùng danh sách thẻ được phép như phần xem trước của CMS (apps/admin/src/lib/article.ts). */
 function sanitizeArticle(html: string): string {
   return DOMPurify.sanitize(html, {
     ALLOWED_TAGS: ['h2', 'h3', 'p', 'br', 'strong', 'em', 'u', 's', 'a', 'ul', 'ol', 'li', 'blockquote', 'hr', 'img'],
@@ -24,7 +24,7 @@ function sanitizeArticle(html: string): string {
   })
 }
 
-const id = location.pathname.match(/^\/news\/([0-9a-f-]{36})/)?.[1]
+const id = new URLSearchParams(location.search).get('id')
 
 async function main(): Promise<void> {
   const root = $('#article')!
@@ -45,7 +45,7 @@ async function main(): Promise<void> {
     const body = sanitizeArticle(n.body_html)
     root.innerHTML = `<article class="article">
       <a class="text-link back" href="/news/">← All news</a>
-      <p class="eyebrow">${game ? `<a href="/games/${esc(game.id)}">${esc(game.title)}</a>` : 'Studio'} · <time datetime="${esc(n.published_at)}">${formatDate(n.published_at)}</time></p>
+      <p class="eyebrow">${game ? `<a href="${gameUrl(game.id)}">${esc(game.title)}</a>` : 'Studio'} · <time datetime="${esc(n.published_at)}">${formatDate(n.published_at)}</time></p>
       <h1>${esc(n.title)}</h1>
       ${n.summary ? `<p class="intro">${esc(n.summary)}</p>` : ''}
       ${img ? `<img class="article-img fade-img" src="${esc(img)}" alt="" />` : ''}

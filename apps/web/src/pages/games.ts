@@ -5,7 +5,7 @@ import { $, emptyState, errorState, esc, gameCard, initSite } from '../site/ui'
 
 initSite()
 
-/** Danh sách game, lọc theo thể loại (?tag=… — giống bộ lọc Genres trong Store của launcher). */
+/** Danh sách game, lọc theo thể loại (?tag=…). */
 async function main(): Promise<void> {
   const grid = $('#game-grid')!
   const filters = $('#filters')!
@@ -19,7 +19,7 @@ async function main(): Promise<void> {
   if (all.length === 0) {
     grid.innerHTML = emptyState(
       'Our first games are on the way.',
-      'New games appear here and in Orostride Launcher the moment we release them.'
+      'New games appear here the moment we announce them.'
     )
     return
   }

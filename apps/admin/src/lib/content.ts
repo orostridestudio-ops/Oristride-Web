@@ -1,9 +1,9 @@
 import type { GameRecord, NewsRecord } from '@shared/content'
-import { api } from './releases'
+import { api } from './api'
 
 /**
  * Game và tin tức của CMS — lưu qua Worker (bucket riêng orostride-cms). Mỗi lần lưu, Worker sinh lại
- * catalog/games.json + catalog/news.json trên CDN, nên launcher và website thấy ngay.
+ * catalog/games.json + catalog/news.json trên CDN, nên website thấy ngay.
  * Lưu kèm updated_at của bản đã mở: bị tab khác / người khác sửa trước thì Worker từ chối (409).
  */
 

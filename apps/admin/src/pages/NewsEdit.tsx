@@ -85,7 +85,7 @@ export default function NewsEdit(): React.JSX.Element {
       publish
         ? s.key === 'scheduled'
           ? 'Scheduled. It goes live within 15 minutes of the publish time.'
-          : 'Published! orostride.com shows it right away; players see it in the launcher within about 10 minutes.'
+          : 'Published! orostride.com shows it within about a minute.'
         : 'Draft saved.'
     )
     if (isNew) navigate(`/news/${row.id}`, { replace: true })
@@ -153,7 +153,7 @@ export default function NewsEdit(): React.JSX.Element {
             maxLength={150}
             className="w-full rounded-xl border border-line bg-panel px-5 py-4 font-display text-2xl font-bold outline-none focus:border-brand"
           />
-          <Field label="Summary" hint={`${draft.summary.length}/300 — shown in the launcher's news list.`}>
+          <Field label="Summary" hint={`${draft.summary.length}/300 — shown on news cards.`}>
             <textarea
               value={draft.summary}
               onChange={(e) => set('summary', e.target.value.slice(0, 300))}
@@ -174,7 +174,7 @@ export default function NewsEdit(): React.JSX.Element {
               onClick={() => setTab('preview')}
               className={`flex items-center gap-2 rounded-lg px-3 py-1.5 text-sm ${tab === 'preview' ? 'bg-white/10' : 'text-muted hover:text-white'}`}
             >
-              <Eye size={14} /> Preview as in the launcher
+              <Eye size={14} /> Preview as on the website
             </button>
           </div>
 

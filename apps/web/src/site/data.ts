@@ -1,10 +1,14 @@
 /**
- * Dữ liệu website: catalog/games.json + catalog/news.json mà CMS sinh ra trên CDN (cùng dữ liệu launcher đọc).
- * Worker phục vụ lại hai file ở /data/*.json (cùng tên miền, không cần CORS). Chỉ có game đã phát hành
+ * Dữ liệu website: catalog/games.json + catalog/news.json mà CMS sinh ra trên CDN.
+ * Trình duyệt đọc thẳng từ cdn.orostride.com (bucket R2 phải bật CORS cho orostride.com, xem docs/CMS.md).
+ * Khi chạy `npm run web`, Vite chuyển /cdn/* tới CDN (hoặc ORO_WEB_DATA_URL) nên không cần CORS. Chỉ có game đã phát hành
  * và tin đã tới giờ đăng — game ẩn, nháp và tin hẹn giờ không bao giờ có trong file.
  * Giữ tên trường như bảng cũ (snake_case) để các trang không phải đổi.
  */
 import type { CatalogFile, PublicGame, PublicNews } from '../../../../packages/shared/src/content'
+
+/** Gốc CDN: thật khi build, /cdn (proxy của Vite) khi chạy dev. */
+export const CDN_URL = import.meta.env.DEV ? '/cdn' : 'https://cdn.orostride.com'
 
 export interface Game {
   id: string
@@ -20,6 +24,9 @@ export interface Game {
   screenshots: string[]
   release_date: string | null
   requirements: string
+  /** Link ngoài để chơi / tải game, hoặc null. */
+  link_url: string | null
+  link_label: string
 }
 
 export interface News {
@@ -46,7 +53,9 @@ const toGame = (g: PublicGame): Game => ({
   featured: g.featured,
   screenshots: g.screenshots ?? [],
   release_date: g.releaseDate ?? null,
-  requirements: g.requirements ?? ''
+  requirements: g.requirements ?? '',
+  link_url: g.linkUrl ?? null,
+  link_label: g.linkLabel ?? ''
 })
 
 const toNews = (n: PublicNews): News => ({
@@ -66,7 +75,9 @@ const cache = new Map<string, Promise<unknown[]>>()
 function load<T>(name: 'games' | 'news'): Promise<T[]> {
   let p = cache.get(name)
   if (!p) {
-    p = fetch(`/data/${name}.json`).then(async (res) => {
+    p = fetch(`${CDN_URL}/catalog/${name}.json`, { cache: 'no-cache' }).then(async (res) => {
+      // Chưa có file (CMS chưa lưu gì) = danh sách rỗng.
+      if (res.status === 404) return []
       if (!res.ok) throw new Error(`Could not load data (${res.status})`)
       return ((await res.json()) as CatalogFile<unknown>).items ?? []
     })
@@ -91,24 +102,6 @@ export async function getNews(id: string): Promise<News | null> {
   return (await listNews({ limit: Infinity })).find((n) => n.id === id) ?? null
 }
 
-// ---------- Launcher ----------
-
-export interface LauncherInfo {
-  version: string
-  url: string
-  size: number
-}
-
-/** Phiên bản và dung lượng bản cài launcher (Worker đọc từ CDN). */
-export async function launcherInfo(): Promise<LauncherInfo | null> {
-  try {
-    const res = await fetch('/api/launcher')
-    return res.ok ? ((await res.json()) as LauncherInfo) : null
-  } catch {
-    return null
-  }
-}
-
 // ---------- Định dạng ----------
 
 export function releaseLabel(g: Game): string | null {
@@ -119,9 +112,4 @@ export function releaseLabel(g: Game): string | null {
 
 export function formatDate(d: Date | string): string {
   return new Date(d).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
-}
-
-export function formatBytes(n: number): string {
-  if (n >= 1024 ** 3) return `${(n / 1024 ** 3).toFixed(1)} GB`
-  return `${Math.round(n / 1024 ** 2)} MB`
 }

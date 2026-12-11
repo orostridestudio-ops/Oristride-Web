@@ -150,16 +150,6 @@ body[data-page='news'] .nav a[data-nav='news'] { color: var(--text); }
 .empty p { color: var(--muted) !important; margin-top: 4px !important; }
 .loading { grid-column: 1 / -1; width: 30px; height: 30px; margin: 40px auto; border: 3px solid var(--line); border-top-color: var(--brand); border-radius: 50%; animation: spin .8s linear infinite; }
 
-/* Mục tải launcher */
-.launcher-band { border-top: 1px solid var(--line); background: radial-gradient(60% 120% at 15% 50%, rgba(214, 69, 53, .16), transparent 70%), var(--bg-2); }
-.launcher-inner { display: grid; grid-template-columns: auto 1fr auto; gap: 40px; align-items: center; padding-block: 64px; }
-.launcher-icon { width: 112px; height: 112px; filter: drop-shadow(0 16px 30px rgba(0, 0, 0, .55)); }
-.launcher-copy h2 { font-size: clamp(28px, 3.2vw, 40px); margin: 10px 0 12px; }
-.launcher-copy > p:not(.eyebrow) { color: var(--text-2) !important; line-height: 1.6; }
-.launcher-copy .note { margin-top: 12px !important; font-size: 13px; color: var(--muted) !important; max-width: 560px; }
-.launcher-copy .note b { color: var(--text-2); }
-.launcher-cta { display: flex; flex-direction: column; align-items: center; gap: 10px; }
-.launcher-cta .meta { font-size: 13px; color: var(--muted); }
 
 /* ---------- Trang game ---------- */
 .game-hero { position: relative; overflow: hidden; border-bottom: 1px solid var(--line); background: var(--bg); }
@@ -218,8 +208,6 @@ body[data-page='news'] .nav a[data-nav='news'] { color: var(--text); }
   .nav a:not([data-nav='games']):not([data-nav='news']) { display: none; }
   .hero, .about-grid, .game-body { grid-template-columns: 1fr; gap: 36px; }
   .hero { padding-top: 40px; }
-  .launcher-inner { grid-template-columns: 1fr; text-align: center; justify-items: center; gap: 24px; }
-  .launcher-copy .note { margin-inline: auto !important; }
   .game-hero-inner { grid-template-columns: 1fr; }
   .game-cover { width: 200px; }
   .facts { position: static; }

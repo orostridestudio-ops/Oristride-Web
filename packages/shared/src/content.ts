@@ -5,8 +5,10 @@
  * - Bản đầy đủ (cả nháp, game ẩn, tin hẹn giờ) nằm ở bucket RIÊNG TƯ `orostride-cms`:
  *   games/<id>.json (GameRecord), news/<uuid>.json (NewsRecord). Chỉ Worker CMS đọc/ghi.
  * - Bản công khai do Worker sinh lại mỗi lần lưu: cdn.orostride.com/catalog/games.json và news.json
- *   — chỉ game đã phát hành và tin đã tới giờ đăng. Launcher và website chỉ đọc hai file này.
+ *   — chỉ game đã phát hành và tin đã tới giờ đăng. Website (orostride.com) chỉ đọc hai file này.
  */
+
+export const GAME_ID_RE = /^[a-z0-9][a-z0-9-]{1,48}$/
 
 /** Một game trong CMS. Giữ tên trường như bảng `games` cũ để CMS và script chuyển dữ liệu dùng thẳng. */
 export interface GameRecord {
@@ -23,12 +25,16 @@ export interface GameRecord {
   tags: string[]
   featured: boolean
   sort_order: number
-  /** false = ẩn khỏi launcher và website. */
+  /** false = ẩn khỏi website. */
   published: boolean
   screenshots: string[]
   /** yyyy-mm-dd hoặc null (chưa công bố). */
   release_date: string | null
   requirements: string
+  /** Link ngoài để chơi / tải game (itch.io, Steam…), hoặc null. */
+  link_url?: string | null
+  /** Chữ trên nút, ví dụ "Play on itch.io". Trống = "Get the game". */
+  link_label?: string
   updated_at: string
 }
 
@@ -65,6 +71,8 @@ export interface PublicGame {
   screenshots: string[]
   releaseDate?: string
   requirements: string
+  linkUrl?: string
+  linkLabel?: string
 }
 
 /** Tin trong catalog/news.json. */
@@ -107,7 +115,9 @@ export function toPublicGame(r: GameRecord): PublicGame {
     featured: r.featured,
     screenshots: r.screenshots ?? [],
     releaseDate: opt(r.release_date),
-    requirements: r.requirements ?? ''
+    requirements: r.requirements ?? '',
+    linkUrl: opt(r.link_url),
+    linkLabel: opt(r.link_label)
   }
 }
 
@@ -142,7 +152,7 @@ export function buildCatalog(
     .filter((n) => n.published && Date.parse(n.published_at) <= t)
     .sort((a, b) => Date.parse(b.published_at) - Date.parse(a.published_at))
     .slice(0, CATALOG_NEWS_LIMIT)
-    // Tin của game đang ẩn vẫn hiện, nhưng không gắn với game (launcher / website không có trang game đó).
+    // Tin của game đang ẩn vẫn hiện, nhưng không gắn với game (website không có trang game đó).
     .map((n) => ({ ...n, game_id: n.game_id && visibleIds.has(n.game_id) ? n.game_id : null }))
   const upcoming = news
     .filter((n) => n.published && Date.parse(n.published_at) > t)

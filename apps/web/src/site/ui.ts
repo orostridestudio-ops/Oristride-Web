@@ -1,4 +1,4 @@
-import { formatBytes, formatDate, launcherInfo, releaseLabel, type Game, type News } from './data'
+import { formatDate, releaseLabel, type Game, type News } from './data'
 
 /** Thoát ký tự HTML cho mọi chữ lấy từ database trước khi chèn vào trang. */
 export function esc(s: string | null | undefined): string {
@@ -12,7 +12,7 @@ export function safeUrl(u: string | null | undefined): string | null {
 
 export const $ = <T extends HTMLElement = HTMLElement>(sel: string): T | null => document.querySelector<T>(sel)
 
-/** Ảnh game, hoặc khối màu nhấn + tên game khi chưa có ảnh (giống launcher). */
+/** Ảnh game, hoặc khối màu nhấn + tên game khi chưa có ảnh. */
 export function gameArt(g: Game, kind: 'cover' | 'banner', extraClass = ''): string {
   const src = safeUrl(kind === 'cover' ? (g.cover_url ?? g.banner_url) : (g.banner_url ?? g.cover_url))
   if (src) return `<img class="art fade-img ${extraClass}" src="${esc(src)}" alt="${esc(g.title)}" loading="lazy" />`
@@ -23,7 +23,7 @@ export function gameArt(g: Game, kind: 'cover' | 'banner', extraClass = ''): str
 export function gameCard(g: Game): string {
   const release = releaseLabel(g)
   const soon = release?.startsWith('Coming')
-  return `<a class="game-card" href="/games/${esc(g.id)}">
+  return `<a class="game-card" href="${gameUrl(g.id)}">
     <div class="cover">${gameArt(g, 'cover')}${soon ? '<span class="pill">Coming soon</span>' : g.featured ? '<span class="pill">Featured</span>' : ''}</div>
     <div class="card-body">
       <h3>${esc(g.title)}</h3>
@@ -38,7 +38,7 @@ export function gameCard(g: Game): string {
 
 export function newsCard(n: Omit<News, 'body_html'>, gameTitle?: string): string {
   const img = safeUrl(n.image_url)
-  return `<a class="news-card" href="/news/${esc(n.id)}">
+  return `<a class="news-card" href="${newsUrl(n.id)}">
     ${img ? `<img class="fade-img" src="${esc(img)}" alt="" loading="lazy" />` : '<div class="news-noimg" aria-hidden="true"></div>'}
     <div class="news-body">
       <p class="eyebrow">${esc(gameTitle ?? 'Studio')}</p>
@@ -57,19 +57,13 @@ export function errorState(e: unknown): string {
   return emptyState("We couldn't load this right now", e instanceof Error ? e.message : 'Please refresh the page in a moment.')
 }
 
-/** Ghi phiên bản + dung lượng vào mọi chỗ có data-launcher-version / data-launcher-meta. */
-export async function hydrateDownload(): Promise<void> {
-  const info = await launcherInfo()
-  if (!info) return
-  for (const el of document.querySelectorAll<HTMLElement>('[data-launcher-meta]')) {
-    el.textContent = `Free · Version ${info.version}${info.size ? ` · ${formatBytes(info.size)}` : ''} · Windows 10 and 11`
-  }
-}
+/** Trang game / bài viết: một file HTML cho tất cả, id nằm trong ?id=. */
+export const gameUrl = (id: string): string => `/game/?id=${encodeURIComponent(id)}`
+export const newsUrl = (id: string): string => `/article/?id=${encodeURIComponent(id)}`
 
 /** Phần chung mọi trang của website. */
 export function initSite(): void {
   for (const el of document.querySelectorAll('[data-year]')) el.textContent = String(new Date().getFullYear())
-  void hydrateDownload()
   // Ảnh có lớp fade-img hiện dần khi tải xong (sự kiện load không nổi bọt nên bắt ở pha capture).
   const reveal = (e: Event): void => {
     const t = e.target

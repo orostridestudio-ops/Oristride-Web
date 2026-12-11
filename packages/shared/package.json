@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Kiểu dữ liệu dùng chung giữa launcher, CLI publisher và backend",
+  "description": "Kiểu dữ liệu dùng chung giữa CMS (Worker + giao diện) và website",
   "main": "src/index.ts",
   "types": "src/index.ts"
 }

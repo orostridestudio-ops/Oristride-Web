@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Check, Images, Loader2, X } from 'lucide-react'
 import { listLibrary, type LibraryImage, type UsageMap } from '../lib/mediaLibrary'
-import { fmtBytes } from '../lib/releases'
+import { fmtBytes } from '../lib/api'
 
 type Filter = 'all' | 'unused' | 'games' | 'news'
 

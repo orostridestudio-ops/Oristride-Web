@@ -1,19 +1,15 @@
-// orostride.com trên Cloudflare Workers.
-// File tĩnh (dist) do Cloudflare phục vụ thẳng; worker/index.ts chỉ chạy cho run_worker_first
-// (/download, /api/launcher, /data/*.json, /games/<id>, /news/<id>).
+// orostride.com: web tĩnh trên Cloudflare (Workers static assets, không có code Worker chạy).
+// Trình duyệt đọc dữ liệu thẳng từ cdn.orostride.com (bucket R2 cần bật CORS, xem docs/CMS.md).
+// public/_redirects chuyển link cũ /games/<id>, /news/<id> sang /game/?id=…, /article/?id=….
 // Deploy: npm.cmd run deploy:web   →   https://orostride.com
 {
   "$schema": "../../node_modules/wrangler/config-schema.json",
   "name": "orostride-web",
-  "main": "worker/index.ts",
   "compatibility_date": "2026-10-20",
   "assets": {
     "directory": "./dist",
-    "binding": "ASSETS",
     "html_handling": "auto-trailing-slash",
-    "not_found_handling": "404-page",
-    // Những đường dẫn này luôn qua Worker trước (còn lại là file tĩnh, không tốn lượt chạy Worker).
-    "run_worker_first": ["/download", "/api/*", "/data/*", "/games/*", "/news/*"]
+    "not_found_handling": "404-page"
   },
   "routes": [
     { "pattern": "orostride.com", "custom_domain": true },

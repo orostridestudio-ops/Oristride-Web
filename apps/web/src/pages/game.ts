@@ -5,11 +5,12 @@ import { $, emptyState, errorState, esc, gameArt, initSite, newsCard, safeUrl } 
 
 initSite()
 
-const id = location.pathname.match(/^\/games\/([a-z0-9-]+)/)?.[1]
+const id = new URLSearchParams(location.search).get('id')
 
 function render(g: Game): string {
   const banner = safeUrl(g.banner_url ?? g.cover_url)
   const release = releaseLabel(g)
+  const link = safeUrl(g.link_url)
   const shots = g.screenshots.map(safeUrl).filter((u): u is string => Boolean(u))
   const reqs = g.requirements
     .split('\n')
@@ -25,9 +26,7 @@ function render(g: Game): string {
         <h1>${esc(g.title)}</h1>
         ${g.tagline ? `<p class="intro">${esc(g.tagline)}</p>` : ''}
         <div class="tags">${g.tags.map((t) => `<a class="chip" href="/games/?tag=${encodeURIComponent(t)}">${esc(t)}</a>`).join('')}</div>
-        <div class="actions">
-          <a class="button primary" href="#launcher">Download free in Orostride Launcher</a>
-        </div>
+        ${link ? `<div class="actions"><a class="button primary" href="${esc(link)}" target="_blank" rel="noopener">${esc(g.link_label || 'Get the game')}</a></div>` : ''}
         <p class="hero-meta">${[esc(g.developer), release && esc(release)].filter(Boolean).join(' · ')}</p>
       </div>
     </div>
@@ -54,7 +53,6 @@ function render(g: Game): string {
         <dt>Price</dt><dd>Free</dd>
         <dt>Developer</dt><dd>${esc(g.developer)}</dd>
         ${release ? `<dt>Release</dt><dd>${esc(release.replace(/^(Released|Coming) /, ''))}</dd>` : ''}
-        <dt>Platform</dt><dd>Windows · Orostride Launcher</dd>
       </dl>
       ${
         reqs.length

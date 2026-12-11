@@ -1,96 +1,47 @@
-# Kiến trúc Orostride Launcher
-
-## Quyết định đã chốt
+# Kiến trúc
 
 | Hạng mục | Lựa chọn |
 |---|---|
-| App | Electron 45 + React 19 + Tailwind 4, TypeScript, build bằng electron-vite |
-| Đóng gói / tự cập nhật | electron-builder (NSIS .exe) + electron-updater |
-| Kho file game | Cloudflare R2 (dev: file server chạy trên máy) |
-| Dữ liệu game, tin tức | File JSON trên R2: CMS lưu ở bucket riêng `orostride-cms`, sinh `catalog/*.json` công khai cho launcher và website |
-| Engine game | Unity, mỗi game < 2 GB |
-| Đăng nhập | Người chơi: **không cần tài khoản** (game đều miễn phí). CMS: Cloudflare Access — xem [CMS.md](CMS.md) |
+| Website | Web tĩnh nhiều trang (Vite + TypeScript), host trên Cloudflare (Workers static assets, không có code Worker) |
+| CMS | React 19 + Tailwind 4, chạy trên một Cloudflare Worker (giao diện + API) |
+| Dữ liệu game, tin tức | File JSON trên R2: CMS lưu ở bucket riêng `orostride-cms`, sinh `catalog/*.json` công khai |
+| Ảnh | R2 `orostride-games` → `cdn.orostride.com/media/…` |
+| Đăng nhập | Khách xem web: không cần. CMS: Cloudflare Access — xem [CMS.md](CMS.md) |
+
+## Luồng dữ liệu
+
+```
+CMS (admin.orostride.com)
+  └─ Save ─→ Worker CMS ─→ orostride-cms/games/<id>.json, news/<uuid>.json   (riêng tư, cả nháp)
+                       └─→ orostride-games/catalog/games.json, news.json     (công khai, chỉ thứ đã đăng)
+
+orostride.com (file tĩnh)
+  └─ trình duyệt fetch https://cdn.orostride.com/catalog/*.json  (CORS cho orostride.com)
+```
+
+Website không có server riêng: mọi trang render trên trình duyệt từ hai file JSON. Vì vậy CMS lưu là
+web thấy trong khoảng 1 phút (Cloudflare cache catalog 60 giây), không cần build lại. Kiểu dữ liệu nằm ở `packages/shared/src/content.ts`, dùng chung cho
+Worker CMS, giao diện CMS và website.
+
+## Bố cục bucket công khai `orostride-games`
+
+```
+catalog/games.json, catalog/news.json   → danh sách game / tin tức (CMS sinh ra)
+media/…                                 → ảnh (CMS upload, tên ngẫu nhiên, cache vĩnh viễn)
+```
+
+Dữ liệu của launcher cũ (`games/`, `files/`, `launcher/`) không còn được dùng; có thể xoá trên dashboard R2.
 
 ## Cấu trúc thư mục
 
 ```
 E:\Launcher
-├─ apps/launcher/                 App Electron
-│  ├─ electron.vite.config.ts
-│  ├─ electron-builder.yml        Cấu hình file cài .exe + kênh tự cập nhật
-│  └─ src/
-│     ├─ main/                    Main process (Node.js): file, mạng, chạy game
-│     │  ├─ index.ts              Tạo cửa sổ, chỉ cho chạy 1 launcher
-│     │  ├─ ipc.ts                Đăng ký các handler IPC
-│     │  └─ services/
-│     │     ├─ config.ts          Địa chỉ kho (ORO_CDN_URL, gắn lúc build), số luồng tải, số lần thử lại
-│     │     ├─ catalog.ts         catalog/*.json từ CDN (ETag, cache khi mất mạng) + bản mới nhất từ kho
-│     │     ├─ cdn.ts             Đọc latest.json / manifest.json từ kho
-│     │     ├─ patcher.ts         PatchJob: kiểm tra → tải (Range, thử lại, sha256) → cài
-│     │     ├─ installs.ts        Điều phối job, trạng thái game, chơi, gỡ
-│     │     ├─ registry.ts        installs.json: game nào đã cài, bản nào, ở đâu
-│     │     ├─ settings.ts        settings.json: thư mục cài, dung lượng trống
-│     │     ├─ paths.ts           safeJoin: chặn đường dẫn độc hại trong manifest
-│     │     ├─ shell.ts           Khay hệ thống, thông báo Windows, tiến trình taskbar, hỏi khi thoát
-│     │     ├─ windowState.ts     Nhớ kích thước / vị trí cửa sổ
-│     │     ├─ favorites.ts       favorites.json: game yêu thích (Library = đã cài + yêu thích)
-│     │     └─ updater.ts         Tự cập nhật launcher
-│     ├─ preload/                 Cầu nối an toàn: expose `window.launcher`
-│     └─ renderer/                Giao diện React
-│        └─ src/{components,pages,state,lib}
-├─ apps/admin/                    CMS (React) + Cloudflare Worker: admin.orostride.com
-├─ apps/web/                      Website studio: orostride.com
-├─ packages/shared/               Kiểu dữ liệu và quy tắc dùng chung (content, catalog, manifest, IPC)
-├─ tools/
-│  ├─ publisher/                  CLI: thư mục build → manifest → upload (dev-cdn / R2), rollback, release launcher
-│  ├─ dev-cdn/                    File server local thay cho R2 (Range, giới hạn tốc độ)
-│  ├─ sample-games/               Sinh build giả bố cục Unity + catalog mẫu cho dev-cdn
-│  └─ branding/                   Dựng logo và icon
-└─ docs/                          ARCHITECTURE.md, PUBLISHING.md, CMS.md
+├─ apps/web/            orostride.com
+│  ├─ *.html, */index.html   mỗi trang một file; partials/ chèn header, footer
+│  ├─ src/pages/             script từng trang; src/site/ dữ liệu + UI dùng chung
+│  └─ public/                ảnh brand, 404.html, _redirects
+├─ apps/admin/          CMS: src/ (React), worker/ (API trên Cloudflare)
+├─ packages/shared/     Kiểu dữ liệu game / tin tức, sinh catalog
+├─ tools/branding/      Dựng logo và icon
+└─ docs/
 ```
-
-Nguyên tắc: **renderer không bao giờ đụng trực tiếp vào file hay mạng**. Mọi việc nặng
-(tải, ghi đĩa, hash, chạy game) nằm ở main process; renderer chỉ gọi `window.launcher.*`
-và nhận sự kiện tiến trình qua IPC. Tên kênh và kiểu dữ liệu nằm ở `packages/shared`
-để main, preload, renderer và CLI publisher luôn khớp nhau.
-
-## Bố cục kho chứa (R2 hoặc dev-cdn)
-
-```
-games/<gameId>/latest.json                 → { version, manifestKey }
-games/<gameId>/<version>/manifest.json     → danh sách file + sha256 + size
-files/<2 ký tự đầu của hash>/<sha256>      → nội dung file, đặt tên theo hash
-launcher/latest.yml, launcher/*.exe        → kênh tự cập nhật launcher
-catalog/games.json, catalog/news.json      → danh sách game / tin tức (CMS sinh ra)
-media/…                                    → ảnh (CMS upload)
-```
-
-File được lưu **theo hash** nên phiên bản mới chỉ upload những file thực sự thay đổi, và
-launcher chỉ tải những file có hash khác bản đang cài. Với game Unity dưới 2 GB, đơn vị
-patch là cả file (chưa cần chia nhỏ chunk); nếu sau này có file `.assets`/`.resS` rất lớn
-thay đổi thường xuyên thì mới thêm chunk vào manifest (`schemaVersion: 2`).
-
-## Luồng cài / cập nhật game (`patcher.ts`)
-
-Launcher đọc lại danh mục và kho khi khởi động, rồi 10 phút một lần khi cửa sổ đang mở
-(1 giờ một lần khi nằm dưới khay; mở lại cửa sổ sau khi quá hạn thì kiểm tra ngay). Bản trên kho khác bản đã cài → nút đổi thành **CẬP NHẬT**, và nút
-**CHƠI** bị chặn cho tới khi cập nhật xong.
-
-1. **Kiểm tra** — với từng file trong manifest mới: sai kích thước → cần tải. Đúng kích thước và
-   manifest đang cài ghi cùng hash → bỏ qua (không hash lại, nên cập nhật rất nhanh). Còn lại → hash để chắc.
-   "Kiểm tra & sửa file" thì hash lại **mọi** file.
-2. **Tải** — 4 luồng song song vào `<game>/.oro/staging/<sha256>.part`. Có sẵn `.part` thì tải tiếp
-   bằng HTTP Range. Mỗi file kiểm sha256, sai thì xoá và tải lại; lỗi mạng thử lại 3 lần (1s, 2s, 4s).
-   Kiểm tra dung lượng trống trước khi tải.
-3. **Cài** — chỉ lúc này mới đụng vào file game: chuyển file từ staging vào chỗ, xoá file có ở bản
-   cũ nhưng không còn ở bản mới (file người chơi tự tạo, như save/log, được giữ nguyên), ghi
-   `.oro/manifest.json` rồi `installs.json`.
-
-Tạm dừng / thoát launcher / mất mạng ở bước 1–2 không làm hỏng bản đang cài; lần sau tải tiếp.
-Huỷ một lượt cài mới sẽ xoá sạch thư mục. Mọi đường dẫn trong manifest đi qua `safeJoin`, nên
-manifest độc hại không thể ghi ra ngoài thư mục game.
-
-## Mở game Unity
-
-Launcher chạy `<thư mục cài>/<executable>` không kèm tham số nào (không còn tài khoản người chơi, nên
-không còn token đăng nhập).

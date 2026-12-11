@@ -1,19 +1,15 @@
 /**
- * Orostride CMS trên Cloudflare: phục vụ giao diện CMS (thư mục dist) và API /api/* để phát hành
- * bản build game và bản cập nhật launcher lên R2 từ trình duyệt.
+ * Orostride CMS trên Cloudflare: phục vụ giao diện CMS (thư mục dist) và API /api/* cho game, tin tức, ảnh.
  *
  * - Ghi vào R2 qua binding BUCKET (không cần key R2; trình duyệt không bao giờ thấy quyền ghi).
  * - Đăng nhập do Cloudflare Access làm (chặn trước admin.orostride.com); Worker kiểm tra lại JWT của Access.
  * - Game và tin tức lưu ở bucket riêng CMS (games/<id>.json, news/<uuid>.json); mỗi lần lưu, Worker sinh lại
- *   catalog/games.json + catalog/news.json trên CDN cho launcher và website (packages/shared/src/content.ts).
- * - Bố cục kho giống hệt CLI publisher: files/<ab>/<sha256>, games/<id>/<ver>/manifest.json,
- *   games/<id>/latest.json, launcher/latest.yml. Launcher không cần biết bản nào được đăng bằng cách nào.
+ *   catalog/games.json + catalog/news.json trên CDN cho website orostride.com (packages/shared/src/content.ts).
  */
-import type { GameManifest, LatestPointer } from '../../../packages/shared/src/manifest'
-import { GAME_ID_RE, SHA256_RE, VERSION_RE, isSafeRelPath, objectKeyFor } from '../../../packages/shared/src/publishRules'
 import {
   CATALOG_GAMES_KEY,
   CATALOG_NEWS_KEY,
+  GAME_ID_RE,
   buildCatalog,
   type CatalogFile,
   type GameRecord,
@@ -21,7 +17,7 @@ import {
 } from '../../../packages/shared/src/content'
 
 interface Env {
-  /** Bucket công khai (cdn.orostride.com): file game, bản cài launcher, ảnh, catalog/*.json. */
+  /** Bucket công khai (cdn.orostride.com): ảnh, catalog/*.json. */
   BUCKET: R2Bucket
   /** Bucket riêng tư: nội dung CMS (cả nháp). Không bao giờ public. */
   CMS: R2Bucket
@@ -29,18 +25,16 @@ interface Env {
   /** Cloudflare Access: tên miền team (ví dụ orostride.cloudflareaccess.com) và Application Audience (AUD) tag. */
   ACCESS_TEAM_DOMAIN?: string
   ACCESS_AUD?: string
-  /** Tự dọn (sau khi đăng / xoá phiên bản) giữ file mới upload trong khoảng này (có thể thuộc bản đang upload dở). Mặc định 1. */
-  GC_GRACE_HOURS?: string
   /** Địa chỉ công khai của bucket (ảnh trả về cho CMS): https://cdn.orostride.com; chạy trên máy: http://localhost:8787. */
   CDN_URL: string
 }
 
 const CACHE_IMMUTABLE = 'public, max-age=31536000, immutable'
-const CACHE_NONE = 'no-cache'
-/** Workers gói miễn phí nhận tối đa 100 MB mỗi request; file lớn hơn đi theo multipart. */
-const MAX_BODY = 95 * 1024 * 1024
-const MAX_KEYS_PER_CHECK = 800
-const LAUNCHER_FILE_RE = /^OrostrideLauncher-Setup-(\d+\.\d+\.\d+)\.exe(\.blockmap)?$/
+/**
+ * catalog/*.json: Cloudflare giữ bản sao 60 giây (s-maxage, nhờ Cache Rule "Cache catalog JSON" trên orostride.com),
+ * trình duyệt luôn hỏi lại (max-age=0). Bao nhiêu người xem thì R2 cũng chỉ bị đọc khoảng mỗi phút một lần.
+ */
+const CACHE_CATALOG = 'public, max-age=0, s-maxage=60'
 
 class HttpError extends Error {
   constructor(
@@ -134,12 +128,6 @@ function gameIdOf(raw: string): string {
   return raw
 }
 
-function versionOf(raw: string | undefined): string {
-  const v = decodeURIComponent(raw ?? '')
-  if (!VERSION_RE.test(v)) throw new HttpError(400, 'Version must look like 1.0.0')
-  return v
-}
-
 async function readJson<T>(req: Request): Promise<T> {
   try {
     return (await req.json()) as T
@@ -152,20 +140,9 @@ async function readJson<T>(req: Request): Promise<T> {
 function bodyStream(req: Request): ReadableStream {
   const length = Number(req.headers.get('content-length'))
   if (!req.body || !Number.isFinite(length) || length < 0) throw new HttpError(411, 'Content-Length is required.')
-  if (length > MAX_BODY) throw new HttpError(413, 'Upload part is too large.')
   const fixed = new FixedLengthStream(length)
   void req.body.pipeTo(fixed.writable).catch(() => {})
   return fixed.readable
-}
-
-async function headMany(env: Env, keys: string[]): Promise<Map<string, R2Object | null>> {
-  const out = new Map<string, R2Object | null>()
-  for (let i = 0; i < keys.length; i += 50) {
-    const batch = keys.slice(i, i + 50)
-    const heads = await Promise.all(batch.map((k) => env.BUCKET.head(k)))
-    batch.forEach((k, j) => out.set(k, heads[j] ?? null))
-  }
-  return out
 }
 
 /** Mọi object có tiền tố (tự lật trang). */
@@ -182,332 +159,6 @@ async function listAll(env: Env, prefix: string, include?: ('customMetadata' | '
 
 async function deleteKeys(env: Env, keys: string[]): Promise<void> {
   for (let i = 0; i < keys.length; i += 1000) await env.BUCKET.delete(keys.slice(i, i + 1000))
-}
-
-const manifestKey = (gameId: string, version: string): string => `games/${gameId}/${version}/manifest.json`
-const latestKey = (gameId: string): string => `games/${gameId}/latest.json`
-
-async function readLatest(env: Env, gameId: string): Promise<string | null> {
-  const obj = await env.BUCKET.get(latestKey(gameId))
-  return obj ? ((await obj.json()) as LatestPointer).version : null
-}
-
-// ---------- Phiên bản game ----------
-
-interface ReleaseInfo {
-  version: string
-  createdAt: string | null
-  totalSize: number | null
-  fileCount: number | null
-  publishedBy: string | null
-}
-
-async function listReleases(env: Env, gameId: string): Promise<{ latest: string | null; releases: ReleaseInfo[] }> {
-  const releases: ReleaseInfo[] = []
-  for (const obj of await listAll(env, `games/${gameId}/`, ['customMetadata'])) {
-    const m = /^games\/[^/]+\/([^/]+)\/manifest\.json$/.exec(obj.key)
-    if (!m) continue
-    const meta = obj.customMetadata ?? {}
-    releases.push({
-      version: m[1]!,
-      createdAt: meta.createdAt ?? obj.uploaded.toISOString(),
-      totalSize: meta.totalSize ? Number(meta.totalSize) : null,
-      fileCount: meta.fileCount ? Number(meta.fileCount) : null,
-      publishedBy: meta.publishedBy ?? null
-    })
-  }
-
-  // Bản đăng bằng CLI không có metadata → đọc manifest (thường chỉ vài bản).
-  await Promise.all(
-    releases
-      .filter((r) => r.totalSize === null)
-      .slice(0, 30)
-      .map(async (r) => {
-        const obj = await env.BUCKET.get(manifestKey(gameId, r.version))
-        if (!obj) return
-        const m = (await obj.json()) as GameManifest
-        r.totalSize = m.totalSize
-        r.fileCount = m.files.length
-        r.createdAt = m.createdAt
-        r.publishedBy = 'CLI'
-      })
-  )
-
-  releases.sort((a, b) => (b.createdAt ?? '').localeCompare(a.createdAt ?? ''))
-  return { latest: await readLatest(env, gameId), releases }
-}
-
-/** Kiểm tra trước khi upload: phiên bản đã có chưa, file nào (theo hash) chưa có trên kho. */
-async function checkRelease(env: Env, gameId: string, body: { version?: string; objectKeys?: string[] }): Promise<Response> {
-  const version = versionOf(body.version)
-  const keys = [...new Set(body.objectKeys ?? [])]
-  if (keys.length > MAX_KEYS_PER_CHECK) throw new HttpError(400, `Send at most ${MAX_KEYS_PER_CHECK} keys per check.`)
-  if (keys.some((k) => !/^files\/[0-9a-f]{2}\/[0-9a-f]{64}$/.test(k))) throw new HttpError(400, 'Invalid object key.')
-  const [versionExists, heads] = await Promise.all([env.BUCKET.head(manifestKey(gameId, version)).then(Boolean), headMany(env, keys)])
-  return json({ versionExists, missing: keys.filter((k) => !heads.get(k)) })
-}
-
-function validateManifest(gameId: string, m: GameManifest): void {
-  const bad = (msg: string): never => {
-    throw new HttpError(400, `Invalid manifest: ${msg}`)
-  }
-  if (m?.schemaVersion !== 1) bad('schemaVersion must be 1')
-  if (m.gameId !== gameId) bad('gameId does not match')
-  if (!VERSION_RE.test(m.version)) bad('version must look like 1.0.0')
-  if (!Array.isArray(m.files) || m.files.length === 0) bad('no files')
-  const paths = new Set<string>()
-  let total = 0
-  for (const f of m.files) {
-    if (!isSafeRelPath(f.path)) bad(`unsafe path ${f.path}`)
-    const lower = f.path.toLowerCase()
-    if (paths.has(lower)) bad(`duplicate path ${f.path}`)
-    paths.add(lower)
-    if (!SHA256_RE.test(f.sha256) || f.objectKey !== objectKeyFor(f.sha256)) bad(`bad hash for ${f.path}`)
-    if (!Number.isSafeInteger(f.size) || f.size < 0) bad(`bad size for ${f.path}`)
-    total += f.size
-  }
-  if (m.totalSize !== total) bad('totalSize does not match the files')
-  if (!m.files.some((f) => f.path === m.executable)) bad(`executable ${m.executable} is not in the build`)
-}
-
-/** Ghi manifest (sau khi chắc chắn mọi file đã lên đủ), rồi mới đổi latest. */
-async function publishRelease(
-  env: Env,
-  gameId: string,
-  email: string,
-  body: { manifest: GameManifest; makeLatest?: boolean }
-): Promise<Response> {
-  const m = body.manifest
-  validateManifest(gameId, m)
-  const key = manifestKey(gameId, m.version)
-  if (await env.BUCKET.head(key)) throw new HttpError(409, `Version ${m.version} already exists. Use a new version number.`)
-
-  const unique = new Map(m.files.map((f) => [f.objectKey, f.size]))
-  const heads = await headMany(env, [...unique.keys()])
-  const missing = [...unique].filter(([k, size]) => heads.get(k)?.size !== size).map(([k]) => k)
-  if (missing.length) throw new HttpError(400, `${missing.length} file(s) are not uploaded yet.`, { missing })
-
-  const manifest: GameManifest = { ...m, createdAt: new Date().toISOString() }
-  await env.BUCKET.put(key, JSON.stringify(manifest, null, 2) + '\n', {
-    httpMetadata: { contentType: 'application/json; charset=utf-8', cacheControl: CACHE_IMMUTABLE },
-    customMetadata: {
-      createdAt: manifest.createdAt,
-      totalSize: String(manifest.totalSize),
-      fileCount: String(manifest.files.length),
-      publishedBy: email
-    }
-  })
-  if (body.makeLatest !== false) await writeLatest(env, gameId, m.version)
-  // Dọn luôn file thừa của các bản đã xoá trước đó (file mới upload trong 1 giờ chưa được dọn lúc xoá).
-  // Lỗi dọn dẹp không làm hỏng việc phát hành.
-  const cleanup = await collectGarbage(env).catch((err: Error) => {
-    console.error('[gc after publish]', err)
-    return null
-  })
-  return json({ ok: true, version: m.version, latest: body.makeLatest !== false, cleanup })
-}
-
-async function writeLatest(env: Env, gameId: string, version: string): Promise<void> {
-  const pointer: LatestPointer = { gameId, version, manifestKey: manifestKey(gameId, version) }
-  await env.BUCKET.put(latestKey(gameId), JSON.stringify(pointer, null, 2) + '\n', {
-    httpMetadata: { contentType: 'application/json; charset=utf-8', cacheControl: CACHE_NONE }
-  })
-}
-
-async function setLatest(env: Env, gameId: string, body: { version?: string }): Promise<Response> {
-  const version = versionOf(body.version)
-  if (!(await env.BUCKET.head(manifestKey(gameId, version)))) throw new HttpError(404, `Version ${version} does not exist.`)
-  await writeLatest(env, gameId, version)
-  return json({ ok: true, latest: version })
-}
-
-// ---------- Xoá + dọn file ----------
-
-/**
- * Xoá các file nội dung (files/…) không còn manifest nào — của BẤT KỲ game nào — dùng tới.
- * File được lưu theo hash nên nhiều phiên bản / nhiều game có thể dùng chung một file;
- * không bao giờ xoá file theo "phiên bản", chỉ xoá file không còn ai tham chiếu.
- * - Tự dọn (sau khi đăng / xoá phiên bản): giữ file upload trong GC_GRACE_HOURS giờ gần nhất (mặc định 1) —
- *   có thể thuộc một bản khác đang upload dở ở tab khác.
- * - Bấm "Clean up storage" (manual): xoá ngay mọi file không còn phiên bản nào dùng.
- */
-async function collectGarbage(
-  env: Env,
-  opts: { dryRun?: boolean; manual?: boolean } = {}
-): Promise<{ deletedFiles: number; freedBytes: number; keptRecent: number }> {
-  const manifests = (await listAll(env, 'games/')).filter((o) => o.key.endsWith('/manifest.json'))
-  const referenced = new Set<string>()
-  for (let i = 0; i < manifests.length; i += 20) {
-    await Promise.all(
-      manifests.slice(i, i + 20).map(async (o) => {
-        const obj = await env.BUCKET.get(o.key)
-        if (!obj) return
-        for (const f of ((await obj.json()) as GameManifest).files) referenced.add(f.objectKey)
-      })
-    )
-  }
-
-  const graceHours = opts.manual ? 0 : Number(env.GC_GRACE_HOURS ?? '1')
-  const cutoff = Date.now() - (Number.isFinite(graceHours) ? graceHours : 1) * 3_600_000
-  const doomed: string[] = []
-  let freedBytes = 0
-  let keptRecent = 0
-  for (const o of await listAll(env, 'files/')) {
-    if (referenced.has(o.key)) continue
-    if (o.uploaded.getTime() > cutoff) {
-      keptRecent++
-      continue
-    }
-    doomed.push(o.key)
-    freedBytes += o.size
-  }
-  if (!opts.dryRun) await deleteKeys(env, doomed)
-  return { deletedFiles: doomed.length, freedBytes, keptRecent }
-}
-
-async function deleteRelease(env: Env, gameId: string, version: string): Promise<Response> {
-  if ((await readLatest(env, gameId)) === version) {
-    throw new HttpError(409, `${version} is the current version. Make another version current first.`)
-  }
-  const key = manifestKey(gameId, version)
-  if (!(await env.BUCKET.head(key))) throw new HttpError(404, `Version ${version} does not exist.`)
-  await env.BUCKET.delete(key)
-  return json({ ok: true, ...(await collectGarbage(env)) })
-}
-
-/** Xoá mọi phiên bản của game (CMS tự ẩn game khỏi Store). Phải gửi kèm đúng id để xác nhận. */
-async function deleteAllReleases(env: Env, gameId: string, body: { confirm?: string }): Promise<Response> {
-  if (body.confirm !== gameId) throw new HttpError(400, 'Type the game id to confirm.')
-  const keys = (await listAll(env, `games/${gameId}/`)).map((o) => o.key)
-  // latest.json trước: launcher thấy "chưa có bản phát hành" thay vì trỏ vào manifest đã mất.
-  await env.BUCKET.delete(latestKey(gameId))
-  await deleteKeys(
-    env,
-    keys.filter((k) => k !== latestKey(gameId))
-  )
-  const deletedVersions = keys.filter((k) => k.endsWith('/manifest.json')).length
-  await hideGame(env, gameId)
-  return json({ ok: true, deletedVersions, ...(await collectGarbage(env)) })
-}
-
-// ---------- Upload (file game theo hash, file cài launcher) ----------
-
-const fileMeta = { contentType: 'application/octet-stream', cacheControl: CACHE_IMMUTABLE }
-
-interface UploadTarget {
-  key: string
-  /** Có thì R2 kiểm tra nội dung đúng hash (chỉ áp dụng khi upload một lần). */
-  sha256?: string
-}
-
-function gameFileTarget(raw: string): UploadTarget {
-  if (!SHA256_RE.test(raw)) throw new HttpError(400, 'Invalid sha256.')
-  return { key: objectKeyFor(raw), sha256: raw }
-}
-
-function launcherFileTarget(raw: string): UploadTarget {
-  const name = decodeURIComponent(raw)
-  if (!LAUNCHER_FILE_RE.test(name)) throw new HttpError(400, 'Only OrostrideLauncher-Setup-x.y.z.exe and its .blockmap can be uploaded.')
-  return { key: `launcher/${name}` }
-}
-
-/** File ≤ 95 MB: một request. */
-async function putOnce(req: Request, env: Env, t: UploadTarget): Promise<Response> {
-  const stream = bodyStream(req)
-  try {
-    await env.BUCKET.put(t.key, stream, { httpMetadata: fileMeta, sha256: t.sha256 })
-  } catch (err) {
-    throw new HttpError(400, `Upload rejected (content does not match its hash?): ${(err as Error).message}`)
-  }
-  return json({ ok: true })
-}
-
-/** File lớn: POST …/uploads → uploadId; PUT …/uploads/<id>/<n>; POST …/uploads/<id>/complete; DELETE …/uploads/<id>. */
-async function multipart(req: Request, env: Env, t: UploadTarget, rest: string[]): Promise<Response> {
-  const [uploadId, action] = rest
-  if (!uploadId) {
-    if (req.method !== 'POST') throw new HttpError(405, 'Method not allowed')
-    const mpu = await env.BUCKET.createMultipartUpload(t.key, { httpMetadata: fileMeta })
-    return json({ uploadId: mpu.uploadId })
-  }
-  const mpu = env.BUCKET.resumeMultipartUpload(t.key, decodeURIComponent(uploadId))
-  if (req.method === 'DELETE' && !action) {
-    await mpu.abort()
-    return json({ ok: true })
-  }
-  if (req.method === 'POST' && action === 'complete') {
-    const body = await readJson<{ parts: R2UploadedPart[]; size: number }>(req)
-    const obj = await mpu.complete(body.parts)
-    if (obj.size !== body.size) {
-      await env.BUCKET.delete(t.key)
-      throw new HttpError(400, `Uploaded size ${obj.size} does not match expected ${body.size}.`)
-    }
-    return json({ ok: true })
-  }
-  if (req.method === 'PUT' && action && /^\d+$/.test(action)) {
-    const part = await mpu.uploadPart(Number(action), bodyStream(req))
-    return json(part)
-  }
-  throw new HttpError(404, 'Not found')
-}
-
-function upload(req: Request, env: Env, t: UploadTarget, sub: string | undefined, rest: string[]): Promise<Response> {
-  if (!sub && req.method === 'PUT') return putOnce(req, env, t)
-  if (sub === 'uploads') return multipart(req, env, t, rest)
-  throw new HttpError(404, 'Not found')
-}
-
-// ---------- Launcher (electron-updater: launcher/latest.yml) ----------
-
-function parseLatestYml(yml: string): { version: string; path: string; size: number } | null {
-  const version = /^version:\s*'?([^'\s]+)'?\s*$/m.exec(yml)?.[1]
-  const path = /^path:\s*'?([^'\s]+)'?\s*$/m.exec(yml)?.[1]
-  const size = Number(/^\s+size:\s*(\d+)\s*$/m.exec(yml)?.[1])
-  return version && path && size ? { version, path, size } : null
-}
-
-async function launcherInfo(env: Env): Promise<Response> {
-  const latestObj = await env.BUCKET.get('launcher/latest.yml')
-  const current = latestObj ? (parseLatestYml(await latestObj.text())?.version ?? null) : null
-  const byVersion = new Map<string, { version: string; size: number; uploaded: string; blockmap: boolean }>()
-  for (const o of await listAll(env, 'launcher/')) {
-    const m = LAUNCHER_FILE_RE.exec(o.key.slice('launcher/'.length))
-    if (!m) continue
-    const v = byVersion.get(m[1]!) ?? { version: m[1]!, size: 0, uploaded: o.uploaded.toISOString(), blockmap: false }
-    if (m[2]) v.blockmap = true
-    else {
-      v.size = o.size
-      v.uploaded = o.uploaded.toISOString()
-    }
-    byVersion.set(m[1]!, v)
-  }
-  const versions = [...byVersion.values()].filter((v) => v.size > 0).sort((a, b) => b.uploaded.localeCompare(a.uploaded))
-  return json({ current, versions })
-}
-
-/** Đổi bản launcher hiện hành: chỉ nhận latest.yml trỏ đúng tới file cài đã upload đủ. */
-async function publishLauncher(env: Env, body: { yml?: string }): Promise<Response> {
-  const yml = body.yml ?? ''
-  const info = parseLatestYml(yml)
-  if (!info || !VERSION_RE.test(info.version)) throw new HttpError(400, 'latest.yml is not valid.')
-  if (info.path !== `OrostrideLauncher-Setup-${info.version}.exe`) {
-    throw new HttpError(400, `latest.yml points to ${info.path}, expected OrostrideLauncher-Setup-${info.version}.exe`)
-  }
-  const exe = await env.BUCKET.head(`launcher/${info.path}`)
-  if (!exe || exe.size !== info.size) throw new HttpError(400, `${info.path} is not fully uploaded yet.`)
-  await env.BUCKET.put('launcher/latest.yml', yml, { httpMetadata: { contentType: 'text/yaml; charset=utf-8', cacheControl: CACHE_NONE } })
-  return json({ ok: true, current: info.version })
-}
-
-async function deleteLauncherVersion(env: Env, version: string): Promise<Response> {
-  const latestObj = await env.BUCKET.get('launcher/latest.yml')
-  if (latestObj && parseLatestYml(await latestObj.text())?.version === version) {
-    throw new HttpError(409, `${version} is the current launcher version and cannot be deleted.`)
-  }
-  const exe = `launcher/OrostrideLauncher-Setup-${version}.exe`
-  const size = (await env.BUCKET.head(exe))?.size ?? 0
-  await env.BUCKET.delete([exe, `${exe}.blockmap`])
-  return json({ ok: true, freedBytes: size })
 }
 
 // ---------- Ảnh (cover, banner, screenshot, ảnh trong bài viết) ----------
@@ -626,7 +277,7 @@ const writeRecord = (env: Env, key: string, data: unknown): Promise<R2Object> =>
   env.CMS.put(key, JSON.stringify(data, null, 2) + '\n', { httpMetadata: { contentType: 'application/json; charset=utf-8' } })
 
 const putPublicJson = (env: Env, key: string, data: unknown): Promise<R2Object> =>
-  env.BUCKET.put(key, JSON.stringify(data), { httpMetadata: { contentType: 'application/json; charset=utf-8', cacheControl: CACHE_NONE } })
+  env.BUCKET.put(key, JSON.stringify(data), { httpMetadata: { contentType: 'application/json; charset=utf-8', cacheControl: CACHE_CATALOG } })
 
 /** Sinh lại catalog/games.json + catalog/news.json từ toàn bộ nội dung CMS. */
 async function publishCatalog(env: Env): Promise<void> {
@@ -650,6 +301,12 @@ const str = (v: unknown, max = 100_000): string => (typeof v === 'string' ? v.sl
 const strOrNull = (v: unknown): string | null => (typeof v === 'string' && v.trim() ? v.trim() : null)
 const strList = (v: unknown): string[] =>
   Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string' && x.trim() !== '').map((x) => x.trim()) : []
+
+function httpsUrlOrNull(v: unknown): string | null {
+  const u = strOrNull(v)
+  if (u && !/^https:\/\/\S+$/i.test(u)) throw new HttpError(400, 'Game link must start with https://')
+  return u
+}
 
 function cleanGame(id: string, b: Partial<GameRecord>): GameRecord {
   const title = str(b.title, 200).trim()
@@ -675,6 +332,8 @@ function cleanGame(id: string, b: Partial<GameRecord>): GameRecord {
     screenshots: strList(b.screenshots),
     release_date: release,
     requirements: str(b.requirements, 10_000),
+    link_url: httpsUrlOrNull(b.link_url),
+    link_label: str(b.link_label, 80).trim(),
     updated_at: new Date().toISOString()
   }
 }
@@ -788,14 +447,6 @@ async function contentApi(req: Request, env: Env, kind: string | undefined, rawI
   throw new HttpError(404, 'Not found')
 }
 
-/** Xoá hết bản build → ẩn game khỏi launcher / website (thông tin game vẫn giữ). */
-async function hideGame(env: Env, gameId: string): Promise<void> {
-  const g = await readRecord<GameRecord>(env, gameRecordKey(gameId))
-  if (!g || !g.published) return
-  await writeRecord(env, gameRecordKey(gameId), { ...g, published: false, updated_at: new Date().toISOString() })
-  await publishCatalog(env)
-}
-
 // ---------- Router ----------
 
 async function api(req: Request, env: Env, path: string[]): Promise<Response> {
@@ -803,34 +454,12 @@ async function api(req: Request, env: Env, path: string[]): Promise<Response> {
   const [area, id, sub, ...rest] = path
   const m = req.method
 
-  if (area === 'games' && id) {
-    const gameId = gameIdOf(id)
-    if (sub === 'releases' && rest.length === 0) {
-      if (m === 'GET') return json(await listReleases(env, gameId))
-      if (m === 'POST') return publishRelease(env, gameId, email, await readJson(req))
-      if (m === 'DELETE') return deleteAllReleases(env, gameId, await readJson(req))
-    }
-    if (sub === 'releases' && rest.length === 1 && m === 'DELETE') return deleteRelease(env, gameId, versionOf(rest[0]))
-    if (sub === 'check' && m === 'POST') return checkRelease(env, gameId, await readJson(req))
-    if (sub === 'latest' && m === 'PUT') return setLatest(env, gameId, await readJson(req))
-  }
-  if (area === 'files' && id) return upload(req, env, gameFileTarget(id), sub, rest)
-  if (area === 'launcher') {
-    if (!id && m === 'GET') return launcherInfo(env)
-    if (id === 'files' && sub) return upload(req, env, launcherFileTarget(sub), rest[0], rest.slice(1))
-    if (id === 'latest' && m === 'PUT') return publishLauncher(env, await readJson(req))
-    if (id === 'versions' && sub && m === 'DELETE') return deleteLauncherVersion(env, versionOf(sub))
-  }
   if (area === 'media' && !id) {
     if (m === 'GET') return listMedia(env)
     if (m === 'PUT') return uploadMedia(req, env, new URL(req.url))
     if (m === 'DELETE') return deleteMedia(env, await readJson(req))
   }
   if (area === 'media' && id === 'cleanup' && m === 'POST') return cleanupMedia(env, await readJson(req))
-  if (area === 'storage' && id === 'cleanup' && m === 'POST') {
-    const body = await readJson<{ dryRun?: boolean }>(req)
-    return json(await collectGarbage(env, { dryRun: body.dryRun === true, manual: true }))
-  }
   if (area === 'content') return contentApi(req, env, id, sub)
   if (area === 'me' && m === 'GET') return json({ email })
   throw new HttpError(404, 'Not found')

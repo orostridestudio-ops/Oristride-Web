@@ -4,7 +4,7 @@ import { Loader2, Plus, Sparkles, Star } from 'lucide-react'
 import { Banner } from '../components/Form'
 import { listGames, type GameRow } from '../lib/content'
 import { planCleanup, runCleanup, type CleanupPlan } from '../lib/cleanupMedia'
-import { fmtBytes } from '../lib/releases'
+import { fmtBytes } from '../lib/api'
 
 export default function GamesList(): React.JSX.Element {
   const [rows, setRows] = useState<GameRow[] | null>(null)
@@ -32,7 +32,7 @@ export default function GamesList(): React.JSX.Element {
         </Link>
       </div>
       <p className="mb-4 text-sm text-muted">
-        Edit what players see in the launcher and on orostride.com. Open a game and use <b className="text-white">Builds &amp; releases</b> to upload a new build.
+        Edit what visitors see on orostride.com.
       </p>
       {error && <Banner kind="error">{error}</Banner>}
       {notice && (
@@ -79,13 +79,13 @@ export default function GamesList(): React.JSX.Element {
   )
 }
 
-/** Dọn kho: ảnh đã thay / gỡ trên CMS và file game của các bản đã xoá. Quét trước (chỉ đếm), xác nhận rồi mới xoá. */
+/** Dọn kho: ảnh đã thay / gỡ trên CMS. Quét trước (chỉ đếm), xác nhận rồi mới xoá. */
 function CleanupImages(): React.JSX.Element {
   const [busy, setBusy] = useState<'scan' | 'delete' | null>(null)
   const [plan, setPlan] = useState<CleanupPlan | null>(null)
   const [result, setResult] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null)
   const images = plan ? plan.cdn.unused : 0
-  const total = plan ? images + plan.files.deletedFiles : 0
+  const total = images
 
   const scan = async (): Promise<void> => {
     setBusy('scan')
@@ -106,7 +106,7 @@ function CleanupImages(): React.JSX.Element {
       const r = await runCleanup()
       setResult({
         kind: 'ok',
-        text: `Deleted ${r.deleted} unused file${r.deleted === 1 ? '' : 's'}${r.freedBytes ? ` and freed ${fmtBytes(r.freedBytes)} on the CDN` : ''}.`
+        text: `Deleted ${r.deleted} unused image${r.deleted === 1 ? '' : 's'}${r.freedBytes ? ` and freed ${fmtBytes(r.freedBytes)} on the CDN` : ''}.`
       })
       setPlan(null)
     } catch (err) {
@@ -120,36 +120,22 @@ function CleanupImages(): React.JSX.Element {
     <section className="mt-12 rounded-xl border border-line p-5">
       <h2 className="mb-1 font-semibold">Clean up storage</h2>
       <p className="mb-4 text-sm text-muted">
-        Replacing or removing an image keeps the old file, and deleted versions can leave game files behind. This finds images no game or
-        news post uses and game files no version uses, then deletes them. Save any game or news post you're still editing first: images
-        you uploaded but haven't saved count as unused, and don't run this while a build is still uploading.
+        Replacing or removing an image keeps the old file. This finds images no game or news post uses, then deletes them. Save any game
+        or news post you're still editing first: images you uploaded but haven't saved count as unused.
       </p>
       {plan && (
         <div className="mb-4 rounded-lg bg-white/5 px-4 py-3 text-sm">
           {total === 0 ? (
             <>
-              Nothing to clean up: all {plan.cdn.inUse} images are used by a game or news post, and every game file belongs to a published
-              version.
+              Nothing to clean up: all {plan.cdn.inUse} images are used by a game or news post.
             </>
           ) : (
             <>
               Found{' '}
-              {plan.files.deletedFiles > 0 && (
-                <>
-                  <b>
-                    {plan.files.deletedFiles} unused game file{plan.files.deletedFiles === 1 ? '' : 's'} ({fmtBytes(plan.files.freedBytes)})
-                  </b>
-                  {images > 0 && ' and '}
-                </>
-              )}
-              {images > 0 && (
-                <b>
-                  {images} unused image{images === 1 ? '' : 's'}
-                  {plan.cdn.unused > 0 && <> ({fmtBytes(plan.cdn.freedBytes)})</>}
-                </b>
-              )}
-              . Images in use (
-              {plan.cdn.inUse}) and the files of every published version are kept. Deleting can't be undone.
+              <b>
+                {images} unused image{images === 1 ? '' : 's'} ({fmtBytes(plan.cdn.freedBytes)})
+              </b>
+              . Images in use ({plan.cdn.inUse}) are kept. Deleting can't be undone.
             </>
           )}
         </div>
@@ -175,7 +161,7 @@ function CleanupImages(): React.JSX.Element {
             className="flex items-center gap-2 rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white hover:bg-red-500 disabled:opacity-50"
           >
             {busy === 'delete' && <Loader2 size={16} className="animate-spin" />}
-            Delete {total} unused file{total === 1 ? '' : 's'}
+            Delete {total} unused image{total === 1 ? '' : 's'}
           </button>
         )}
       </div>

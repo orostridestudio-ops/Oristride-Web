@@ -1,4 +1,4 @@
-import { api } from './releases'
+import { api } from './api'
 import { listGames, listNews } from './content'
 
 /**

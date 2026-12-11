@@ -27,7 +27,7 @@ import { MediaLibrary } from './MediaLibrary'
 /**
  * Trình soạn bài viết: tiêu đề, chữ đậm/nghiêng/gạch chân, danh sách, trích dẫn, link, ảnh.
  * Ảnh: bấm nút, kéo thả hoặc dán (Ctrl+V) — tự upload lên CDN; hoặc chèn lại ảnh đã upload từ thư viện.
- * Trả về HTML; launcher lọc lại HTML này trước khi hiển thị.
+ * Trả về HTML; website lọc lại HTML này trước khi hiển thị.
  */
 export function RichEditor({
   value,

@@ -1,12 +1,11 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { ArrowLeft, Loader2, Trash2, UploadCloud } from 'lucide-react'
+import { ArrowLeft, Loader2, Trash2 } from 'lucide-react'
 import { Banner, Field, inputClass, Toggle } from '../components/Form'
 import { ImageField } from '../components/ImageField'
 import { ScreenshotsField } from '../components/ScreenshotsField'
 import { getGame, saveGame, type GameDraft } from '../lib/content'
 import { deleteGamePermanently } from '../lib/deleteGame'
-import { fmtBytes } from '../lib/releases'
 
 const ID_RE = /^[a-z0-9][a-z0-9-]{1,48}$/
 
@@ -26,7 +25,9 @@ const EMPTY: GameDraft = {
   published: false,
   screenshots: [],
   release_date: null,
-  requirements: ''
+  requirements: '',
+  link_url: null,
+  link_label: ''
 }
 
 /** "Sky Raiders 2" → "sky-raiders-2" */
@@ -74,14 +75,13 @@ export default function GameEdit(): React.JSX.Element {
   }
 
   const removeGame = async (): Promise<void> => {
-    if (!window.confirm(`Permanently delete ${g.title}? Builds and news will be gone. This cannot be undone.`)) return
+    if (!window.confirm(`Permanently delete ${g.title}? Its news posts and images will be gone. This cannot be undone.`)) return
     setDeleting(true)
     setError(null)
     try {
       const r = await deleteGamePermanently(g)
-      const freed = r.cleanup?.freedBytes ? ` Freed ${fmtBytes(r.cleanup.freedBytes)} on the CDN.` : ''
       const img = r.imageError ? ` Some images could not be removed: ${r.imageError}` : ''
-      navigate('/games', { replace: true, state: { notice: `Deleted ${g.title}.${freed}${img}` } })
+      navigate('/games', { replace: true, state: { notice: `Deleted ${g.title}.${img}` } })
     } catch (err) {
       setError((err as Error).message)
       setDeleting(false)
@@ -93,6 +93,7 @@ export default function GameEdit(): React.JSX.Element {
     if (!g.title.trim()) return setError('The game needs a title.')
     if (!ID_RE.test(g.id)) return setError('Game id may only contain lowercase letters, numbers and dashes (2–49 characters).')
     if (!/^#[0-9a-fA-F]{6}$/.test(g.accent)) return setError('Accent color must look like #rrggbb.')
+    if (g.link_url && !/^https:\/\/\S+$/i.test(g.link_url.trim())) return setError('Game link must start with https://')
     setSaving(true)
     const row: GameDraft = {
       ...g,
@@ -105,7 +106,7 @@ export default function GameEdit(): React.JSX.Element {
     }
     try {
       setG(await saveGame(row))
-      setSaved('Saved. orostride.com shows it right away; players see it in the launcher within about 10 minutes.')
+      setSaved('Saved. orostride.com shows it within about a minute.')
     } catch (err) {
       return setError((err as Error).message)
     } finally {
@@ -124,14 +125,6 @@ export default function GameEdit(): React.JSX.Element {
           <h1 className="font-display text-2xl font-bold">{isNew ? 'New game' : g.title}</h1>
         </div>
         <div className="flex items-center gap-2">
-          {!isNew && (
-            <Link
-              to={`/games/${id}/releases`}
-              className="flex items-center gap-2 rounded-lg bg-white/10 px-4 py-2 text-sm font-semibold hover:bg-white/15"
-            >
-              <UploadCloud size={14} /> Builds & releases
-            </Link>
-          )}
           <button
             disabled={saving}
             onClick={() => void save()}
@@ -214,6 +207,25 @@ export default function GameEdit(): React.JSX.Element {
               />
             </Field>
           </div>
+          <div className="grid grid-cols-[1fr_220px] gap-4">
+            <Field label="Game link" hint="Where people play or get the game (itch.io, Steam…). Leave empty to show info only.">
+              <input
+                value={g.link_url ?? ''}
+                onChange={(e) => set('link_url', e.target.value.trim() || null)}
+                placeholder="https://orostride.itch.io/…"
+                className={inputClass}
+              />
+            </Field>
+            <Field label="Button text" hint="Default: “Get the game”.">
+              <input
+                value={g.link_label ?? ''}
+                onChange={(e) => set('link_label', e.target.value)}
+                maxLength={60}
+                placeholder="Play on itch.io"
+                className={inputClass}
+              />
+            </Field>
+          </div>
           <div className="grid grid-cols-2 gap-4">
             <Field label="Developer">
               <input value={g.developer} onChange={(e) => set('developer', e.target.value)} className={inputClass} />
@@ -245,8 +257,8 @@ export default function GameEdit(): React.JSX.Element {
           </div>
           <div className="flex flex-col gap-3 rounded-xl border border-line bg-panel p-4">
             <Toggle
-              label="Visible in the launcher"
-              hint="Turn off to hide the game (e.g. before launch). Players who installed it keep it."
+              label="Visible on the website"
+              hint="Turn off to hide the game (e.g. before launch)."
               checked={g.published}
               onChange={(v) => set('published', v)}
             />
@@ -278,7 +290,7 @@ export default function GameEdit(): React.JSX.Element {
           />
           <ImageField
             label="Icon (square)"
-            hint="1:1, 512×512 recommended. Shown small in the launcher's sidebar, so keep it simple: no text. Without it the launcher uses the top of the cover."
+            hint="1:1, 512×512 recommended. Kept for small placements; optional."
             value={g.icon_url ?? null}
             onChange={(v) => set('icon_url', v)}
             folder={`games/${g.id || 'new'}`}
@@ -291,9 +303,8 @@ export default function GameEdit(): React.JSX.Element {
         <section className="mt-12 rounded-xl border border-red-500/30 p-5">
           <h2 className="mb-1 font-semibold text-red-300">Delete game permanently</h2>
           <p className="mb-4 text-sm text-muted">
-            For demo and test games. Deletes all builds on the CDN, this game page and its images, its news posts, and the list of players
-            who own it. <b className="text-white">This cannot be undone.</b> To only take a real game down, use <i>Delete all builds</i> on
-            the Builds &amp; releases page instead (keeps who owns it).
+            Deletes this game page, its images and its news posts. <b className="text-white">This cannot be undone.</b> To only take a game
+            down for now, turn off <i>Visible on the website</i> instead.
           </p>
           <div className="flex items-center gap-2">
             <input

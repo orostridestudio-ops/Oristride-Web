@@ -1,13 +1,12 @@
-import { Gamepad2, LogOut, MonitorDown, Newspaper } from 'lucide-react'
+import { Gamepad2, LogOut, Newspaper } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { NavLink, Outlet } from 'react-router-dom'
-import { api } from '../lib/releases'
+import { api } from '../lib/api'
 import { Logo } from './Logo'
 
 const NAV = [
   { to: '/news', label: 'News', icon: Newspaper },
-  { to: '/games', label: 'Games', icon: Gamepad2 },
-  { to: '/launcher', label: 'Launcher', icon: MonitorDown }
+  { to: '/games', label: 'Games', icon: Gamepad2 }
 ]
 
 export function Layout(): React.JSX.Element {

@@ -1,4 +1,4 @@
-import { api } from './releases'
+import { api } from './api'
 
 const MAX_BYTES = 10 * 1024 * 1024
 const ALLOWED = ['image/png', 'image/jpeg', 'image/webp', 'image/gif']

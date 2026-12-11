@@ -438,7 +438,7 @@ writeFileSync(join(OUT, 'png/orostride-kofi-cover-1500x500.png'), png(social(150
 const ico = await pngToIco([16, 24, 32, 48, 64, 128, 256].map((s) => png(iconFor(s), s)))
 writeFileSync(join(OUT, 'orostride-studio.ico'), ico)
 
-// Icon riêng của launcher.
+// Icon cũ của Orostride Launcher (đã ngừng) — giữ trong branding/ để lưu trữ.
 const launcherFor = (s: number): string => files[s <= 32 ? 'orostride-launcher-icon-small.svg' : 'orostride-launcher-icon.svg']!
 for (const s of iconSizes) writeFileSync(join(OUT, `png/orostride-launcher-icon-${s}.png`), png(launcherFor(s), s))
 const launcherIco = await pngToIco([16, 24, 32, 48, 64, 128, 256].map((s) => png(launcherFor(s), s)))
@@ -450,25 +450,16 @@ console.log(`✔ Đã xuất logo vào ${OUT}`)
 if (!args.out) {
   const ROOT = resolve(import.meta.dirname, '../../..')
   const copies: [string, Buffer | string][] = [
-    // Launcher dùng icon riêng (ô tối + mũi tên): file .exe + bộ cài (electron-builder ưu tiên icon.ico).
-    ['apps/launcher/build/icon.ico', launcherIco],
-    ['apps/launcher/build/icon.png', png(launcherFor(512), 512)],
-    // Icon cửa sổ / thông báo và khay hệ thống (main process đọc từ resources/).
-    ['apps/launcher/resources/icon.png', png(launcherFor(256), 256)],
-    ['apps/launcher/resources/tray.png', png(launcherFor(32), 32)],
-    // Logo trong giao diện launcher (icon launcher) và CMS (icon studio).
-    ['apps/launcher/src/renderer/src/assets/orostride-launcher-icon.svg', files['orostride-launcher-icon.svg']!],
-    ['apps/launcher/src/renderer/src/assets/orostride-launcher-icon-small.svg', files['orostride-launcher-icon-small.svg']!],
+    // CMS (icon studio).
     ['apps/admin/src/assets/orostride-studio-icon.svg', files['orostride-studio-icon.svg']!],
     ['apps/admin/public/favicon.svg', files['orostride-studio-icon-small.svg']!],
     // orostride.com (trang tài khoản): favicon, logo trên trang, logo PNG cho email (email không hiện SVG).
     ['apps/web/public/favicon.svg', files['orostride-studio-icon-small.svg']!],
     ['apps/web/public/brand/orostride-logo-white.svg', files['orostride-logo-white.svg']!],
     ['apps/web/public/brand/orostride-logo-white-480.png', png(files['orostride-logo-white.svg']!, 480)],
-    // Website: icon studio (hero), núi (header), icon launcher (mục tải), ảnh chia sẻ mạng xã hội (og:image).
+    // Website: icon studio (hero), núi (header), ảnh chia sẻ mạng xã hội (og:image).
     ['apps/web/public/brand/orostride-studio-icon.svg', files['orostride-studio-icon.svg']!],
     ['apps/web/public/brand/orostride-mark.svg', files['orostride-mark.svg']!],
-    ['apps/web/public/brand/orostride-launcher-icon.svg', files['orostride-launcher-icon.svg']!],
     ['apps/web/public/brand/orostride-social-1200x630.png', readFileSync(join(OUT, 'png/orostride-social-1200x630.png'))]
   ]
   for (const [rel, data] of copies) {
@@ -476,5 +467,5 @@ if (!args.out) {
     mkdirSync(resolve(dest, '..'), { recursive: true })
     writeFileSync(dest, data)
   }
-  console.log(`✔ Đã chép icon vào launcher và CMS (${copies.length} file)`)
+  console.log(`✔ Đã chép icon vào CMS và website (${copies.length} file)`)
 }
