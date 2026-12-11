@@ -5,7 +5,7 @@
  * và tin đã tới giờ đăng — game ẩn, nháp và tin hẹn giờ không bao giờ có trong file.
  * Giữ tên trường như bảng cũ (snake_case) để các trang không phải đổi.
  */
-import type { CatalogFile, PublicGame, PublicNews } from '../../../../packages/shared/src/content'
+import type { CatalogFile, GameLink, GamePlatform, GameStatus, PublicGame, PublicNews } from '../../../../packages/shared/src/content'
 
 /** Gốc CDN: thật khi build, /cdn (proxy của Vite) khi chạy dev. */
 export const CDN_URL = import.meta.env.DEV ? '/cdn' : 'https://cdn.orostride.com'
@@ -24,9 +24,11 @@ export interface Game {
   screenshots: string[]
   release_date: string | null
   requirements: string
-  /** Link ngoài để chơi / tải game, hoặc null. */
-  link_url: string | null
-  link_label: string
+  /** Nút cửa hàng (Steam, itch.io…), nút đầu là nút chính. */
+  links: GameLink[]
+  status: GameStatus | null
+  platforms: GamePlatform[]
+  trailer_url: string | null
 }
 
 export interface News {
@@ -54,8 +56,11 @@ const toGame = (g: PublicGame): Game => ({
   screenshots: g.screenshots ?? [],
   release_date: g.releaseDate ?? null,
   requirements: g.requirements ?? '',
-  link_url: g.linkUrl ?? null,
-  link_label: g.linkLabel ?? ''
+  // catalog cũ chỉ có linkUrl/linkLabel (một nút)
+  links: g.links?.length ? g.links : g.linkUrl ? [{ url: g.linkUrl, label: g.linkLabel || 'Get the game' }] : [],
+  status: g.status ?? null,
+  platforms: g.platforms ?? [],
+  trailer_url: g.trailerUrl ?? null
 })
 
 const toNews = (n: PublicNews): News => ({

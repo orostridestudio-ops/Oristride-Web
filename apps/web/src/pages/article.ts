@@ -1,28 +1,10 @@
 import '../style.css'
 import '../site/site.css'
-import DOMPurify from 'dompurify'
 import { formatDate, getGame, getNews, listGames, listNews, onDataChange } from '../site/data'
+import { sanitizeRich } from '../site/rich'
 import { $, emptyState, errorState, esc, gameUrl, initSite, newsCard, observeReveal, safeUrl } from '../site/ui'
 
 initSite()
-
-// Link trong bài mở tab mới; ảnh tải lười.
-DOMPurify.addHook('afterSanitizeAttributes', (node) => {
-  if (node.tagName === 'A') {
-    node.setAttribute('target', '_blank')
-    node.setAttribute('rel', 'noopener noreferrer')
-  }
-  if (node.tagName === 'IMG') node.setAttribute('loading', 'lazy')
-})
-
-/** Cùng danh sách thẻ được phép như phần xem trước của CMS (apps/admin/src/lib/article.ts). */
-function sanitizeArticle(html: string): string {
-  return DOMPurify.sanitize(html, {
-    ALLOWED_TAGS: ['h2', 'h3', 'p', 'br', 'strong', 'em', 'u', 's', 'a', 'ul', 'ol', 'li', 'blockquote', 'hr', 'img'],
-    ALLOWED_ATTR: ['href', 'src', 'alt', 'title', 'target', 'rel', 'loading'],
-    ALLOWED_URI_REGEXP: /^https?:\/\//i
-  })
-}
 
 const id = new URLSearchParams(location.search).get('id')
 
@@ -48,7 +30,7 @@ async function main(): Promise<void> {
 
     const img = safeUrl(n.image_url)
     const link = safeUrl(n.url)
-    const body = sanitizeArticle(n.body_html)
+    const body = sanitizeRich(n.body_html)
     root.innerHTML = `<header class="article-hero ${img ? '' : 'no-img'}">
         ${img ? `<div class="article-hero-bg"><img class="fade-img" src="${esc(img)}" alt="" fetchpriority="high" /></div>` : ''}
         <div class="wrap article-head">

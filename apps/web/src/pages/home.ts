@@ -1,7 +1,7 @@
 import '../style.css'
 import '../site/site.css'
 import { cachedGames, listGames, listNews, releaseLabel, type Game, onDataChange } from '../site/data'
-import { $, accentOf, badges, titleHtml, titleSize, emptyState, errorState, esc, gameArt, gameCard, gameFeature, gameUrl, initEmbers, initSite, newsMagazine, observeReveal, safeUrl } from '../site/ui'
+import { $, accentOf, badges, storeButtons, titleHtml, titleSize, emptyState, errorState, esc, gameArt, gameCard, gameFeature, gameUrl, initEmbers, initSite, newsMagazine, observeReveal } from '../site/ui'
 
 initSite()
 
@@ -26,7 +26,7 @@ function renderHero(all: Game[]): void {
   if (!hero || !media || !stage || !rail) return
   clearTimeout(waitTimer)
   const slides = [...all.filter((g) => g.featured), ...all.filter((g) => !g.featured)].slice(0, 4)
-  const key = JSON.stringify(slides.map((g) => [g.id, g.title, g.tagline, g.banner_url, g.cover_url, g.link_url, g.link_label, g.tags, g.release_date, g.featured]))
+  const key = JSON.stringify(slides.map((g) => [g.id, g.title, g.tagline, g.banner_url, g.cover_url, g.links, g.status, g.tags, g.release_date, g.featured]))
   hero.classList.remove('hero--pending')
   if (key === shownKey) return
   shownKey = key
@@ -46,7 +46,6 @@ function renderHero(all: Game[]): void {
   stage.innerHTML = slides
     .map((g, i) => {
       const release = releaseLabel(g)
-      const link = safeUrl(g.link_url)
       return `<div class="slide-text ${i === 0 ? 'active' : ''}" ${i === 0 ? '' : 'aria-hidden="true"'}>
         <p class="eyebrow"><span class="signal"></span> ${g.featured ? 'Featured game' : 'From Orostride Studio'}${release ? ` · ${esc(release)}` : ''}</p>
         ${i === 0 ? `<h1 class="${titleSize(g.title)}">` : `<h2 class="hero-title ${titleSize(g.title)}">`}${titleHtml(g.title)}${i === 0 ? '</h1>' : '</h2>'}
@@ -54,7 +53,7 @@ function renderHero(all: Game[]): void {
         <div class="hero-meta">${badges(g)}${g.tags.slice(0, 3).map((t) => `<span class="pill">${esc(t)}</span>`).join('')}</div>
         <div class="actions">
           <a class="button primary large" href="${gameUrl(g.id)}">Discover the game <span class="arrow">→</span></a>
-          ${link ? `<a class="button large ghost" href="${esc(link)}" target="_blank" rel="noopener">${esc(g.link_label || 'Get the game')}</a>` : '<a class="button large ghost" href="/games/">All games</a>'}
+          ${g.links.length ? storeButtons({ ...g, links: g.links.slice(0, 1) }, 'large', false).replace('button primary', 'button ghost') : '<a class="button large ghost" href="/games/">All games</a>'}
         </div>
       </div>`
     })

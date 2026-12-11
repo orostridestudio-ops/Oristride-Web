@@ -32,11 +32,16 @@ import { MediaLibrary } from './MediaLibrary'
 export function RichEditor({
   value,
   onChange,
-  onError
+  onError,
+  folder = 'news',
+  placeholder = 'Write your article here… (drop or paste images directly)'
 }: {
   value: string
   onChange(html: string): void
   onError(msg: string): void
+  /** Thư mục ảnh chèn vào nội dung trên CDN. */
+  folder?: string
+  placeholder?: string
 }): React.JSX.Element {
   const [uploading, setUploading] = useState(0)
   const [library, setLibrary] = useState(false)
@@ -48,7 +53,7 @@ export function RichEditor({
     for (const file of images) {
       setUploading((n) => n + 1)
       try {
-        const src = await uploadImage(file, 'news')
+        const src = await uploadImage(file, folder)
         editorRef.current?.chain().focus().setImage({ src, alt: file.name.replace(/\.[^.]+$/, '') }).run()
       } catch (err) {
         onError((err as Error).message)
@@ -67,7 +72,7 @@ export function RichEditor({
         link: { openOnClick: false, autolink: true, defaultProtocol: 'https' }
       }),
       Image.configure({ HTMLAttributes: { loading: 'lazy' } }),
-      Placeholder.configure({ placeholder: 'Write your article here… (drop or paste images directly)' })
+      Placeholder.configure({ placeholder })
     ],
     content: value,
     shouldRerenderOnTransaction: true,

@@ -1,4 +1,5 @@
 import { formatDate, releaseLabel, type Game, type News } from './data'
+import { GAME_PLATFORMS, GAME_STATUSES, type GamePlatform } from '../../../../packages/shared/src/content'
 
 /** Thoát ký tự HTML cho mọi chữ lấy từ database trước khi chèn vào trang. */
 export function esc(s: string | null | undefined): string {
@@ -24,6 +25,41 @@ export function titleSize(title: string): string {
   return main.length > 18 ? 'title-xl' : main.length > 11 ? 'title-l' : ''
 }
 
+const PLATFORM_ICONS: Record<GamePlatform, string> = {
+  windows: '<path d="M3 5.5 10.5 4.4v7.1H3zM11.5 4.3 21 3v8.5h-9.5zM3 12.5h7.5v7.1L3 18.5zM11.5 12.5H21V21l-9.5-1.3z"/>',
+  web: '<path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm6.9 6h-2.9a15.6 15.6 0 0 0-1.3-3.6A8 8 0 0 1 18.9 8ZM12 4c.8 1.2 1.5 2.5 1.9 4h-3.8c.4-1.5 1.1-2.8 1.9-4ZM4.3 14a8.2 8.2 0 0 1 0-4h3.3a16.5 16.5 0 0 0 0 4Zm.8 2h2.9c.3 1.3.8 2.5 1.3 3.6A8 8 0 0 1 5.1 16ZM8 8H5.1a8 8 0 0 1 4.2-3.6C8.8 5.5 8.3 6.7 8 8Zm4 12c-.8-1.2-1.5-2.5-1.9-4h3.8c-.4 1.5-1.1 2.8-1.9 4Zm2.3-6H9.7a14.7 14.7 0 0 1 0-4h4.6a14.7 14.7 0 0 1 0 4Zm.4 5.6c.5-1.1 1-2.3 1.3-3.6h2.9a8 8 0 0 1-4.2 3.6Zm1.7-5.6a16.5 16.5 0 0 0 0-4h3.3a8.2 8.2 0 0 1 0 4Z"/>',
+  macos: '<path d="M16.4 12.6c0-2.4 2-3.6 2.1-3.7a4.6 4.6 0 0 0-3.6-2c-1.5-.2-3 .9-3.8.9-.8 0-2-.9-3.3-.9a4.9 4.9 0 0 0-4.1 2.5c-1.8 3-.5 7.5 1.2 10 .8 1.2 1.8 2.6 3.1 2.5 1.2 0 1.7-.8 3.2-.8 1.5 0 1.9.8 3.2.8 1.3 0 2.2-1.2 3-2.4a10 10 0 0 0 1.4-2.8 4.3 4.3 0 0 1-2.4-4.1ZM14 5.4a4.3 4.3 0 0 0 1-3.2 4.5 4.5 0 0 0-2.9 1.5 4.1 4.1 0 0 0-1 3.1A3.7 3.7 0 0 0 14 5.4Z"/>',
+  linux: '<path d="M4 4h16a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1Zm1 2v12h14V6Zm2.3 2.3 3.2 3.2-3.2 3.2-1.4-1.4 1.8-1.8-1.8-1.8ZM12 14h5v2h-5Z"/>',
+  controller: '<path d="M7.5 6h9a5.5 5.5 0 0 1 5.4 6.6l-.9 4.6a2.8 2.8 0 0 1-4.8 1.3L14 16h-4l-2.2 2.5A2.8 2.8 0 0 1 3 17.2l-.9-4.6A5.5 5.5 0 0 1 7.5 6ZM8 9v1.5H6.5v2H8V14h2v-1.5h1.5v-2H10V9Zm7.5.5a1.2 1.2 0 1 0 0 2.4 1.2 1.2 0 0 0 0-2.4Zm2 2.5a1.2 1.2 0 1 0 0 2.4 1.2 1.2 0 0 0 0-2.4Z"/>'
+}
+
+/** Biểu tượng nền tảng (Windows, Web demo…). withLabel: kèm chữ (trang game); không thì chỉ biểu tượng có tooltip (thẻ game). */
+export function platformIcons(g: Game, withLabel = false): string {
+  if (!g.platforms.length) return ''
+  return `<span class="platforms ${withLabel ? 'with-label' : ''}">${g.platforms
+    .filter((p) => p in PLATFORM_ICONS)
+    .map(
+      (p) =>
+        `<span class="platform" title="${esc(GAME_PLATFORMS[p])}"><svg viewBox="0 0 24 24" aria-hidden="true">${PLATFORM_ICONS[p]}</svg>${
+          withLabel ? `<span>${esc(GAME_PLATFORMS[p])}</span>` : `<span class="sr-only">${esc(GAME_PLATFORMS[p])}</span>`
+        }</span>`
+    )
+    .join('')}</span>`
+}
+
+/** Nút cửa hàng: nút đầu đỏ (chính), các nút sau dạng viền. */
+export function storeButtons(g: Game, size = 'large', arrow = true): string {
+  return g.links
+    .map((l, i) => {
+      const url = safeUrl(l.url)
+      if (!url) return ''
+      return `<a class="button ${i === 0 ? 'primary' : 'ghost'} ${size}" href="${esc(url)}" target="_blank" rel="noopener">${esc(l.label || 'Get the game')}${
+        i === 0 && arrow ? ' <span class="arrow">↗</span>' : ''
+      }</a>`
+    })
+    .join('')
+}
+
 /** Màu nhấn của game (đã kiểm tra dạng #rrggbb) — dùng làm --accent trên thẻ. */
 export const accentOf = (g: Game): string => (/^#[0-9a-f]{6}$/i.test(g.accent) ? g.accent : '#d64535')
 
@@ -34,12 +70,20 @@ export function gameArt(g: Game, kind: 'cover' | 'banner', extraClass = '', eage
   return `<div class="art art-fallback ${extraClass}" style="--accent:${accentOf(g)}"><span>${esc(g.title)}</span></div>`
 }
 
-/** Nhãn nhỏ trên ảnh: Coming soon / New / Featured. */
-export function badges(g: Game): string {
+/** Nhãn trạng thái: chọn trong CMS (Status), không chọn thì suy ra từ ngày phát hành. */
+export function statusLabel(g: Game): string | null {
+  if (g.status) return GAME_STATUSES[g.status]
   const release = releaseLabel(g)
+  if (release?.startsWith('Coming')) return 'Coming soon'
+  if (g.release_date && Date.now() - Date.parse(g.release_date) < 60 * 864e5) return 'New'
+  return null
+}
+
+/** Nhãn nhỏ trên ảnh: trạng thái + Featured. */
+export function badges(g: Game): string {
   const out: string[] = []
-  if (release?.startsWith('Coming')) out.push('<span class="pill hot">Coming soon</span>')
-  else if (g.release_date && Date.now() - Date.parse(g.release_date) < 60 * 864e5) out.push('<span class="pill hot">New</span>')
+  const status = statusLabel(g)
+  if (status) out.push(`<span class="pill hot status-${esc(g.status ?? 'auto')}">${esc(status)}</span>`)
   if (g.featured) out.push('<span class="pill">Featured</span>')
   return out.join('')
 }
@@ -51,7 +95,7 @@ export function gameCard(g: Game): string {
       ${g.tags.length ? `<span class="card-tags">${g.tags.slice(0, 2).map(esc).join(' · ')}</span>` : ''}
       <h3>${esc(g.title)}</h3>
       ${g.tagline ? `<p>${esc(g.tagline)}</p>` : ''}
-      <span class="card-cta">View game <i>→</i></span>
+      <span class="card-foot"><span class="card-cta">View game <i>→</i></span>${platformIcons(g)}</span>
     </div>
   </a>`
 }
@@ -66,7 +110,7 @@ export function gameFeature(g: Game): string {
       <h3 class="${titleSize(g.title)}">${titleHtml(g.title)}</h3>
       ${g.tagline ? `<p>${esc(g.tagline)}</p>` : ''}
       ${release ? `<span class="news-meta">${esc(release)}</span>` : ''}
-      <span class="card-cta">Discover ${esc(g.title.split(/:\s+|\s+[–—-]\s+/)[0])} <i>→</i></span>
+      <span class="card-foot"><span class="card-cta">Discover ${esc(g.title.split(/:\s+|\s+[–—-]\s+/)[0])} <i>→</i></span>${platformIcons(g)}</span>
     </div>
   </a>`
 }

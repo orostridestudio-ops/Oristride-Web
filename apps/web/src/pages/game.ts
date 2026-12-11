@@ -1,21 +1,62 @@
 import '../style.css'
 import '../site/site.css'
 import { getGame, listGames, listNews, releaseLabel, type Game, onDataChange } from '../site/data'
-import { $, accentOf, badges, titleHtml, titleSize, emptyState, errorState, esc, gameArt, gameCard, initSite, markPixelated, newsCard, observeReveal, safeUrl } from '../site/ui'
+import { $, accentOf, badges, titleHtml, titleSize, emptyState, errorState, esc, gameArt, gameCard, initSite, markPixelated, newsCard, observeReveal, platformIcons, safeUrl, statusLabel, storeButtons } from '../site/ui'
+import { richOrText } from '../site/rich'
+import { isVideoFileUrl, youtubeId } from '../../../../packages/shared/src/content'
 
 initSite()
 
 const id = new URLSearchParams(location.search).get('id')
 
+type Media = { kind: 'youtube'; id: string } | { kind: 'video'; url: string } | { kind: 'image'; url: string }
+
+/** Thư viện: trailer (YouTube / mp4) đứng đầu, sau đó ảnh chụp màn hình. */
+function mediaOf(g: Game): Media[] {
+  const out: Media[] = []
+  const t = g.trailer_url?.trim()
+  if (t) {
+    const yt = youtubeId(t)
+    if (yt) out.push({ kind: 'youtube', id: yt })
+    else if (isVideoFileUrl(t)) out.push({ kind: 'video', url: t })
+  }
+  for (const u of g.screenshots.map(safeUrl)) if (u) out.push({ kind: 'image', url: u })
+  return out
+}
+
+const ytThumb = (id: string): string => `https://i.ytimg.com/vi/${id}/hqdefault.jpg`
+const PLAY = '<span class="play" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></svg></span>'
+
+function stageHtml(m: Media, g: Game, i: number): string {
+  if (m.kind === 'youtube')
+    return `<button class="media-poster" data-yt="${esc(m.id)}" aria-label="Play trailer"><img src="${ytThumb(m.id)}" alt="${esc(g.title)} trailer" />${PLAY}<span class="pill">Trailer</span></button>`
+  if (m.kind === 'video') {
+    const poster = safeUrl(g.banner_url ?? g.cover_url)
+    return `<video controls playsinline preload="metadata" ${poster ? `poster="${esc(poster)}"` : ''} src="${esc(m.url)}"></video>`
+  }
+  return `<button class="media-image" data-open="${i}" aria-label="Open screenshot full size"><img class="fade-img" src="${esc(m.url)}" alt="${esc(g.title)} screenshot" /></button>`
+}
+
+function thumbHtml(m: Media, g: Game, i: number): string {
+  const img =
+    m.kind === 'youtube'
+      ? `<img src="${ytThumb(m.id)}" alt="" loading="lazy" />`
+      : m.kind === 'video'
+        ? gameArt(g, 'banner')
+        : `<img src="${esc(m.url)}" alt="" loading="lazy" />`
+  return `<button class="thumb ${i === 0 ? 'active' : ''} ${m.kind !== 'image' ? 'is-video' : ''}" data-shot="${i}" aria-label="${m.kind === 'image' ? `Show screenshot ${i + 1}` : 'Show trailer'}">${img}${m.kind !== 'image' ? PLAY : ''}</button>`
+}
+
 function render(g: Game): string {
   const release = releaseLabel(g)
-  const link = safeUrl(g.link_url)
-  const linkLabel = esc(g.link_label || 'Get the game')
-  const shots = g.screenshots.map(safeUrl).filter((u): u is string => Boolean(u))
+  const media = mediaOf(g)
+  const images = media.filter((m) => m.kind === 'image')
+  const hasTrailer = media[0] && media[0].kind !== 'image'
   const reqs = g.requirements
     .split('\n')
     .map((l) => l.trim())
     .filter(Boolean)
+  const about = richOrText(g.description || '') || `<p>${esc(g.tagline || 'More details coming soon.')}</p>`
 
   return `
   <section class="game-hero" style="--accent:${accentOf(g)}">
@@ -26,10 +67,11 @@ function render(g: Game): string {
         <div class="tags">${badges(g)}${g.tags.map((t) => `<a class="pill" href="/games/?tag=${encodeURIComponent(t)}">${esc(t)}</a>`).join('')}</div>
         <h1 class="${titleSize(g.title)}">${titleHtml(g.title)}</h1>
         ${g.tagline ? `<p class="intro">${esc(g.tagline)}</p>` : ''}
+        ${platformIcons(g, true)}
         <div class="actions">
-          ${link ? `<a class="button primary large" href="${esc(link)}" target="_blank" rel="noopener">${linkLabel} <span class="arrow">→</span></a>` : ''}
-          ${shots.length ? `<a class="button large ghost" href="#media">Screenshots</a>` : ''}
-          <a class="button large ghost" href="#about">About the game</a>
+          ${storeButtons(g)}
+          ${hasTrailer ? `<a class="button large ghost" href="#media">▶ Watch trailer</a>` : media.length ? `<a class="button large ghost" href="#media">Screenshots</a>` : ''}
+          ${g.links.length < 2 ? '<a class="button large ghost" href="#about">About the game</a>' : ''}
         </div>
       </div>
       <div class="game-cover">${gameArt(g, 'cover')}</div>
@@ -39,35 +81,25 @@ function render(g: Game): string {
   <div class="wrap game-body">
     <div>
       ${
-        shots.length
+        media.length
           ? `<h2 class="sub" id="media">Media</h2>
-            <button class="gallery-main" id="gallery-main" aria-label="Open screenshot full size">
-              <img class="fade-img" src="${esc(shots[0]!)}" alt="${esc(g.title)} screenshot 1" />
-              <span class="pill">1 / ${shots.length}</span>
-            </button>
-            ${
-              shots.length > 1
-                ? `<div class="gallery-thumbs">${shots
-                    .map(
-                      (u, i) =>
-                        `<button class="thumb ${i === 0 ? 'active' : ''}" data-shot="${i}" aria-label="Show screenshot ${i + 1}"><img src="${esc(u)}" alt="" loading="lazy" /></button>`
-                    )
-                    .join('')}</div>`
-                : ''
-            }`
+            <div class="gallery-main" id="gallery-main">${stageHtml(media[0]!, g, 0)}<span class="pill counter">1 / ${media.length}</span></div>
+            ${media.length > 1 ? `<div class="gallery-thumbs">${media.map((m, i) => thumbHtml(m, g, i)).join('')}</div>` : ''}`
           : ''
       }
       <h2 class="sub" id="about">About this game</h2>
-      <p class="prose">${esc(g.description || g.tagline || 'More details coming soon.')}</p>
+      <div class="prose rich game-about">${about}</div>
       <div id="game-news"></div>
     </div>
     <aside class="facts">
-      ${link ? `<a class="button primary" href="${esc(link)}" target="_blank" rel="noopener">${linkLabel}</a>` : ''}
+      ${g.links.length ? `<div class="facts-links">${storeButtons(g, '', false)}</div>` : ''}
       <dl>
+        ${statusLabel(g) ? `<dt>Status</dt><dd>${esc(statusLabel(g)!)}</dd>` : ''}
         <dt>Developer</dt><dd>${esc(g.developer)}</dd>
         ${release ? `<dt>${release.startsWith('Coming') ? 'Release' : 'Released'}</dt><dd>${esc(release.replace(/^(Released|Coming) /, ''))}</dd>` : '<dt>Release</dt><dd>To be announced</dd>'}
         ${g.tags.length ? `<dt>Genre</dt><dd>${g.tags.map(esc).join(', ')}</dd>` : ''}
       </dl>
+      ${g.platforms.length ? `<h3>Platforms</h3>${platformIcons(g, true)}` : ''}
       ${
         reqs.length
           ? `<h3>System requirements</h3><ul class="reqs">${reqs
@@ -82,54 +114,73 @@ function render(g: Game): string {
   </div>
   <section class="section wrap more-games" id="more-games" hidden></section>
   ${
-    shots.length
+    images.length
       ? `<dialog class="viewer" id="viewer" aria-label="Screenshot">
           <button class="viewer-btn viewer-close" aria-label="Close">×</button>
-          ${shots.length > 1 ? '<button class="viewer-btn viewer-prev" aria-label="Previous">‹</button><button class="viewer-btn viewer-next" aria-label="Next">›</button>' : ''}
+          ${images.length > 1 ? '<button class="viewer-btn viewer-prev" aria-label="Previous">‹</button><button class="viewer-btn viewer-next" aria-label="Next">›</button>' : ''}
           <img alt="" />
         </dialog>`
       : ''
   }`
 }
 
-/** Ảnh lớn + dải ảnh nhỏ; bấm ảnh lớn mở xem toàn màn hình (← → để chuyển, Esc để đóng). */
-function wireGallery(shots: string[], title: string): void {
-  const main = $<HTMLButtonElement>('#gallery-main')
-  const dlg = $<HTMLDialogElement>('#viewer')
-  if (!main || !dlg || !shots.length) return
-  const mainImg = main.querySelector('img')!
-  const counter = main.querySelector('.pill')!
-  const big = dlg.querySelector('img')!
+/**
+ * Thư viện: khung lớn + dải ảnh nhỏ. Trailer YouTube chỉ tải trình phát khi bấm (nhẹ trang, ít theo dõi);
+ * bấm ảnh mở xem toàn màn hình (← → để chuyển, Esc để đóng).
+ */
+function wireGallery(g: Game): void {
+  const media = mediaOf(g)
+  const stage = $('#gallery-main')
+  if (!stage || !media.length) return
+  const counter = stage.querySelector('.counter')!
   const thumbs = [...document.querySelectorAll<HTMLElement>('.thumb')]
+  const images = media.flatMap((m) => (m.kind === 'image' ? [m.url] : []))
+  const dlg = $<HTMLDialogElement>('#viewer')
+  const big = dlg?.querySelector('img')
   let i = 0
+  let img = 0
+
   const show = (n: number): void => {
-    i = (n + shots.length) % shots.length
-    mainImg.src = shots[i]!
-    mainImg.onload = (): void => markPixelated(mainImg)
-    mainImg.alt = `${title} screenshot ${i + 1}`
-    big.src = shots[i]!
-    counter.textContent = `${i + 1} / ${shots.length}`
+    i = (n + media.length) % media.length
+    stage.querySelector('.media-poster, .media-image, video, iframe')?.remove()
+    stage.insertAdjacentHTML('afterbegin', stageHtml(media[i]!, g, i))
+    counter.textContent = `${i + 1} / ${media.length}`
     thumbs.forEach((t, j) => t.classList.toggle('active', j === i))
   }
+  const openImage = (n: number): void => {
+    if (!dlg || !big || !images.length) return
+    img = (n + images.length) % images.length
+    big.src = images[img]!
+    if (!dlg.open) dlg.showModal()
+    markPixelated(big)
+  }
+
   document.querySelector('.gallery-thumbs')?.addEventListener('click', (e) => {
     const b = (e.target as HTMLElement).closest<HTMLElement>('[data-shot]')
     if (b) show(Number(b.dataset.shot))
   })
-  big.addEventListener('load', () => markPixelated(big))
-  main.addEventListener('click', () => {
-    big.src = shots[i]!
-    dlg.showModal()
-    markPixelated(big)
-  })
-  dlg.addEventListener('click', (e) => {
+  stage.addEventListener('click', (e) => {
     const t = e.target as HTMLElement
-    if (t.closest('.viewer-prev')) show(i - 1)
-    else if (t.closest('.viewer-next')) show(i + 1)
+    const yt = t.closest<HTMLElement>('[data-yt]')
+    if (yt) {
+      yt.outerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(yt.dataset.yt!)}?autoplay=1&rel=0" title="${esc(g.title)} trailer" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>`
+      return
+    }
+    if (t.closest('[data-open]')) {
+      const m = media[i]
+      if (m?.kind === 'image') openImage(images.indexOf(m.url))
+    }
+  })
+  big?.addEventListener('load', () => markPixelated(big))
+  dlg?.addEventListener('click', (e) => {
+    const t = e.target as HTMLElement
+    if (t.closest('.viewer-prev')) openImage(img - 1)
+    else if (t.closest('.viewer-next')) openImage(img + 1)
     else if (t === dlg || t.closest('.viewer-close')) dlg.close()
   })
-  dlg.addEventListener('keydown', (e) => {
-    if (e.key === 'ArrowLeft') show(i - 1)
-    if (e.key === 'ArrowRight') show(i + 1)
+  dlg?.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowLeft') openImage(img - 1)
+    if (e.key === 'ArrowRight') openImage(img + 1)
   })
 }
 
@@ -146,7 +197,7 @@ async function main(): Promise<void> {
     document.title = `${g.title} · Orostride Studio`
     document.querySelector('meta[name="description"]')?.setAttribute('content', g.tagline || `${g.title}, a game by Orostride Studio.`)
     root.innerHTML = render(g)
-    wireGallery(g.screenshots.map(safeUrl).filter((u): u is string => Boolean(u)), g.title)
+    wireGallery(g)
 
     const [news, all] = await Promise.all([listNews({ gameId: g.id, limit: 3 }).catch(() => []), listGames().catch(() => [])])
     if (news.length) {

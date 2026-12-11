@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { ArrowLeft, Loader2, Trash2 } from 'lucide-react'
+import { ArrowLeft, Loader2, Plus, Trash2, X } from 'lucide-react'
 import { Banner, Field, inputClass, Toggle } from '../components/Form'
 import { ImageField } from '../components/ImageField'
 import { ScreenshotsField } from '../components/ScreenshotsField'
+import { RichEditor } from '../components/RichEditor'
+import { GAME_PLATFORMS, GAME_STATUSES, MAX_GAME_LINKS, gameLinks, isVideoFileUrl, youtubeId, type GamePlatform, type GameStatus } from '@shared/content'
 import { getGame, saveGame, type GameDraft } from '../lib/content'
 import { deleteGamePermanently } from '../lib/deleteGame'
 
@@ -26,8 +28,20 @@ const EMPTY: GameDraft = {
   screenshots: [],
   release_date: null,
   requirements: '',
-  link_url: null,
-  link_label: ''
+  links: [],
+  status: null,
+  platforms: [],
+  trailer_url: null
+}
+
+/** Mô tả cũ là chữ thường → đoạn văn HTML cho trình soạn thảo. */
+function textToHtml(text: string): string {
+  if (!text.trim() || /^\s*<(p|h[23]|ul|ol|blockquote)[\s>]/i.test(text)) return text
+  const esc = (t: string): string => t.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]!)
+  return text
+    .split(/\n{2,}/)
+    .map((para) => `<p>${esc(para.trim()).replace(/\n/g, '<br>')}</p>`)
+    .join('')
 }
 
 /** "Sky Raiders 2" → "sky-raiders-2" */
@@ -59,7 +73,16 @@ export default function GameEdit(): React.JSX.Element {
     if (isNew) return
     getGame(id)
       .then((data) => {
-        const row = { ...EMPTY, ...data }
+        // Ô "Game link" cũ (một nút) chuyển thành nút đầu tiên; mô tả chữ thường chuyển thành đoạn văn.
+        const row: GameDraft = {
+          ...EMPTY,
+          ...data,
+          links: gameLinks(data),
+          link_url: null,
+          link_label: '',
+          platforms: data.platforms ?? [],
+          description: textToHtml(data.description ?? '')
+        }
         setG(row)
         setTagsText(row.tags.join(', '))
       })
@@ -93,12 +116,18 @@ export default function GameEdit(): React.JSX.Element {
     if (!g.title.trim()) return setError('The game needs a title.')
     if (!ID_RE.test(g.id)) return setError('Game id may only contain lowercase letters, numbers and dashes (2–49 characters).')
     if (!/^#[0-9a-fA-F]{6}$/.test(g.accent)) return setError('Accent color must look like #rrggbb.')
-    if (g.link_url && !/^https:\/\/\S+$/i.test(g.link_url.trim())) return setError('Game link must start with https://')
+    const links = (g.links ?? []).map((l) => ({ label: l.label.trim(), url: l.url.trim() })).filter((l) => l.url)
+    if (links.some((l) => !/^https:\/\/\S+$/i.test(l.url))) return setError('Store links must start with https://')
+    const trailer = g.trailer_url?.trim() || null
+    if (trailer && !youtubeId(trailer) && !isVideoFileUrl(trailer))
+      return setError('Trailer must be a YouTube link or an https link to an .mp4 / .webm file.')
     setSaving(true)
     const row: GameDraft = {
       ...g,
       title: g.title.trim(),
       tagline: g.tagline.trim(),
+      links,
+      trailer_url: trailer,
       tags: tagsText
         .split(',')
         .map((t) => t.trim())
@@ -161,8 +190,8 @@ export default function GameEdit(): React.JSX.Element {
             hint={
               isNew ? (
                 <>
-                  Can't be changed later. Use exactly this id when publishing builds:{' '}
-                  <code className="text-gold">--game {g.id || 'game-id'}</code>
+                  Can't be changed later. The game's page will be{' '}
+                  <code className="text-gold">orostride.com/game/?id={g.id || 'game-id'}</code>
                 </>
               ) : (
                 "The game id can't be changed."
@@ -182,8 +211,27 @@ export default function GameEdit(): React.JSX.Element {
           <Field label="Tagline">
             <input value={g.tagline} onChange={(e) => set('tagline', e.target.value)} maxLength={120} className={inputClass} />
           </Field>
-          <Field label="Description">
-            <textarea value={g.description} onChange={(e) => set('description', e.target.value)} rows={6} className={inputClass} />
+          <div>
+            <div className="mb-1.5 text-xs font-semibold text-muted uppercase">Description</div>
+            <RichEditor
+                value={g.description}
+                onChange={(html) => set('description', html)}
+                onError={setError}
+                folder={`games/${g.id || 'new'}`}
+                placeholder="About the game: story, key features (use the bullet list), what makes it special…"
+              />
+            <div className="mt-1 text-xs text-muted">Bold, headings and bullet lists work here. Tip: a “Key features” heading with a bullet list reads best.</div>
+          </div>
+          <Field
+            label="Trailer"
+            hint="YouTube link (youtube.com/watch?v=…, youtu.be/…) or an https link to an .mp4 / .webm file. Shown first in the game's media."
+          >
+            <input
+              value={g.trailer_url ?? ''}
+              onChange={(e) => set('trailer_url', e.target.value || null)}
+              placeholder="https://www.youtube.com/watch?v=…"
+              className={inputClass}
+            />
           </Field>
           <ScreenshotsField value={g.screenshots} onChange={(v) => set('screenshots', v)} folder={`games/${g.id || 'new'}/screenshots`} />
           <div className="grid grid-cols-[200px_1fr] gap-4">
@@ -207,24 +255,47 @@ export default function GameEdit(): React.JSX.Element {
               />
             </Field>
           </div>
-          <div className="grid grid-cols-[1fr_220px] gap-4">
-            <Field label="Game link" hint="Where people play or get the game (itch.io, Steam…). Leave empty to show info only.">
-              <input
-                value={g.link_url ?? ''}
-                onChange={(e) => set('link_url', e.target.value.trim() || null)}
-                placeholder="https://orostride.itch.io/…"
-                className={inputClass}
-              />
+          <StoreLinks value={g.links ?? []} onChange={(v) => set('links', v)} />
+          <div className="grid grid-cols-[220px_1fr] gap-4">
+            <Field label="Status" hint="Badge on the game card and page. Empty = from the release date.">
+              <select
+                value={g.status ?? ''}
+                onChange={(e) => set('status', (e.target.value || null) as GameStatus | null)}
+                className={`${inputClass} [color-scheme:dark]`}
+              >
+                <option value="">Automatic</option>
+                {Object.entries(GAME_STATUSES).map(([k, label]) => (
+                  <option key={k} value={k}>
+                    {label}
+                  </option>
+                ))}
+              </select>
             </Field>
-            <Field label="Button text" hint="Default: “Get the game”.">
-              <input
-                value={g.link_label ?? ''}
-                onChange={(e) => set('link_label', e.target.value)}
-                maxLength={60}
-                placeholder="Play on itch.io"
-                className={inputClass}
-              />
-            </Field>
+            <div>
+              <div className="mb-1.5 text-xs font-semibold text-muted uppercase">Platforms</div>
+              <div className="flex flex-wrap gap-2">
+                {Object.entries(GAME_PLATFORMS).map(([k, label]) => {
+                  const on = (g.platforms ?? []).includes(k as GamePlatform)
+                  return (
+                    <button
+                      key={k}
+                      type="button"
+                      aria-pressed={on}
+                      onClick={() =>
+                        set('platforms', on ? (g.platforms ?? []).filter((p) => p !== k) : [...(g.platforms ?? []), k as GamePlatform])
+                      }
+                      className={`rounded-full border px-3 py-1.5 text-sm transition ${
+                        on ? 'border-brand bg-brand/20 text-white' : 'border-line text-muted hover:border-white/30 hover:text-white'
+                      }`}
+                    >
+                      {on ? '✓ ' : ''}
+                      {label}
+                    </button>
+                  )
+                })}
+              </div>
+              <div className="mt-1 text-xs text-muted">Shown as icons on the game page and card.</div>
+            </div>
           </div>
           <div className="grid grid-cols-2 gap-4">
             <Field label="Developer">
@@ -323,6 +394,62 @@ export default function GameEdit(): React.JSX.Element {
           </div>
         </section>
       )}
+    </div>
+  )
+}
+
+/** Nút cửa hàng (Steam, itch.io…): tối đa 3, nút đầu là nút chính trên trang game. */
+function StoreLinks({
+  value,
+  onChange
+}: {
+  value: { label: string; url: string }[]
+  onChange(v: { label: string; url: string }[]): void
+}): React.JSX.Element {
+  const rows = value.length ? value : [{ label: '', url: '' }]
+  const update = (i: number, patch: Partial<{ label: string; url: string }>): void =>
+    onChange(rows.map((r, j) => (j === i ? { ...r, ...patch } : r)))
+  return (
+    <div>
+      <div className="mb-1.5 text-xs font-semibold text-muted uppercase">Store links</div>
+      <div className="flex flex-col gap-2">
+        {rows.map((r, i) => (
+          <div key={i} className="grid grid-cols-[110px_1fr_200px_36px] items-center gap-2">
+            <span className={`text-xs font-semibold ${i === 0 ? 'text-brand' : 'text-muted'}`}>{i === 0 ? 'Main button' : `Button ${i + 1}`}</span>
+            <input
+              value={r.url}
+              onChange={(e) => update(i, { url: e.target.value })}
+              placeholder={i === 0 ? 'https://store.steampowered.com/app/…' : 'https://orostride.itch.io/…'}
+              className={inputClass}
+            />
+            <input
+              value={r.label}
+              onChange={(e) => update(i, { label: e.target.value })}
+              maxLength={60}
+              placeholder={i === 0 ? 'Wishlist on Steam' : 'Play free demo on itch.io'}
+              className={inputClass}
+            />
+            <button
+              type="button"
+              title="Remove"
+              onClick={() => onChange(rows.filter((_, j) => j !== i))}
+              className="grid size-9 place-items-center rounded-lg text-muted hover:bg-white/5 hover:text-white"
+            >
+              <X size={16} />
+            </button>
+          </div>
+        ))}
+      </div>
+      {rows.length < MAX_GAME_LINKS && (
+        <button
+          type="button"
+          onClick={() => onChange([...rows, { label: '', url: '' }])}
+          className="mt-2 flex items-center gap-1.5 text-sm font-semibold text-muted hover:text-white"
+        >
+          <Plus size={14} /> Add a button
+        </button>
+      )}
+      <div className="mt-1 text-xs text-muted">Leave empty to show info only. The main button is the big red one; the others sit next to it.</div>
     </div>
   )
 }

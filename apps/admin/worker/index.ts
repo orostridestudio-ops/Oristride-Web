@@ -10,7 +10,15 @@ import {
   CATALOG_GAMES_KEY,
   CATALOG_NEWS_KEY,
   GAME_ID_RE,
+  GAME_PLATFORMS,
+  GAME_STATUSES,
+  MAX_GAME_LINKS,
   buildCatalog,
+  isVideoFileUrl,
+  youtubeId,
+  type GameLink,
+  type GamePlatform,
+  type GameStatus,
   type CatalogFile,
   type GameRecord,
   type NewsRecord
@@ -302,9 +310,21 @@ const strOrNull = (v: unknown): string | null => (typeof v === 'string' && v.tri
 const strList = (v: unknown): string[] =>
   Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string' && x.trim() !== '').map((x) => x.trim()) : []
 
-function httpsUrlOrNull(v: unknown): string | null {
+function cleanLinks(v: unknown): GameLink[] {
+  if (!Array.isArray(v)) return []
+  const out: GameLink[] = []
+  for (const x of v.slice(0, MAX_GAME_LINKS)) {
+    const url = strOrNull((x as GameLink | null)?.url)
+    if (!url) continue
+    if (!/^https:\/\/\S+$/i.test(url)) throw new HttpError(400, `Store link must start with https:// (${url.slice(0, 60)})`)
+    out.push({ url, label: str((x as GameLink).label, 60).trim() || 'Get the game' })
+  }
+  return out
+}
+
+function cleanTrailer(v: unknown): string | null {
   const u = strOrNull(v)
-  if (u && !/^https:\/\/\S+$/i.test(u)) throw new HttpError(400, 'Game link must start with https://')
+  if (u && !youtubeId(u) && !isVideoFileUrl(u)) throw new HttpError(400, 'Trailer must be a YouTube link or an https link to an .mp4 / .webm file.')
   return u
 }
 
@@ -332,8 +352,10 @@ function cleanGame(id: string, b: Partial<GameRecord>): GameRecord {
     screenshots: strList(b.screenshots),
     release_date: release,
     requirements: str(b.requirements, 10_000),
-    link_url: httpsUrlOrNull(b.link_url),
-    link_label: str(b.link_label, 80).trim(),
+    links: cleanLinks(b.links),
+    status: typeof b.status === 'string' && Object.hasOwn(GAME_STATUSES, b.status) ? (b.status as GameStatus) : null,
+    platforms: strList(b.platforms).filter((p): p is GamePlatform => Object.hasOwn(GAME_PLATFORMS, p)),
+    trailer_url: cleanTrailer(b.trailer_url),
     updated_at: new Date().toISOString()
   }
 }

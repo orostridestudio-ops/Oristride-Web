@@ -25,8 +25,14 @@ Cuối trang **Games** có mục **Clean up storage**: quét ảnh không còn g
 
 CMS → **Games** → **New game** (hoặc chọn game có sẵn): tên, tagline, mô tả, ảnh, thể loại, ngày phát hành…
 
-- **Game link** + **Button text**: nút trên trang game dẫn sang nơi chơi / tải game (itch.io, Steam…).
-  Để trống thì trang game chỉ giới thiệu, không có nút. Link phải bắt đầu bằng `https://`.
+- **Description**: soạn như bài viết (đậm, tiêu đề, gạch đầu dòng…). Mẹo: tiêu đề "Key features" + danh sách.
+- **Trailer**: link YouTube (`youtube.com/watch?v=…`, `youtu.be/…`) hoặc link https tới file `.mp4` / `.webm`.
+  Hiện đầu mục Media trên trang game; trình phát YouTube chỉ tải khi người xem bấm phát.
+- **Store links**: tối đa 3 nút (Steam, itch.io…). Nút đầu là nút đỏ chính, các nút sau nằm cạnh. Để trống thì
+  trang game chỉ giới thiệu. Link phải bắt đầu bằng `https://`. (Ô "Game link" cũ tự chuyển thành nút đầu khi mở game.)
+- **Status**: In development / Coming soon / Demo available / Released — nhãn trên thẻ và trang game.
+  Để *Automatic* thì tự suy ra từ ngày phát hành (Coming soon / New).
+- **Platforms**: Windows, Web demo, macOS, Linux, Controller support — hiện thành biểu tượng.
 - **Visible on the website**: tắt để ẩn game (ví dụ trước khi công bố).
 - **Featured**: hiện ở ô lớn trên trang chủ.
 - **Delete game permanently** (cuối trang, gõ id game): xoá thông tin game, ảnh và tin tức của game.

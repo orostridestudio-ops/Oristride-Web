@@ -10,11 +10,51 @@
 
 export const GAME_ID_RE = /^[a-z0-9][a-z0-9-]{1,48}$/
 
+/** Nút dẫn ra cửa hàng / nơi chơi (Steam, itch.io…). Nút đầu tiên là nút chính. */
+export interface GameLink {
+  label: string
+  url: string
+}
+export const MAX_GAME_LINKS = 3
+
+/** Trạng thái game, hiện thành nhãn trên thẻ game. */
+export const GAME_STATUSES = {
+  'in-development': 'In development',
+  'coming-soon': 'Coming soon',
+  demo: 'Demo available',
+  released: 'Released'
+} as const
+export type GameStatus = keyof typeof GAME_STATUSES
+
+/** Nền tảng / tính năng chơi được. */
+export const GAME_PLATFORMS = {
+  windows: 'Windows',
+  web: 'Web demo',
+  macos: 'macOS',
+  linux: 'Linux',
+  controller: 'Controller support'
+} as const
+export type GamePlatform = keyof typeof GAME_PLATFORMS
+
+/** Link trailer hợp lệ: YouTube (youtube.com/watch, youtu.be, /shorts, /embed) hoặc file video https (.mp4/.webm). */
+export function youtubeId(url: string): string | null {
+  const m = /^https:\/\/(?:www\.|m\.)?(?:youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|embed\/)|youtu\.be\/)([\w-]{11})/i.exec(url.trim())
+  return m ? m[1]! : null
+}
+export const isVideoFileUrl = (url: string): boolean => /^https:\/\/\S+\.(mp4|webm)(\?\S*)?$/i.test(url.trim())
+
+/** Các nút cửa hàng của game: dùng links, hoặc chuyển từ ô link_url cũ (một nút) nếu chưa có links. */
+export function gameLinks(r: Pick<GameRecord, 'links' | 'link_url' | 'link_label'>): GameLink[] {
+  if (r.links?.length) return r.links
+  return r.link_url ? [{ label: r.link_label || 'Get the game', url: r.link_url }] : []
+}
+
 /** Một game trong CMS. Giữ tên trường như bảng `games` cũ để CMS và script chuyển dữ liệu dùng thẳng. */
 export interface GameRecord {
   id: string
   title: string
   tagline: string
+  /** HTML có định dạng (đậm, danh sách, tiêu đề…) từ CMS; dữ liệu cũ có thể là chữ thường. Website lọc trước khi hiện. */
   description: string
   developer: string
   accent: string
@@ -31,10 +71,15 @@ export interface GameRecord {
   /** yyyy-mm-dd hoặc null (chưa công bố). */
   release_date: string | null
   requirements: string
-  /** Link ngoài để chơi / tải game (itch.io, Steam…), hoặc null. */
+  /** Nút cửa hàng (tối đa 3, nút đầu là nút chính). */
+  links?: GameLink[]
+  /** Kiểu cũ (một nút): chỉ còn để đọc dữ liệu cũ, CMS lưu lại sẽ chuyển sang links. */
   link_url?: string | null
-  /** Chữ trên nút, ví dụ "Play on itch.io". Trống = "Get the game". */
   link_label?: string
+  status?: GameStatus | null
+  platforms?: GamePlatform[]
+  /** YouTube hoặc file .mp4/.webm, hiện đầu thư viện ảnh. */
+  trailer_url?: string | null
   updated_at: string
 }
 
@@ -71,6 +116,11 @@ export interface PublicGame {
   screenshots: string[]
   releaseDate?: string
   requirements: string
+  links?: GameLink[]
+  status?: GameStatus
+  platforms?: GamePlatform[]
+  trailerUrl?: string
+  /** Kiểu cũ — website vẫn đọc nếu catalog được sinh từ trước. */
   linkUrl?: string
   linkLabel?: string
 }
@@ -116,8 +166,10 @@ export function toPublicGame(r: GameRecord): PublicGame {
     screenshots: r.screenshots ?? [],
     releaseDate: opt(r.release_date),
     requirements: r.requirements ?? '',
-    linkUrl: opt(r.link_url),
-    linkLabel: opt(r.link_label)
+    links: gameLinks(r),
+    status: r.status ?? undefined,
+    platforms: r.platforms ?? [],
+    trailerUrl: opt(r.trailer_url)
   }
 }
 
