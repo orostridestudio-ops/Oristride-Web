@@ -5,12 +5,14 @@ import { defineConfig, type Plugin } from 'vite'
 const root = import.meta.dirname
 const page = (rel: string): string => resolve(root, rel)
 
-/** Chèn phần dùng chung vào trang: <!-- @header -->, <!-- @footer --> (file trong partials/). */
+/** Chèn phần dùng chung vào trang: partials/head.html trước </head>; <!-- @header -->, <!-- @footer -->… (file trong partials/). */
 function partials(): Plugin {
   return {
     name: 'oro-partials',
     transformIndexHtml(html) {
-      return html.replace(/<!--\s*@(\w+)\s*-->/g, (_, name: string) => readFileSync(resolve(root, `partials/${name}.html`), 'utf8'))
+      return html
+        .replace('</head>', () => `${readFileSync(resolve(root, 'partials/head.html'), 'utf8')}  </head>`)
+        .replace(/<!--\s*@(\w+)\s*-->/g, (_, name: string) => readFileSync(resolve(root, `partials/${name}.html`), 'utf8'))
     }
   }
 }

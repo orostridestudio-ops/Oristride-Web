@@ -231,6 +231,24 @@ export function initSite(): void {
     if (e.key === 'Escape') setMenu(false)
   })
 
+  // Rê chuột / chạm vào link trong web thì tải trước trang đó (mọi trình duyệt; Chrome / Edge còn dựng sẵn cả trang
+  // nhờ speculationrules trong partials/head.html). JS, CSS đã được giữ lâu nên chỉ còn tải file HTML nhỏ.
+  {
+    const done = new Set<string>()
+    const warm = (e: Event): void => {
+      const a = (e.target as HTMLElement).closest?.<HTMLAnchorElement>('a[href]')
+      if (!a || a.origin !== location.origin || a.target || done.has(a.pathname + a.search)) return
+      if (a.pathname === location.pathname && a.search === location.search) return
+      done.add(a.pathname + a.search)
+      const link = document.createElement('link')
+      link.rel = 'prefetch'
+      link.href = a.href
+      document.head.append(link)
+    }
+    document.addEventListener('pointerover', warm, { passive: true })
+    document.addEventListener('touchstart', warm, { passive: true })
+  }
+
   // Dải chữ chạy: nhân đôi nội dung để chạy vòng liền mạch.
   for (const t of document.querySelectorAll<HTMLElement>('[data-ticker]')) t.innerHTML += t.innerHTML
 

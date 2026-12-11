@@ -1,0 +1,14 @@
+    <!-- Phần đầu chung mọi trang (vite.config.ts chèn trước </head>). -->
+    <meta name="color-scheme" content="dark" />
+    <meta name="theme-color" content="#09090c" />
+    <!-- Nền tối ngay từ đầu: chuyển trang không bị nháy trắng trước khi CSS tải xong. -->
+    <style>html{background:#09090c;color-scheme:dark}</style>
+    <!-- Đánh dấu có JS ngay từ đầu (hero chờ dữ liệu game, hiệu ứng cuộn). -->
+    <script>document.documentElement.classList.add('js')</script>
+    <!-- Chrome / Edge: rê chuột (hoặc chạm) vào link nào thì dựng sẵn trang đó ở nền → bấm là hiện ngay. -->
+    <script type="speculationrules">
+      {
+        "prerender": [{ "where": { "and": [{ "href_matches": "/*" }, { "not": { "href_matches": "/cdn-cgi/*" } }] }, "eagerness": "moderate" }],
+        "prefetch": [{ "where": { "href_matches": "/*" }, "eagerness": "moderate" }]
+      }
+    </script>
