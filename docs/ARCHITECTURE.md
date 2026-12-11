@@ -37,8 +37,8 @@ Dữ liệu của launcher cũ (`games/`, `files/`, `launcher/`) không còn đ�
 ```
 E:\Launcher
 ├─ apps/web/            orostride.com
-│  ├─ *.html, */index.html   mỗi trang một file; partials/ chèn header, footer
-│  ├─ src/pages/             script từng trang; src/site/ dữ liệu + UI dùng chung
+│  ├─ *.html, */index.html   mỗi trang một file; partials/ chèn header, footer (kèm khối Join the climb), dãy núi (ridges)
+│  ├─ src/pages/             script từng trang; src/site/ dữ liệu, thẻ game/tin, header, menu mobile, hiệu ứng cuộn
 │  └─ public/                ảnh brand, 404.html, _redirects
 ├─ apps/admin/          CMS: src/ (React), worker/ (API trên Cloudflare)
 ├─ packages/shared/     Kiểu dữ liệu game / tin tức, sinh catalog

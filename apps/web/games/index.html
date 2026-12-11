@@ -10,18 +10,25 @@
     <meta property="og:image" content="https://orostride.com/brand/orostride-social-1200x630.png" />
     <meta name="twitter:card" content="summary_large_image" />
   </head>
-  <body class="site" data-page="games">
+  <body class="site" data-page="games" id="top">
     <!-- @header -->
 
-    <main class="section wrap page-top">
-      <div class="section-head">
-        <div>
-          <p class="eyebrow">The games</p>
+    <main id="main">
+      <section class="page-hero">
+        <!-- @ridges -->
+        <div class="wrap">
+          <p class="eyebrow"><span class="signal"></span> The games</p>
           <h1 class="page-title">Every game <em>we've made.</em></h1>
+          <p class="section-sub">Handcrafted worlds from a small studio. Pick a peak and start climbing.</p>
         </div>
+      </section>
+      <div class="wrap page-body">
+        <div class="toolbar">
+          <div class="filters" id="filters" hidden></div>
+          <span class="count" id="count"></span>
+        </div>
+        <div class="game-grid" id="game-grid"><div class="loading"></div></div>
       </div>
-      <div class="filters" id="filters" hidden></div>
-      <div class="game-grid" id="game-grid"><div class="loading"></div></div>
     </main>
 
     <!-- @footer -->

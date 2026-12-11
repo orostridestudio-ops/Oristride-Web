@@ -10,17 +10,25 @@
     <meta property="og:image" content="https://orostride.com/brand/orostride-social-1200x630.png" />
     <meta name="twitter:card" content="summary_large_image" />
   </head>
-  <body class="site" data-page="news">
+  <body class="site" data-page="news" id="top">
     <!-- @header -->
 
-    <main class="section wrap page-top">
-      <div class="section-head">
-        <div>
-          <p class="eyebrow">From the studio</p>
+    <main id="main">
+      <section class="page-hero">
+        <!-- @ridges -->
+        <div class="wrap">
+          <p class="eyebrow"><span class="signal"></span> From the studio</p>
           <h1 class="page-title">News from <em>base camp.</em></h1>
+          <p class="section-sub">Game updates, behind-the-scenes notes and everything new at Orostride.</p>
         </div>
+      </section>
+      <div class="wrap page-body">
+        <div class="toolbar">
+          <div class="filters" id="filters" hidden></div>
+          <span class="count" id="count"></span>
+        </div>
+        <div id="news-root"><div class="loading"></div></div>
       </div>
-      <div class="news-grid" id="news-grid"><div class="loading"></div></div>
     </main>
 
     <!-- @footer -->

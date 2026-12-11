@@ -9,6 +9,7 @@ initSite()
 async function main(): Promise<void> {
   const grid = $('#game-grid')!
   const filters = $('#filters')!
+  const count = $('#count')!
   let all: Game[]
   try {
     all = await listGames()
@@ -31,11 +32,12 @@ async function main(): Promise<void> {
     const shown = tag ? all.filter((g) => g.tags.includes(tag)) : all
     filters.hidden = tags.length === 0
     filters.innerHTML = [null, ...tags]
-      .map(
-        (t) =>
-          `<a class="chip ${t === tag ? 'active' : ''}" href="${t ? `?tag=${encodeURIComponent(t)}` : '/games/'}" data-tag="${esc(t ?? '')}">${esc(t ?? 'All')}</a>`
-      )
+      .map((t) => {
+        const n = t ? all.filter((g) => g.tags.includes(t)).length : all.length
+        return `<a class="chip ${t === tag ? 'active' : ''}" href="${t ? `?tag=${encodeURIComponent(t)}` : '/games/'}" data-tag="${esc(t ?? '')}">${esc(t ?? 'All')}<small>${n}</small></a>`
+      })
       .join('')
+    count.textContent = `${shown.length} game${shown.length === 1 ? '' : 's'}`
     grid.innerHTML = shown.length ? shown.map(gameCard).join('') : emptyState('No games in this genre yet.', 'Try another genre.')
   }
 

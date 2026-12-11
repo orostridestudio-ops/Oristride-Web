@@ -1,15 +1,19 @@
-<header class="site-header">
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="site-header" id="site-header">
   <div class="wrap header-inner">
     <a class="brand" href="/" aria-label="Orostride Studio home">
       <img src="/brand/orostride-mark.svg" alt="" width="40" height="34" />
       <span class="wordmark">Orostride<small>Studio</small></span>
     </a>
-    <nav class="nav" aria-label="Main">
+    <nav class="nav" id="site-nav" aria-label="Main">
       <a href="/games/" data-nav="games">Games</a>
       <a href="/news/" data-nav="news">News</a>
-      <a href="/#about" data-nav="about">About</a>
+      <a href="/#studio" data-nav="studio">Studio</a>
       <a href="https://ko-fi.com/orostride" target="_blank" rel="noopener">Support us</a>
+      <a class="button primary small nav-cta" href="/games/">Our games</a>
     </nav>
-    <a class="button primary small" href="/games/">Our games</a>
+    <button class="menu-toggle" id="menu-toggle" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="site-nav">
+      <span></span><span></span>
+    </button>
   </div>
 </header>
