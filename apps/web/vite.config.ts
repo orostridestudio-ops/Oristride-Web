@@ -32,6 +32,7 @@ export default defineConfig({
         home: page('index.html'),
         game: page('game/index.html'),
         news: page('news/index.html'),
+        about: page('about/index.html'),
         article: page('article/index.html'),
         privacy: page('privacy/index.html'),
         terms: page('terms/index.html')

@@ -16,6 +16,7 @@ const EMPTY: GameDraft = {
   title: '',
   tagline: '',
   description: '',
+  how_to_play: '',
   developer: 'Orostride Studio',
   accent: '#ff5a36',
   cover_url: null,
@@ -83,7 +84,8 @@ export default function GameEdit(): React.JSX.Element {
           link_url: null,
           link_label: '',
           platforms: data.platforms ?? [],
-          description: textToHtml(data.description ?? '')
+          description: textToHtml(data.description ?? ''),
+          how_to_play: data.how_to_play ?? ''
         }
         setG(row)
         setTagsText(row.tags.join(', '))
@@ -228,6 +230,20 @@ export default function GameEdit(): React.JSX.Element {
                 placeholder="About the game: story, key features (use the bullet list), what makes it special…"
               />
             <div className="mt-1 text-xs text-muted">Bold, headings and bullet lists work here. Tip: a “Key features” heading with a bullet list reads best.</div>
+          </div>
+          <div>
+            <div className="mb-1.5 text-xs font-semibold text-muted uppercase">How to play</div>
+            <RichEditor
+              value={g.how_to_play ?? ''}
+              onChange={(html) => set('how_to_play', html)}
+              onError={setError}
+              folder={`games/${g.id || 'new'}`}
+              placeholder="Controls (one per bullet, e.g. “Jump: Space”), the goal, tips, a short FAQ…"
+            />
+            <div className="mt-1 text-xs text-muted">
+              Shown as its own “How to play” section right under the game. Write it yourself: controls, the goal, tips and a few FAQ
+              answers. Original text here helps search engines and ad review.
+            </div>
           </div>
           <Field
             label="Play in browser (itch.io embed)"

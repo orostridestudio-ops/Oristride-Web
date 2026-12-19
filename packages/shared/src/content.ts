@@ -82,6 +82,8 @@ export interface GameRecord {
   tagline: string
   /** HTML có định dạng (đậm, danh sách, tiêu đề…) từ CMS; dữ liệu cũ có thể là chữ thường. Website lọc trước khi hiện. */
   description: string
+  /** HTML có định dạng: phím điều khiển, cách chơi, mẹo, câu hỏi thường gặp. Hiện thành mục "How to play" trên trang game. */
+  how_to_play?: string
   developer: string
   accent: string
   cover_url: string | null
@@ -134,6 +136,7 @@ export interface PublicGame {
   title: string
   tagline: string
   description: string
+  howToPlay?: string
   developer: string
   accent: string
   coverUrl?: string
@@ -185,6 +188,7 @@ export function toPublicGame(r: GameRecord): PublicGame {
     title: r.title,
     tagline: r.tagline,
     description: r.description,
+    howToPlay: opt(r.how_to_play),
     developer: r.developer,
     accent: r.accent,
     coverUrl: opt(r.cover_url),

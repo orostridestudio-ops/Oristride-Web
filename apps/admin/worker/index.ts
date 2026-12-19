@@ -350,6 +350,7 @@ function cleanGame(id: string, b: Partial<GameRecord>): GameRecord {
     title,
     tagline: str(b.tagline, 500).trim(),
     description: str(b.description),
+    how_to_play: str(b.how_to_play),
     developer: str(b.developer, 200).trim() || 'Orostride Studio',
     accent: accent || '#d64535',
     cover_url: strOrNull(b.cover_url),

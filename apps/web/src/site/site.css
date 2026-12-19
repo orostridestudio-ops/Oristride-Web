@@ -98,9 +98,10 @@ html { scroll-behavior: smooth; scroll-padding-top: var(--header-h, 76px); }
 body[data-page='home'] .nav a[data-nav='games']::after,
 body[data-page='game'] .nav a[data-nav='games']::after,
 body[data-page='news'] .nav a[data-nav='news']::after,
+body[data-page='about'] .nav a[data-nav='about']::after,
 body[data-page='article'] .nav a[data-nav='news']::after { transform: scaleX(1); }
 body[data-page='home'] .nav a[data-nav='games'], body[data-page='game'] .nav a[data-nav='games'],
-body[data-page='news'] .nav a[data-nav='news'], body[data-page='article'] .nav a[data-nav='news'] { color: #fff; }
+body[data-page='news'] .nav a[data-nav='news'], body[data-page='about'] .nav a[data-nav='about'], body[data-page='article'] .nav a[data-nav='news'] { color: #fff; }
 .nav-cta { margin-left: auto !important; }
 .site .menu-toggle { display: none; }
 
@@ -296,6 +297,27 @@ img.px { image-rendering: pixelated; }
 .rich blockquote { margin: 1.6em 0; padding: 6px 0 6px 24px; border-left: 4px solid var(--brand); font-family: var(--display); font-size: 22px; font-weight: 600; line-height: 1.4; color: #fff; }
 .rich hr { border: 0; border-top: 1px solid var(--line); margin: 2.2em 0; }
 
+/* ---------- Trang About ---------- */
+.studio { position: relative; background: linear-gradient(180deg, var(--bg-2), var(--bg)); border-block: 1px solid var(--line); overflow: hidden; }
+.studio::before { content: ''; position: absolute; right: -10%; top: -30%; width: 60%; aspect-ratio: 1; background: radial-gradient(closest-side, rgba(214, 69, 53, .16), transparent); pointer-events: none; }
+.studio-grid { position: relative; display: grid; grid-template-columns: 1fr 1.1fr; gap: 72px; padding-block: 100px; align-items: center; }
+.studio-grid h2 { font-size: clamp(34px, 4.2vw, 54px); margin: 16px 0 26px; }
+.studio-lead { font-size: 18px; line-height: 1.75; color: var(--text-1) !important; margin-bottom: 20px !important; }
+.studio-lead a { color: var(--brand-hover); }
+.pillars { display: grid; gap: 16px; }
+.pillar { position: relative; padding: 28px 30px 28px 96px; border-radius: 22px; background: var(--panel); border: 1px solid var(--line); }
+.pillar-num { position: absolute; left: 30px; top: 26px; font-family: var(--display); font-weight: 900; font-size: 30px; color: transparent; -webkit-text-stroke: 1.5px var(--brand-hover); }
+.pillar h3 { font-size: 21px; margin-bottom: 8px; }
+.pillar p { color: var(--muted) !important; line-height: 1.6; font-size: 15px; }
+.contact-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 18px; }
+.contact-card { display: flex; flex-direction: column; gap: 6px; padding: 24px; border-radius: 20px; background: var(--panel); border: 1px solid var(--line); text-decoration: none; transition: border-color .25s, transform .3s var(--ease); }
+.contact-card:hover { border-color: var(--brand); transform: translateY(-4px); }
+.contact-card strong { font-family: var(--display); font-size: 20px; }
+.contact-card span { color: var(--brand-hover); font-weight: 600; overflow-wrap: anywhere; }
+.contact-card small { color: var(--muted); font-size: 14px; line-height: 1.5; }
+@media (max-width: 1080px) { .studio-grid { grid-template-columns: 1fr; gap: 40px; } }
+@media (max-width: 860px) { .pillar { padding: 24px 24px 24px 80px; } .pillar-num { left: 24px; font-size: 26px; } }
+
 /* ---------- Trang văn bản (Privacy, Terms) ---------- */
 .legal { max-width: 800px; padding-top: calc(var(--header-h) + 64px); padding-bottom: 100px; }
 .legal h1 { font-size: clamp(40px, 5vw, 60px); margin-bottom: 10px; }
@@ -405,6 +427,13 @@ img.px { image-rendering: pixelated; }
 .player-actions svg { width: 18px; height: 18px; fill: currentColor; }
 .player-tagline { margin-top: 14px !important; color: var(--text-2) !important; font-size: 17px; line-height: 1.6; max-width: 760px; }
 .play-stage + .game-body { padding-top: 48px; }
+/* How to play (game chơi web): ngay dưới khung chơi */
+.howto { padding-top: 48px; }
+.howto .sub { margin-top: 0 !important; }
+.howto-body { max-width: 860px; }
+.howto-body ul { columns: 2 280px; column-gap: 40px; }
+.howto-body li { break-inside: avoid; }
+.howto-body li p { margin: 0 !important; }
 
 @media (max-width: 860px) {
   .tile--big { grid-column: 1 / -1; grid-row: auto; aspect-ratio: 16 / 10; }

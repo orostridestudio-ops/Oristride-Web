@@ -147,11 +147,16 @@ function render(g: Game): string {
     .filter(Boolean)
   const about = richOrText(g.description || '') || `<p>${esc(g.tagline || 'More details coming soon.')}</p>`
 
+  const howto = richOrText(g.how_to_play || '')
+  const howtoHtml = howto ? `<h2 class="sub" id="how-to-play">How to play</h2><div class="prose rich game-about howto-body">${howto}</div>` : ''
   const top = g.embed ? playerHtml(g, g.embed) : downloadHero(g, media.length > 0, !!hasTrailer)
+  // Game chơi trên web: How to play ngay dưới khung chơi (trước quảng cáo). Game tải về: đầu cột nội dung.
   return `${top}
+  ${g.embed && howto ? `<section class="wrap howto">${howtoHtml}</section>` : ''}
   <div class="wrap">${adSlot('ad-game')}</div>
   <div class="wrap game-body">
     <div>
+      ${g.embed ? '' : howtoHtml}
       ${
         media.length
           ? `<h2 class="sub" id="media">Media</h2>

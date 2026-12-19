@@ -15,6 +15,8 @@ export interface Game {
   title: string
   tagline: string
   description: string
+  /** HTML (đã lọc khi hiện) — mục How to play. */
+  how_to_play: string
   developer: string
   accent: string
   cover_url: string | null
@@ -49,6 +51,7 @@ const toGame = (g: PublicGame): Game => ({
   title: g.title,
   tagline: g.tagline,
   description: g.description,
+  how_to_play: g.howToPlay ?? '',
   developer: g.developer,
   accent: g.accent,
   cover_url: g.coverUrl ?? null,
