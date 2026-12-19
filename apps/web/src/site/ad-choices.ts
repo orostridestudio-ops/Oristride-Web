@@ -100,6 +100,17 @@ export function fillAds(): void {
       continue
     }
     slot.innerHTML = `<span>Advertisement</span><ins class="adsbygoogle" style="display:block" data-ad-client="${publisher}" data-ad-slot="${adUnit}" data-ad-format="auto" data-full-width-responsive="true"></ins>`
+    // Giấu ô (cao 0, vẫn đủ rộng để AdSense đo) cho tới khi Google báo có quảng cáo; không có thì ẩn hẳn.
+    // Tránh cảnh ô trắng hiện ra rồi biến mất.
+    slot.classList.add('ad-pending')
+    const ins = slot.querySelector('ins')!
+    new MutationObserver((_, obs) => {
+      const st = ins.dataset.adStatus
+      if (st === 'filled') slot.classList.remove('ad-pending')
+      else if (st === 'unfilled') slot.hidden = true
+      else return
+      obs.disconnect()
+    }).observe(ins, { attributes: true, attributeFilter: ['data-ad-status'] })
     const win = window as Window & { adsbygoogle?: object[] }
     ;(win.adsbygoogle ??= []).push({})
     loadScript()
