@@ -1,0 +1,40 @@
+/* Quảng cáo + lựa chọn quảng cáo (ad-choices.ts) */
+
+/* Thanh hỏi đồng ý dính đáy màn hình (lần đầu vào web). */
+.ad-bar {
+  position: fixed; left: 0; right: 0; bottom: 16px; z-index: 90; margin: 0 auto;
+  width: min(calc(100% - 24px), 920px); display: flex; align-items: center; gap: 20px;
+  padding: 16px 20px; border-radius: 16px; background: color-mix(in srgb, var(--panel) 94%, transparent);
+  backdrop-filter: blur(14px); border: 1px solid var(--line-strong); box-shadow: 0 24px 60px -20px rgba(0, 0, 0, .85);
+  animation: rise .5s var(--ease) both;
+}
+.ad-bar .ad-text { flex: 1; min-width: 0; }
+.ad-bar p { margin: 0; font-size: 14px; line-height: 1.55; color: var(--text-2); }
+.site .ad-bar a, .site .ad-choice a { color: var(--text); text-decoration: underline; }
+.ad-actions { display: flex; gap: 10px; flex-shrink: 0; }
+.ad-actions .button { min-width: 112px; }
+.site .ad-actions button[aria-pressed=true] { border-color: var(--ok); }
+
+/* Khung cài đặt trên trang Privacy */
+.ad-choice { margin: 32px 0; padding: clamp(18px, 3vw, 28px); border: 1px solid var(--line-strong); border-radius: 18px; background: var(--panel); }
+.ad-choice h2 { margin: 0 0 8px !important; font-size: 21px; }
+.ad-choice p { margin: 0 !important; font-size: 15px; line-height: 1.65; }
+.ad-choice p[role=status]:not(:empty) { margin-top: 12px !important; font-weight: 600; color: var(--text) !important; }
+.ad-choice .ad-actions { margin-top: 18px; }
+
+/* Chỗ quảng cáo */
+.ad-slot { display: block; text-align: center; font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+.ad-slot > span { display: block; margin-bottom: 8px; }
+.ad-slot[hidden], .ad-slot:has(ins[data-ad-status="unfilled"]) { display: none; }
+.ad-preview { display: grid; place-items: center; height: 100px; border: 1px dashed var(--line-strong); border-radius: 12px; }
+/* Trang game: cách khung chơi đủ xa (AdSense yêu cầu không sát chỗ bấm chơi). */
+.ad-slot.ad-game { margin-top: 56px; }
+.ad-slot.ad-home { margin-top: 56px; }
+.ad-slot.ad-news { margin-top: 56px; }
+.ad-slot.ad-inline { margin: 2em 0; }
+
+@media (max-width: 640px) {
+  .ad-bar { flex-direction: column; align-items: stretch; gap: 12px; bottom: 10px; padding: 14px; }
+  .ad-actions { display: grid; grid-template-columns: 1fr 1fr; }
+  .ad-actions .button { min-width: 0; }
+}

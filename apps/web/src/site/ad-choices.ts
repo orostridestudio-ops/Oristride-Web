@@ -1,0 +1,134 @@
+import './ad-choices.css'
+
+/**
+ * Quảng cáo AdSense + lựa chọn của người xem.
+ * - Chưa chọn: thanh nhỏ dính đáy màn hình hiện trên mọi trang (initAds, gọi từ initSite). Chọn xong thì thanh biến mất;
+ *   đổi lại ở /privacy/#ad-choices (link "Ad choices" ở footer).
+ * - Trang đặt chỗ quảng cáo bằng adSlot() trong HTML rồi gọi fillAds(). Chỉ khi người xem đã cho phép mới tải AdSense.
+ * - Trang Privacy, Terms, 404 không có chỗ quảng cáo.
+ */
+const key = 'oro:ads:v1'
+const publisher = 'ca-pub-6645279240521445'
+const adUnit = '8997866967'
+type Choice = 'allow' | 'decline'
+
+function readChoice(): Choice | null {
+  try {
+    const { choice, expires } = JSON.parse(localStorage.getItem(key) || '{}')
+    if (expires > Date.now() && (choice === 'allow' || choice === 'decline')) return choice
+  } catch {
+    /* Trình duyệt chặn lưu trữ. */
+  }
+  return null
+}
+
+function saveChoice(choice: Choice): boolean {
+  try {
+    localStorage.setItem(key, JSON.stringify({ choice, expires: Date.now() + 180 * 86400000 }))
+    return true
+  } catch {
+    return false
+  }
+}
+
+/** Chỗ đặt quảng cáo (ẩn cho tới khi người xem cho phép và fillAds() lấp vào). */
+export const adSlot = (extraClass = ''): string => `<aside class="ad-slot ${extraClass}" data-ad hidden aria-label="Advertisement"></aside>`
+
+let scriptState: 'none' | 'loading' | 'failed' = 'none'
+
+function loadScript(): void {
+  if (scriptState !== 'none') return
+  scriptState = 'loading'
+  const script = document.createElement('script')
+  script.async = true
+  script.crossOrigin = 'anonymous'
+  script.src = `https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${publisher}`
+  script.onerror = () => {
+    scriptState = 'failed'
+    for (const s of document.querySelectorAll<HTMLElement>('[data-ad]')) s.hidden = true
+  }
+  document.head.append(script)
+}
+
+/** Lấp các chỗ quảng cáo chưa lấp trên trang (gọi lại sau mỗi lần vẽ nội dung mới). */
+export function fillAds(): void {
+  if (readChoice() !== 'allow' || scriptState === 'failed') return
+  const live = import.meta.env.PROD && ['orostride.com', 'www.orostride.com'].includes(location.hostname)
+  for (const slot of document.querySelectorAll<HTMLElement>('[data-ad]:not([data-filled])')) {
+    slot.dataset.filled = ''
+    slot.hidden = false
+    if (!live) {
+      slot.innerHTML = '<span>Advertisement</span><div class="ad-preview">Ad preview</div>'
+      continue
+    }
+    slot.innerHTML = `<span>Advertisement</span><ins class="adsbygoogle" style="display:block" data-ad-client="${publisher}" data-ad-slot="${adUnit}" data-ad-format="auto" data-full-width-responsive="true"></ins>`
+    const win = window as Window & { adsbygoogle?: object[] }
+    ;(win.adsbygoogle ??= []).push({})
+    loadScript()
+  }
+}
+
+/** Đổi lựa chọn: cho phép → lấp quảng cáo; tắt khi script đã tải → tải lại trang để gỡ hẳn AdSense. */
+function apply(choice: Choice): void {
+  if (choice === 'allow') return fillAds()
+  if (scriptState !== 'none') return location.reload()
+  for (const s of document.querySelectorAll<HTMLElement>('[data-ad]')) s.hidden = true
+}
+
+const TEXT =
+  'Allow ads? Google AdSense and its partners may use cookies, device identifiers and your IP address to show and measure ads. Games and news work the same either way.'
+
+/** Hai nút Decline / Allow ads. settings: khung cài đặt trên trang Privacy (giữ lại sau khi chọn, có dòng trạng thái). */
+function controls(panel: HTMLElement, settings: boolean, onDone?: () => void): void {
+  panel.innerHTML = `
+    <div class="ad-text">${settings ? '<h2>Advertising choices</h2>' : ''}<p>${TEXT}${settings ? '' : ' <a href="/privacy/#ad-choices">Learn more</a>'}</p>
+    ${settings ? '<p role="status"></p>' : ''}</div>
+    <div class="ad-actions">
+      <button type="button" class="button small" data-choice="decline">Decline</button>
+      <button type="button" class="button small primary" data-choice="allow">Allow ads</button>
+    </div>`
+  const status = panel.querySelector<HTMLElement>('[role=status]')
+  const reflect = (choice: Choice | null): void => {
+    if (status) status.textContent = choice === 'allow' ? 'Ads allowed on this browser.' : choice === 'decline' ? 'Ads turned off on this browser.' : ''
+    for (const b of panel.querySelectorAll<HTMLButtonElement>('button')) b.setAttribute('aria-pressed', String(b.dataset.choice === choice))
+  }
+  if (settings) reflect(readChoice())
+  panel.onclick = (e) => {
+    const choice = (e.target as HTMLElement).closest('button')?.dataset.choice
+    if (choice !== 'allow' && choice !== 'decline') return
+    if (!saveChoice(choice)) {
+      if (status) status.textContent = 'Browser storage is unavailable. Ads will stay off.'
+      onDone?.()
+      return
+    }
+    reflect(choice)
+    onDone?.()
+    apply(choice)
+  }
+}
+
+/** Gọi một lần mỗi trang (từ initSite). */
+export function initAds(): void {
+  const settings = document.getElementById('ad-choices')
+  if (settings) {
+    settings.classList.add('ad-choice')
+    controls(settings, true)
+    // Trang Privacy đã có khung cài đặt: không hiện thêm thanh đáy.
+  } else if (!readChoice()) {
+    const bar = document.createElement('section')
+    bar.className = 'ad-bar'
+    bar.setAttribute('aria-label', 'Advertising choices')
+    controls(bar, false, () => bar.remove())
+    document.body.append(bar)
+  }
+  // Đổi lựa chọn ở tab khác (ví dụ trang Privacy).
+  window.addEventListener('storage', (e) => {
+    if (e.key !== key) return
+    const c = readChoice()
+    if (c) {
+      document.querySelector('.ad-bar')?.remove()
+      apply(c)
+    }
+  })
+  fillAds()
+}

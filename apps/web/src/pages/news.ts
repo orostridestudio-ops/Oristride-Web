@@ -2,6 +2,7 @@ import '../style.css'
 import '../site/site.css'
 import { listGames, listNews, type News, onDataChange } from '../site/data'
 import { $, emptyState, errorState, esc, initSite, newsCard, newsMagazine } from '../site/ui'
+import { adSlot, fillAds } from '../site/ad-choices'
 
 initSite()
 
@@ -46,9 +47,11 @@ async function main(): Promise<void> {
       return
     }
     const [lead, ...rest] = shown
-    root.innerHTML = `<div class="news-mag">${newsMagazine([lead!], title)}</div>${
+    // Quảng cáo giữa bài mới nhất và các bài còn lại (chỉ có một bài thì sau bài đó).
+    root.innerHTML = `<div class="news-mag">${newsMagazine([lead!], title)}</div>${adSlot('ad-news')}${
       rest.length ? `<div class="news-grid news-section-gap">${rest.map((n) => newsCard(n, title(n))).join('')}</div>` : ''
     }`
+    fillAds()
   }
 
   filters.onclick = (e): void => {

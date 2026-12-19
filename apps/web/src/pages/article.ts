@@ -3,6 +3,7 @@ import '../site/site.css'
 import { formatDate, getGame, getNews, listGames, listNews, onDataChange } from '../site/data'
 import { sanitizeRich } from '../site/rich'
 import { $, emptyState, errorState, esc, gameUrl, initSite, newsCard, observeReveal, safeUrl } from '../site/ui'
+import { adSlot, fillAds } from '../site/ad-choices'
 
 initSite()
 
@@ -51,6 +52,16 @@ async function main(): Promise<void> {
       </article>
       <section class="section wrap" id="more-news" hidden></section>`
 
+    // Quảng cáo giữa bài: sau đoạn thứ 3 (bài ngắn hơn thì cuối bài). Không có nội dung thì không đặt.
+    const prose = root.querySelector('.prose')
+    if (prose?.textContent?.trim()) {
+      // Đặt sau một đoạn văn (không ngay sau tiêu đề), và chỉ khi sau đó còn nội dung.
+      const paras = [...prose.querySelectorAll(':scope > p')].filter((p) => p.textContent?.trim())
+      const at = paras[2]
+      if (at?.nextElementSibling) at.insertAdjacentHTML('afterend', adSlot('ad-inline'))
+      else prose.insertAdjacentHTML('afterend', adSlot('ad-inline'))
+      fillAds()
+    }
     const share = $<HTMLButtonElement>('#share')
     share?.addEventListener('click', async () => {
       try {

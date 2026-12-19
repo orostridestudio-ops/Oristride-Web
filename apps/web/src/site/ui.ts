@@ -1,4 +1,5 @@
 import { formatDate, releaseLabel, type Game, type News } from './data'
+import { initAds } from './ad-choices'
 import { GAME_PLATFORMS, GAME_STATUSES, type GamePlatform } from '../../../../packages/shared/src/content'
 
 /** Thoát ký tự HTML cho mọi chữ lấy từ database trước khi chèn vào trang. */
@@ -248,6 +249,7 @@ export function initSite(): void {
 
   initEmbers()
   observeReveal()
+  initAds()
 }
 
 /**

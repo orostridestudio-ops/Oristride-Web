@@ -4,6 +4,7 @@ import { getGame, listGames, listNews, releaseLabel, type Game, onDataChange } f
 import type { GameEmbed } from '../../../../packages/shared/src/content'
 import { $, accentOf, badges, titleHtml, titleSize, emptyState, errorState, esc, gameArt, gameTile, initSite, markPixelated, newsCard, observeReveal, platformIcons, safeUrl, statusLabel, storeButtons } from '../site/ui'
 import { richOrText } from '../site/rich'
+import { adSlot, fillAds } from '../site/ad-choices'
 import { isVideoFileUrl, youtubeId } from '../../../../packages/shared/src/content'
 
 initSite()
@@ -148,6 +149,7 @@ function render(g: Game): string {
 
   const top = g.embed ? playerHtml(g, g.embed) : downloadHero(g, media.length > 0, !!hasTrailer)
   return `${top}
+  <div class="wrap">${adSlot('ad-game')}</div>
   <div class="wrap game-body">
     <div>
       ${
@@ -272,6 +274,7 @@ async function main(): Promise<void> {
     root.innerHTML = render(g)
     wireGallery(g)
     wirePlayer()
+    fillAds()
 
     const [news, all] = await Promise.all([listNews({ gameId: g.id, limit: 3 }).catch(() => []), listGames().catch(() => [])])
     if (news.length) {
