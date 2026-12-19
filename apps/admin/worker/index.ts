@@ -15,6 +15,8 @@ import {
   MAX_GAME_LINKS,
   buildCatalog,
   isVideoFileUrl,
+  parseItchEmbed,
+  type GameEmbed,
   youtubeId,
   type GameLink,
   type GamePlatform,
@@ -328,6 +330,14 @@ function cleanTrailer(v: unknown): string | null {
   return u
 }
 
+function cleanEmbed(v: unknown): GameEmbed | null {
+  if (!v || typeof v !== 'object') return null
+  const e = v as Partial<GameEmbed>
+  const parsed = parseItchEmbed(str(e.url, 500), { width: Number(e.width) || 960, height: Number(e.height) || 600 })
+  if (!parsed) throw new HttpError(400, 'Play embed must be an itch.io embed link (https://itch.io/embed-upload/…).')
+  return parsed
+}
+
 function cleanGame(id: string, b: Partial<GameRecord>): GameRecord {
   const title = str(b.title, 200).trim()
   if (!title) throw new HttpError(400, 'Title is required.')
@@ -356,6 +366,7 @@ function cleanGame(id: string, b: Partial<GameRecord>): GameRecord {
     status: typeof b.status === 'string' && Object.hasOwn(GAME_STATUSES, b.status) ? (b.status as GameStatus) : null,
     platforms: strList(b.platforms).filter((p): p is GamePlatform => Object.hasOwn(GAME_PLATFORMS, p)),
     trailer_url: cleanTrailer(b.trailer_url),
+    embed: cleanEmbed(b.embed),
     updated_at: new Date().toISOString()
   }
 }

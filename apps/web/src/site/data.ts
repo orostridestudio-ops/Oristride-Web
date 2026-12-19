@@ -5,7 +5,7 @@
  * và tin đã tới giờ đăng — game ẩn, nháp và tin hẹn giờ không bao giờ có trong file.
  * Giữ tên trường như bảng cũ (snake_case) để các trang không phải đổi.
  */
-import type { CatalogFile, GameLink, GamePlatform, GameStatus, PublicGame, PublicNews } from '../../../../packages/shared/src/content'
+import type { CatalogFile, GameEmbed, GameLink, GamePlatform, GameStatus, PublicGame, PublicNews } from '../../../../packages/shared/src/content'
 
 /** Gốc CDN: thật khi build, /cdn (proxy của Vite) khi chạy dev. */
 export const CDN_URL = import.meta.env.DEV ? '/cdn' : 'https://cdn.orostride.com'
@@ -29,6 +29,8 @@ export interface Game {
   status: GameStatus | null
   platforms: GamePlatform[]
   trailer_url: string | null
+  /** Bản chơi trên web (iframe itch.io); null = game tải về. */
+  embed: GameEmbed | null
 }
 
 export interface News {
@@ -60,7 +62,8 @@ const toGame = (g: PublicGame): Game => ({
   links: g.links?.length ? g.links : g.linkUrl ? [{ url: g.linkUrl, label: g.linkLabel || 'Get the game' }] : [],
   status: g.status ?? null,
   platforms: g.platforms ?? [],
-  trailer_url: g.trailerUrl ?? null
+  trailer_url: g.trailerUrl ?? null,
+  embed: g.embed?.url ? g.embed : null
 })
 
 const toNews = (n: PublicNews): News => ({

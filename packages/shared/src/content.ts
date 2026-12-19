@@ -49,6 +49,32 @@ export function gameLinks(r: Pick<GameRecord, 'links' | 'link_url' | 'link_label
   return r.link_url ? [{ label: r.link_label || 'Get the game', url: r.link_url }] : []
 }
 
+/** Khung chơi trên trình duyệt: iframe nhúng từ itch.io (trang Edit game → Embed / "embed-upload"). */
+export interface GameEmbed {
+  url: string
+  width: number
+  height: number
+}
+
+const EMBED_HOST_RE = /^https:\/\/(?:itch\.io\/embed-upload\/\d+|(?:[\w-]+\.)?itch\.zone\/)/i
+
+/**
+ * Nhận mã nhúng itch (cả thẻ <iframe ...> dán từ itch) hoặc chỉ link https://itch.io/embed-upload/<số>.
+ * Lấy kích thước trong thẻ nếu có, không thì 960×600. Trả null nếu không phải link nhúng itch.
+ */
+export function parseItchEmbed(input: string, fallback = { width: 960, height: 600 }): GameEmbed | null {
+  const text = input.trim()
+  if (!text) return null
+  const attr = (name: string): string | undefined => new RegExp(`\\b${name}\\s*=\\s*["']?([^"'\\s>]+)`, 'i').exec(text)?.[1]
+  const url = (text.startsWith('<') ? attr('src') : text)?.replace(/&amp;/g, '&')
+  if (!url || !EMBED_HOST_RE.test(url) || /["'<>\s]/.test(url)) return null
+  const size = (v: string | undefined, def: number): number => {
+    const n = Number.parseInt(v ?? '', 10)
+    return Number.isFinite(n) && n >= 200 && n <= 4000 ? n : def
+  }
+  return { url, width: size(attr('width'), fallback.width), height: size(attr('height'), fallback.height) }
+}
+
 /** Một game trong CMS. Giữ tên trường như bảng `games` cũ để CMS và script chuyển dữ liệu dùng thẳng. */
 export interface GameRecord {
   id: string
@@ -80,6 +106,8 @@ export interface GameRecord {
   platforms?: GamePlatform[]
   /** YouTube hoặc file .mp4/.webm, hiện đầu thư viện ảnh. */
   trailer_url?: string | null
+  /** Bản chơi trên web (iframe itch). null = game tải về, website hiện nút cửa hàng thay cho khung chơi. */
+  embed?: GameEmbed | null
   updated_at: string
 }
 
@@ -120,6 +148,7 @@ export interface PublicGame {
   status?: GameStatus
   platforms?: GamePlatform[]
   trailerUrl?: string
+  embed?: GameEmbed
   /** Kiểu cũ — website vẫn đọc nếu catalog được sinh từ trước. */
   linkUrl?: string
   linkLabel?: string
@@ -169,7 +198,8 @@ export function toPublicGame(r: GameRecord): PublicGame {
     links: gameLinks(r),
     status: r.status ?? undefined,
     platforms: r.platforms ?? [],
-    trailerUrl: opt(r.trailer_url)
+    trailerUrl: opt(r.trailer_url),
+    embed: r.embed ?? undefined
   }
 }
 

@@ -1,5 +1,8 @@
 # Link cũ (thời còn Worker) → trang tĩnh mới. Cloudflare đọc file này khi phục vụ dist/.
+# Danh sách game nay là trang chủ.
+/games   /  301
+/games/  /  301
 /games/:id  /game/?id=:id  301
 /news/:id   /article/?id=:id  301
 # Launcher đã ngừng: link tải cũ về trang danh sách game.
-/download   /games/  302
+/download   /  302

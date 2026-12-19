@@ -95,72 +95,14 @@ html { scroll-behavior: smooth; scroll-padding-top: var(--header-h, 76px); }
 .nav a:not(.button)::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: var(--brand); transform: scaleX(0); transform-origin: left; transition: transform .25s var(--ease); }
 .nav a:not(.button):hover { color: #fff; }
 .nav a:not(.button):hover::after,
-body[data-page='games'] .nav a[data-nav='games']::after,
+body[data-page='home'] .nav a[data-nav='games']::after,
 body[data-page='game'] .nav a[data-nav='games']::after,
 body[data-page='news'] .nav a[data-nav='news']::after,
 body[data-page='article'] .nav a[data-nav='news']::after { transform: scaleX(1); }
-body[data-page='games'] .nav a[data-nav='games'], body[data-page='game'] .nav a[data-nav='games'],
+body[data-page='home'] .nav a[data-nav='games'], body[data-page='game'] .nav a[data-nav='games'],
 body[data-page='news'] .nav a[data-nav='news'], body[data-page='article'] .nav a[data-nav='news'] { color: #fff; }
 .nav-cta { margin-left: auto !important; }
 .site .menu-toggle { display: none; }
-
-/* ---------- Hero trang chủ ---------- */
-.hero { position: relative; min-height: max(640px, 100svh); display: flex; flex-direction: column; justify-content: flex-end; overflow: hidden; isolation: isolate; }
-.hero-media { position: absolute; inset: 0; z-index: -2; }
-@keyframes float { 50% { transform: translateY(-14px); } }
-/* Đang chờ biết có game hay không: chỉ nền tối, chưa hiện nội dung (tránh hiện hero mặc định rồi giật sang ảnh game). */
-.hero-media, .hero-stage { transition: opacity .6s ease; }
-.js .hero--pending .hero-media, .js .hero--pending .hero-stage, .js .hero--pending .scroll-cue { opacity: 0; }
-.js .hero:not(.hero--pending) .hero-content { animation: rise .7s var(--ease) both; }
-/* Hero khi chưa có game: căn giữa, logo núi làm "đỉnh", dãy núi thấp làm nền. */
-.hero--brand { justify-content: center; text-align: center; }
-.hero--brand .hero-stage { justify-items: center; padding-top: calc(var(--header-h) + 48px); padding-bottom: 140px; }
-.hero--brand .hero-content { max-width: 1000px; display: flex; flex-direction: column; align-items: center; }
-.hero--brand h1 { margin-top: 18px; }
-.hero--brand .intro { margin-inline: auto; }
-.hero--brand .actions { justify-content: center; }
-.hero--brand .hero-shade { background: radial-gradient(80% 70% at 50% 42%, transparent 40%, rgba(9, 9, 12, .7)), linear-gradient(0deg, var(--bg) 0%, transparent 28%), linear-gradient(180deg, rgba(9, 9, 12, .6), transparent 20%); }
-.hero--brand .hero-brand-bg { background: radial-gradient(45% 45% at 50% 30%, rgba(214, 69, 53, .32), transparent 70%), radial-gradient(70% 50% at 50% 100%, rgba(168, 50, 42, .22), transparent 70%), linear-gradient(180deg, #0f0b10, var(--bg)); }
-.hero--brand .ridge-1 { height: 40%; }
-.hero--brand .ridge-2 { height: 28%; }
-.hero--brand .ridge-3 { height: 14%; }
-.hero-mark { width: clamp(104px, 11vw, 168px); height: auto; margin-bottom: 26px; filter: drop-shadow(0 18px 40px rgba(0, 0, 0, .6)) drop-shadow(0 0 60px rgba(214, 69, 53, .45)); animation: float 7s ease-in-out infinite; }
-@keyframes float { 50% { transform: translateY(-10px); } }
-.hero-brand-bg { position: absolute; inset: 0; background: radial-gradient(60% 55% at 70% 30%, rgba(214, 69, 53, .35), transparent 70%), radial-gradient(50% 40% at 15% 80%, rgba(168, 50, 42, .25), transparent 70%), linear-gradient(180deg, #0f0b10, var(--bg)); }
-.hero-shade { position: absolute; inset: 0; z-index: -1; pointer-events: none; background: linear-gradient(90deg, rgba(9, 9, 12, .92) 0%, rgba(9, 9, 12, .55) 45%, rgba(9, 9, 12, 0) 75%), linear-gradient(0deg, var(--bg) 0%, rgba(9, 9, 12, 0) 40%), linear-gradient(180deg, rgba(9, 9, 12, .65), transparent 22%); }
-.hero-stage { position: relative; display: grid; padding-top: calc(var(--header-h) + 60px); padding-bottom: 40px; }
-.hero-content { grid-area: 1 / 1; max-width: 900px; }
-.hero h1, .hero .hero-title { font-size: clamp(48px, 7.4vw, 104px); font-weight: 900; margin: 22px 0 24px; letter-spacing: -0.035em; line-height: .96; text-wrap: balance; }
-.hero h1 span { color: var(--brand-hover); }
-.intro { font-size: clamp(17px, 1.4vw, 20px); line-height: 1.6; color: var(--text-2) !important; max-width: 560px; }
-.actions { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; margin-top: 36px; }
-.hero-meta { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 22px !important; }
-
-/* Slide game nổi bật (home.ts dựng khi có game) */
-.slide-bg { position: absolute; inset: 0; opacity: 0; transition: opacity 1.1s ease; }
-.slide-bg.active { opacity: 1; }
-.slide-bg .art { width: 100%; height: 100%; object-fit: cover; }
-.slide-bg.active .art { animation: none; }
-@keyframes kenburns { from { transform: scale(1.12); } to { transform: scale(1.0); } }
-.slide-text { grid-area: 1 / 1; max-width: 680px; opacity: 0; visibility: hidden; transform: translateY(18px); transition: opacity .6s ease, transform .7s var(--ease), visibility 0s .6s; }
-.slide-text.active { opacity: 1; visibility: visible; transform: none; transition-delay: .15s, .15s, 0s; }
-.hero-rail { position: relative; display: flex; gap: 14px; padding-bottom: 44px; }
-.site .rail-item {
-  all: unset; box-sizing: border-box; cursor: pointer; flex: 0 1 230px; display: flex; align-items: center; gap: 12px; padding: 10px; border-radius: 14px;
-  background: rgba(14, 14, 19, .55); backdrop-filter: blur(10px); border: 1px solid color-mix(in srgb, var(--fg) 8%, transparent); transition: background .2s, border-color .2s;
-}
-.site .rail-item:hover { background: rgba(26, 26, 34, .8); }
-.rail-item.active { border-color: color-mix(in srgb, var(--fg) 22%, transparent); background: rgba(26, 26, 34, .85); }
-.rail-thumb { width: 64px; height: 40px; border-radius: 8px; overflow: hidden; flex-shrink: 0; }
-.rail-thumb .art { width: 100%; height: 100%; }
-.rail-thumb .art-fallback span { font-size: 10px; }
-.rail-label { min-width: 0; flex: 1; }
-.rail-label strong { display: block; font-family: var(--display); font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.rail-bar { display: block; height: 3px; margin-top: 7px; border-radius: 3px; background: color-mix(in srgb, var(--fg) 12%, transparent); overflow: hidden; }
-.rail-bar i { display: block; height: 100%; width: 0; background: var(--brand); }
-.rail-item.active .rail-bar i { animation: rail var(--slide-ms, 7000ms) linear forwards; }
-.hero.paused .rail-item.active .rail-bar i { animation-play-state: paused; }
-@keyframes rail { to { width: 100%; } }
 
 /* Dãy núi + đốm lửa bay (hero khi chưa có game, đầu trang Games / News) */
 .ridges { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
@@ -172,17 +114,6 @@ body[data-page='news'] .nav a[data-nav='news'], body[data-page='article'] .nav a
 .embers { position: absolute; inset: 0; }
 .embers i { position: absolute; bottom: -10px; width: var(--s, 3px); height: var(--s, 3px); border-radius: 50%; background: #ff8a5c; box-shadow: 0 0 8px 2px rgba(255, 110, 70, .6); opacity: 0; animation: ember var(--d, 9s) linear var(--delay, 0s) infinite; }
 @keyframes ember { 0% { transform: translate(0, 0); opacity: 0; } 10% { opacity: .9; } 100% { transform: translate(var(--x, 40px), -90vh); opacity: 0; } }
-
-.scroll-cue { position: absolute; left: 50%; bottom: 18px; width: 26px; height: 42px; margin-left: -13px; border: 2px solid color-mix(in srgb, var(--fg) 30%, transparent); border-radius: 14px; }
-.scroll-cue span { position: absolute; left: 50%; top: 8px; width: 4px; height: 8px; margin-left: -2px; border-radius: 2px; background: #fff; animation: cue 1.8s ease-in-out infinite; }
-@keyframes cue { 0% { opacity: 0; transform: translateY(0); } 30% { opacity: 1; } 100% { opacity: 0; transform: translateY(14px); } }
-.hero:has(.hero-rail:not([hidden])) .scroll-cue { display: none; }
-
-/* Dải chữ chạy */
-.ticker { border-block: 1px solid var(--line); background: var(--brand); overflow: hidden; transform: rotate(-1.2deg) scale(1.02); margin: 0 0 12px; position: relative; z-index: 2; }
-.ticker-track { display: flex; width: max-content; gap: 34px; padding-block: 16px; font-family: var(--display); font-weight: 900; font-size: 17px; letter-spacing: .14em; text-transform: uppercase; color: #fff; white-space: nowrap; animation: ticker 40s linear infinite; }
-.ticker-track b { font-size: 12px; align-self: center; color: rgba(255, 255, 255, .7); }
-@keyframes ticker { to { transform: translateX(-50%); } }
 
 /* ---------- Mục ---------- */
 .section { padding-top: 110px; padding-bottom: 110px; }
@@ -203,47 +134,6 @@ body[data-page='news'] .nav a[data-nav='news'], body[data-page='article'] .nav a
 .filters { display: flex; flex-wrap: wrap; gap: 8px; }
 .count { color: var(--muted); font-size: 14px; font-weight: 600; }
 
-/* ---------- Thẻ game ---------- */
-.game-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 28px; }
-.game-card {
-  --accent: var(--brand);
-  position: relative; display: flex; flex-direction: column; text-decoration: none; border-radius: 22px; overflow: hidden;
-  background: var(--panel); border: 1px solid var(--line);
-  transition: transform .35s var(--ease), border-color .3s, box-shadow .35s;
-}
-.game-card:hover { transform: translateY(-6px); border-color: color-mix(in srgb, var(--accent) 55%, var(--line)); box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 25%, transparent), 0 0 48px -12px color-mix(in srgb, var(--accent) 45%, transparent), 0 24px 48px -24px rgba(0, 0, 0, .8); }
-.game-card .cover { position: relative; aspect-ratio: 3 / 4; overflow: hidden; }
-.game-card .cover::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 55%, rgba(9, 9, 12, .75)); }
-.game-card .cover .art { width: 100%; height: 100%; transition: transform .7s var(--ease); }
-.game-card:hover .cover .art { transform: scale(1.06); }
-.game-card .badges { position: absolute; top: 14px; left: 14px; right: 14px; z-index: 1; display: flex; gap: 6px; flex-wrap: wrap; }
-.card-body { position: relative; padding: 20px 22px 22px; display: flex; flex-direction: column; gap: 8px; flex: 1; }
-.card-tags { font-size: 13px; font-weight: 600; letter-spacing: .01em; color: color-mix(in srgb, var(--accent) 70%, #fff); }
-.card-body h3 { font-size: 23px; }
-.card-body p { color: var(--muted) !important; font-size: 14px; line-height: 1.55; }
-.card-foot { margin-top: auto; padding-top: 10px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.card-cta { margin-top: auto; padding-top: 10px; font-family: var(--display); font-weight: 600; font-size: 14px; color: var(--text); display: inline-flex; gap: 6px; }
-.card-cta i { font-style: normal; transition: transform .25s var(--ease); }
-.game-card:hover .card-cta i { transform: translateX(4px); }
-
-/* Trang chủ: game đầu to (banner), còn lại thẻ thường */
-.showcase { display: grid; grid-template-columns: repeat(3, 1fr); gap: 28px; }
-.game-feature {
-  --accent: var(--brand);
-  grid-column: 1 / -1; position: relative; display: grid; min-height: 460px; border-radius: 28px; overflow: hidden; text-decoration: none;
-  border: 1px solid var(--line); isolation: isolate; transition: border-color .3s, box-shadow .35s;
-}
-.game-feature:hover { border-color: color-mix(in srgb, var(--accent) 55%, var(--line)); box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 25%, transparent), 0 0 70px -20px color-mix(in srgb, var(--accent) 40%, transparent), 0 30px 60px -30px rgba(0, 0, 0, .85); }
-.game-feature > .art { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; transition: transform 1s var(--ease); }
-.game-feature:hover > .art { transform: scale(1.04); }
-.game-feature::before { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, rgba(9, 9, 12, .94) 0%, rgba(9, 9, 12, .6) 45%, transparent 80%); }
-.feature-body { align-self: end; max-width: 560px; padding: 48px; display: flex; flex-direction: column; gap: 14px; }
-.feature-body h3 { font-size: clamp(36px, 4.4vw, 60px); font-weight: 900; }
-.feature-body p { color: var(--text-2) !important; font-size: 17px; line-height: 1.6; }
-.feature-body .card-cta { font-size: 15px; padding-top: 0; }
-.card-foot .card-cta { padding-top: 0; margin-top: 0; }
-.feature-body .card-foot { justify-content: flex-start; gap: 22px; padding-top: 12px; }
-.game-feature:hover .card-cta i { transform: translateX(4px); }
 
 .art { display: block; object-fit: cover; }
 /* Nền tảng (Windows, Web demo…) */
@@ -262,27 +152,13 @@ img.px { image-rendering: pixelated; }
 
 /* Tên game dài: phần phụ sau dấu ":" xuống dòng nhỏ hơn, tên dài thì chữ nhỏ lại. */
 .title-sub { display: block; margin-top: .22em; font-size: .42em; font-weight: 700; letter-spacing: -0.01em; line-height: 1.15; color: var(--text-2); }
-.hero h1.title-l, .hero .hero-title.title-l, .game-head h1.title-l { font-size: clamp(42px, 5.6vw, 84px); }
-.hero h1.title-xl, .hero .hero-title.title-xl, .game-head h1.title-xl { font-size: clamp(36px, 4.4vw, 64px); }
-.feature-body h3.title-l, .feature-body h3.title-xl { font-size: clamp(32px, 3.6vw, 48px); }
+.game-head h1.title-l { font-size: clamp(42px, 5.6vw, 84px); }
+.game-head h1.title-xl { font-size: clamp(36px, 4.4vw, 64px); }
 .art-fallback {
   display: grid; place-items: center; padding: 20px; text-align: center;
   background: radial-gradient(80% 70% at 30% 20%, color-mix(in srgb, var(--accent) 80%, #fff 10%), transparent 70%), linear-gradient(150deg, var(--accent), color-mix(in srgb, var(--accent) 25%, #08080b));
 }
 .art-fallback span { font-family: var(--display); font-weight: 900; font-size: 28px; letter-spacing: -0.02em; text-shadow: 0 4px 24px rgba(0, 0, 0, .45); }
-
-/* ---------- Studio ---------- */
-.studio { position: relative; background: linear-gradient(180deg, var(--bg-2), var(--bg)); border-block: 1px solid var(--line); overflow: hidden; }
-.studio::before { content: ''; position: absolute; right: -10%; top: -30%; width: 60%; aspect-ratio: 1; background: radial-gradient(closest-side, rgba(214, 69, 53, .16), transparent); pointer-events: none; }
-.studio-grid { position: relative; display: grid; grid-template-columns: 1fr 1.1fr; gap: 72px; padding-block: 120px; align-items: center; }
-.studio-grid h2 { font-size: clamp(36px, 4.6vw, 60px); margin: 16px 0 26px; }
-.studio-lead { font-size: 18px; line-height: 1.75; color: var(--text-1) !important; margin-bottom: 28px !important; }
-.pillars { display: grid; gap: 16px; }
-.pillar { position: relative; padding: 28px 30px 28px 96px; border-radius: 22px; background: var(--panel); border: 1px solid var(--line); transition: border-color .3s, transform .35s var(--ease); }
-.pillar:hover { border-color: var(--line-strong); transform: translateX(6px); }
-.pillar-num { position: absolute; left: 30px; top: 26px; font-family: var(--display); font-weight: 900; font-size: 30px; color: transparent; -webkit-text-stroke: 1.5px var(--brand-hover); }
-.pillar h3 { font-size: 21px; margin-bottom: 8px; }
-.pillar p { color: var(--muted) !important; line-height: 1.6; font-size: 15px; }
 
 /* ---------- Tin tức ---------- */
 .news-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 28px; }
@@ -373,7 +249,7 @@ img.px { image-rendering: pixelated; }
 .thumb .play { width: 30px; height: 30px; margin: -15px 0 0 -15px; box-shadow: none; }
 .thumb .play svg { width: 13px; height: 13px; margin-left: 2px; }
 .gallery-thumbs { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 10px; margin-top: 12px; }
-.site .thumb { all: unset; box-sizing: border-box; cursor: pointer; aspect-ratio: 16 / 9; border-radius: 10px; overflow: hidden; border: 2px solid transparent; opacity: .6; transition: opacity .2s, border-color .2s; }
+.site .thumb { all: unset; position: relative; box-sizing: border-box; cursor: pointer; aspect-ratio: 16 / 9; border-radius: 10px; overflow: hidden; border: 2px solid transparent; opacity: .6; transition: opacity .2s, border-color .2s; }
 .site .thumb:hover { opacity: 1; }
 .thumb.active { border-color: var(--brand); opacity: 1; }
 .thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
@@ -455,28 +331,118 @@ img.px { image-rendering: pixelated; }
   background: linear-gradient(180deg, color-mix(in srgb, var(--fg) 9%, transparent), color-mix(in srgb, var(--fg) 3%, transparent)); -webkit-background-clip: text; background-clip: text;
 }
 
+/* Câu giới thiệu + hàng nút (đầu trang game tải về) */
+.intro { font-size: clamp(17px, 1.4vw, 20px); line-height: 1.6; color: var(--text-2) !important; max-width: 560px; }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; margin-top: 36px; }
+
+/* ---------- Trang chủ: cổng chơi game ---------- */
+.arcade-hero { position: relative; overflow: hidden; isolation: isolate; padding-top: calc(var(--header-h) + 56px); padding-bottom: 56px; }
+.arcade-hero .ridges { z-index: -1; opacity: .9; }
+.arcade-hero .ridge-1 { height: 70%; }
+.arcade-hero .ridge-2 { height: 48%; }
+.arcade-hero .ridge-3 { height: 22%; }
+.arcade-hero::before { content: ''; position: absolute; inset: 0; z-index: -2; background: radial-gradient(50% 90% at 85% 0%, rgba(214, 69, 53, .32), transparent 70%), var(--bg-2); }
+.arcade-hero .page-title { font-size: clamp(40px, 5.6vw, 76px); font-weight: 900; }
+.arcade-body { padding-top: 32px; padding-bottom: 96px; min-height: 40vh; }
+.home-news { padding-top: 0; }
+
+/* Lưới ô game: ô ngang 16:10, ô đầu to 2×2 */
+.arcade-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); grid-auto-flow: dense; gap: 20px; }
+.tile {
+  --accent: var(--brand);
+  position: relative; display: block; aspect-ratio: 16 / 10; border-radius: 18px; overflow: hidden; isolation: isolate; text-decoration: none;
+  background: var(--panel); border: 1px solid var(--line);
+  transition: transform .3s var(--ease), border-color .3s, box-shadow .3s;
+}
+.tile--big { grid-column: span 2; grid-row: span 2; aspect-ratio: auto; border-radius: 24px; }
+.tile > .art { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; transition: transform .6s var(--ease); }
+.tile::before { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(0deg, rgba(9, 9, 12, .92) 0%, rgba(9, 9, 12, .35) 45%, rgba(9, 9, 12, 0) 70%); }
+.tile:hover { transform: translateY(-4px); border-color: color-mix(in srgb, var(--accent) 60%, var(--line)); box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 30%, transparent), 0 0 44px -10px color-mix(in srgb, var(--accent) 50%, transparent), 0 22px 44px -22px rgba(0, 0, 0, .85); }
+.tile:hover > .art { transform: scale(1.06); }
+.tile-top { position: absolute; top: 12px; left: 12px; right: 12px; display: flex; justify-content: space-between; gap: 8px; }
+.tile .pill { font-size: 11.5px; padding: 5px 10px; }
+.tile-kind.is-play { background: color-mix(in srgb, #2fbf71 85%, #000); border-color: transparent; color: #fff; }
+.tile-play {
+  position: absolute; left: 50%; top: 44%; width: 64px; height: 64px; margin: -32px 0 0 -32px; display: grid; place-items: center; border-radius: 50%;
+  background: var(--brand); box-shadow: 0 10px 40px -8px rgba(214, 69, 53, .8); opacity: 0; transform: scale(.8); transition: opacity .25s, transform .3s var(--ease);
+}
+.tile-play svg { width: 26px; height: 26px; fill: #fff; margin-left: 3px; }
+.tile:hover .tile-play, .tile:focus-visible .tile-play { opacity: 1; transform: none; }
+.tile--big .tile-play { width: 88px; height: 88px; margin: -44px 0 0 -44px; opacity: 1; transform: none; }
+.tile--big .tile-play svg { width: 36px; height: 36px; }
+.tile-body { position: absolute; left: 0; right: 0; bottom: 0; padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 4px; }
+.tile--big .tile-body { padding: 28px 32px 30px; gap: 8px; }
+.tile-title { font-family: var(--display); font-weight: 800; font-size: 18px; line-height: 1.15; letter-spacing: -0.015em; color: #fff; }
+.tile--big .tile-title { font-size: clamp(28px, 3.2vw, 44px); font-weight: 900; }
+.tile-tagline { color: var(--text-2); font-size: 15px; line-height: 1.55; max-width: 560px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.card-tags { font-size: 12.5px; font-weight: 600; letter-spacing: .01em; color: color-mix(in srgb, var(--accent) 70%, #fff); }
+
+/* ---------- Trang game: khung chơi itch ---------- */
+.play-stage { position: relative; overflow: hidden; isolation: isolate; padding-top: calc(var(--header-h) + 20px); padding-bottom: 40px; border-bottom: 1px solid var(--line); }
+.play-bg { position: absolute; inset: -40px; z-index: -2; filter: blur(40px) saturate(1.2); opacity: .45; }
+.play-bg .art { width: 100%; height: 100%; }
+.play-stage::before { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, rgba(9, 9, 12, .75), rgba(9, 9, 12, .55) 40%, var(--bg)); }
+.play-wrap .back { margin-bottom: 16px; }
+/* Khung giữ tỉ lệ của bản nhúng và vừa chiều cao màn hình (chừa header + thanh tên game). */
+.player {
+  position: relative; width: min(100%, calc((100svh - var(--header-h) - 150px) * var(--w) / var(--h))); min-width: min(100%, 320px);
+  aspect-ratio: var(--w) / var(--h); margin: 0 auto; border-radius: 16px; overflow: hidden; background: #000;
+  border: 1px solid color-mix(in srgb, var(--fg) 12%, transparent); box-shadow: 0 40px 90px -40px rgba(0, 0, 0, .95), 0 0 80px -40px color-mix(in srgb, var(--accent) 60%, transparent);
+}
+.site .player-start { all: unset; position: absolute; inset: 0; cursor: pointer; display: grid; place-items: center; }
+.player-start > .art { position: absolute; inset: 0; width: 100%; height: 100%; transition: transform .6s var(--ease), filter .4s; filter: brightness(.7); }
+.player-start:hover > .art { transform: scale(1.03); filter: brightness(.85); }
+.player-cta { position: relative; display: flex; flex-direction: column; align-items: center; gap: 16px; font-family: var(--display); font-weight: 800; font-size: clamp(18px, 2vw, 24px); color: #fff; text-shadow: 0 2px 16px rgba(0, 0, 0, .7); }
+.player-cta .play { position: relative; left: auto; top: auto; margin: 0; width: 92px; height: 92px; }
+.player-cta .play svg { width: 38px; height: 38px; }
+.player-start:hover .play { transform: scale(1.08); }
+.player iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; display: block; }
+.player:fullscreen { width: 100%; height: 100%; aspect-ratio: auto; border: 0; border-radius: 0; }
+.player-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 24px; margin-top: 22px; }
+.player-name { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.player-name h1 { font-size: clamp(26px, 3vw, 38px); }
+.player-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.player-actions svg { width: 18px; height: 18px; fill: currentColor; }
+.player-tagline { margin-top: 14px !important; color: var(--text-2) !important; font-size: 17px; line-height: 1.6; max-width: 760px; }
+.play-stage + .game-body { padding-top: 48px; }
+
+@media (max-width: 860px) {
+  .tile--big { grid-column: 1 / -1; grid-row: auto; aspect-ratio: 16 / 10; }
+  .tile--big .tile-body { padding: 18px 20px 20px; }
+  .tile--big .tile-play { width: 64px; height: 64px; margin: -32px 0 0 -32px; }
+  .tile--big .tile-tagline { display: none; }
+  .tile-play { display: none; }
+  .tile--big .tile-play { display: grid; }
+  .player { width: 100%; }
+}
+@media (max-width: 600px) {
+  .arcade-grid { grid-template-columns: 1fr 1fr; gap: 12px; }
+  .tile { border-radius: 14px; }
+  .tile-title { font-size: 15px; }
+  .tile .card-tags { display: none; }
+  .tile-top { top: 8px; left: 8px; right: 8px; }
+  .tile-top .pill.hot { display: none; }
+}
+
 /* ---------- Hiện dần khi cuộn tới ---------- */
 .js [data-reveal] { opacity: 0; transform: translateY(28px); transition: opacity .8s ease, transform .9s var(--ease); }
 .js [data-reveal].in { opacity: 1; transform: none; }
 @keyframes rise { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
-.game-card, .game-feature, .news-card, .news-lead, .news-row, .empty, .game-head, .article-head { animation: rise .6s var(--ease) both; }
-.showcase > :nth-child(2), .game-grid > :nth-child(2), .news-grid > :nth-child(2), .news-list > :nth-child(2) { animation-delay: .07s; }
-.showcase > :nth-child(3), .game-grid > :nth-child(3), .news-grid > :nth-child(3), .news-list > :nth-child(3) { animation-delay: .14s; }
-.showcase > :nth-child(4), .game-grid > :nth-child(4), .news-grid > :nth-child(4) { animation-delay: .21s; }
-.showcase > :nth-child(n+5), .game-grid > :nth-child(n+5), .news-grid > :nth-child(n+5) { animation-delay: .28s; }
+.tile, .news-card, .news-lead, .news-row, .empty, .game-head, .article-head { animation: rise .6s var(--ease) both; }
+.arcade-grid > :nth-child(2), .news-grid > :nth-child(2), .news-list > :nth-child(2) { animation-delay: .07s; }
+.arcade-grid > :nth-child(3), .news-grid > :nth-child(3), .news-list > :nth-child(3) { animation-delay: .14s; }
+.arcade-grid > :nth-child(4), .news-grid > :nth-child(4) { animation-delay: .21s; }
+.arcade-grid > :nth-child(n+5), .news-grid > :nth-child(n+5) { animation-delay: .28s; }
 img.fade-img { opacity: 0; transition: opacity .5s ease; }
 img.fade-img.loaded { opacity: 1; }
 /* Ảnh đã có sẵn trong bộ nhớ trình duyệt: hiện ngay, không mờ dần. */
 img.fade-img.instant { transition: none; }
 /* Dữ liệu lấy từ bản đã lưu trên máy (html.warm): nội dung hiện ngay, không diễn lại cảnh "đang tải". */
-.warm .game-card, .warm .game-feature, .warm .news-card, .warm .news-lead, .warm .news-row, .warm .empty, .warm .game-head, .warm .article-head,
-.warm .hero:not(.hero--pending) .hero-content { animation: none; }
-.warm .hero-media, .warm .hero-stage { transition: none; }
+.warm .tile, .warm .news-card, .warm .news-lead, .warm .news-row, .warm .empty, .warm .game-head, .warm .article-head { animation: none; }
 
 /* ---------- Màn hình vừa ---------- */
 @media (max-width: 1080px) {
-  .showcase { grid-template-columns: repeat(2, 1fr); }
-  .studio-grid, .community-inner { grid-template-columns: 1fr; gap: 48px; }
+  .community-inner { grid-template-columns: 1fr; gap: 48px; }
   .community-actions { justify-self: start; }
   .game-body { grid-template-columns: 1fr; gap: 48px; }
   .facts { position: static; max-width: 520px; }
@@ -509,39 +475,29 @@ img.fade-img.instant { transition: none; }
   .nav a:not(.button)::after { display: none; }
   .nav-cta { margin: 24px 0 0 !important; }
   .menu-open { overflow: hidden; }
-  .hero-rail { overflow-x: auto; scrollbar-width: none; padding-bottom: 28px; }
-  .site .rail-item { flex: 0 0 200px; }
   .game-hero-inner { grid-template-columns: 1fr; }
   .game-cover { display: none; }
   .news-row { grid-template-columns: 110px 1fr; }
-  .pillar { padding: 24px 24px 24px 80px; }
-  .pillar-num { left: 24px; font-size: 26px; }
 }
 @media (max-width: 600px) {
   .wrap { padding: 0 16px; }
   .section { padding-block: 80px; }
   .section-head { flex-direction: column; align-items: flex-start; }
-  .showcase { grid-template-columns: 1fr; }
-  .game-feature { min-height: 420px; }
-  .game-feature::before { background: linear-gradient(0deg, rgba(9, 9, 12, .95) 20%, rgba(9, 9, 12, .2)); }
-  .feature-body { padding: 28px; }
   .news-lead { min-height: 400px; }
   .news-lead .news-body { padding: 24px; }
   .footer-inner { grid-template-columns: 1fr 1fr; }
   .empty { flex-direction: column; align-items: flex-start; }
   .actions .button { flex: 1 1 auto; }
-  .hero-shade { background: linear-gradient(0deg, var(--bg) 5%, rgba(9, 9, 12, .7) 50%, rgba(9, 9, 12, .55)); }
   .game-hero::before { background: linear-gradient(0deg, var(--bg) 5%, rgba(9, 9, 12, .75) 50%, rgba(9, 9, 12, .6)); }
 }
 
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
-  .game-card, .game-feature, .news-card, .news-lead, .news-row, .empty, .game-head, .article-head { animation: none; }
+  .tile, .news-card, .news-lead, .news-row, .empty, .game-head, .article-head { animation: none; }
   .js [data-reveal] { opacity: 1; transform: none; transition: none; }
-  .ticker-track, .ridge-1, .ridge-2, .embers i, .signal, .scroll-cue span { animation: none; }
+  .ridge-1, .ridge-2, .embers i, .signal { animation: none; }
   .embers { display: none; }
-  .hero-mark { animation: none; }
-  .slide-bg.active .art, .game-hero-bg .art, .article-hero-bg img { animation: none; transform: none; }
+  .game-hero-bg .art, .article-hero-bg img { animation: none; transform: none; }
   img.fade-img { opacity: 1; transition: none; }
 }
 .game-head .title-sub { color: var(--brand-hover); }

@@ -88,30 +88,24 @@ export function badges(g: Game): string {
   return out.join('')
 }
 
-export function gameCard(g: Game): string {
-  return `<a class="game-card" href="${gameUrl(g.id)}" style="--accent:${accentOf(g)}">
-    <div class="cover">${gameArt(g, 'cover')}<div class="badges">${badges(g)}</div></div>
-    <div class="card-body">
-      ${g.tags.length ? `<span class="card-tags">${g.tags.slice(0, 2).map(esc).join(' · ')}</span>` : ''}
-      <h3>${esc(g.title)}</h3>
-      ${g.tagline ? `<p>${esc(g.tagline)}</p>` : ''}
-      <span class="card-foot"><span class="card-cta">View game <i>→</i></span>${platformIcons(g)}</span>
-    </div>
-  </a>`
-}
+export const PLAY_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>'
 
-/** Game nổi bật trên trang chủ: thẻ ngang to, ảnh banner. */
-export function gameFeature(g: Game): string {
-  const release = releaseLabel(g)
-  return `<a class="game-feature" href="${gameUrl(g.id)}" style="--accent:${accentOf(g)}">
-    ${gameArt(g, 'banner')}
-    <div class="feature-body">
-      <div class="tags">${badges(g)}${g.tags.slice(0, 3).map((t) => `<span class="pill">${esc(t)}</span>`).join('')}</div>
-      <h3 class="${titleSize(g.title)}">${titleHtml(g.title)}</h3>
-      ${g.tagline ? `<p>${esc(g.tagline)}</p>` : ''}
-      ${release ? `<span class="news-meta">${esc(release)}</span>` : ''}
-      <span class="card-foot"><span class="card-cta">Discover ${esc(g.title.split(/:\s+|\s+[–—-]\s+/)[0])} <i>→</i></span>${platformIcons(g)}</span>
-    </div>
+/**
+ * Ô game kiểu cổng game: ảnh ngang, tên đè lên ảnh. Game có bản web (embed itch) hiện "Play", game tải về hiện "Download".
+ * big: ô to đầu lưới (chiếm 2×2), có thêm câu giới thiệu.
+ */
+export function gameTile(g: Game, big = false): string {
+  const play = !!g.embed
+  const status = statusLabel(g)
+  return `<a class="tile ${big ? 'tile--big' : ''}" href="${gameUrl(g.id)}" style="--accent:${accentOf(g)}">
+    ${gameArt(g, 'banner', '', big)}
+    <span class="tile-top">${status ? `<span class="pill hot">${esc(status)}</span>` : '<span></span>'}<span class="pill tile-kind ${play ? 'is-play' : ''}">${play ? 'Play in browser' : 'Download'}</span></span>
+    ${play ? `<span class="tile-play" aria-hidden="true">${PLAY_ICON}</span>` : ''}
+    <span class="tile-body">
+      ${g.tags.length ? `<span class="card-tags">${g.tags.slice(0, big ? 3 : 2).map(esc).join(' · ')}</span>` : ''}
+      <strong class="tile-title">${esc(g.title)}</strong>
+      ${big && g.tagline ? `<span class="tile-tagline">${esc(g.tagline)}</span>` : ''}
+    </span>
   </a>`
 }
 

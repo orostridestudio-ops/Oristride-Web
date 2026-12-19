@@ -1,7 +1,8 @@
 import '../style.css'
 import '../site/site.css'
 import { getGame, listGames, listNews, releaseLabel, type Game, onDataChange } from '../site/data'
-import { $, accentOf, badges, titleHtml, titleSize, emptyState, errorState, esc, gameArt, gameCard, initSite, markPixelated, newsCard, observeReveal, platformIcons, safeUrl, statusLabel, storeButtons } from '../site/ui'
+import type { GameEmbed } from '../../../../packages/shared/src/content'
+import { $, accentOf, badges, titleHtml, titleSize, emptyState, errorState, esc, gameArt, gameTile, initSite, markPixelated, newsCard, observeReveal, platformIcons, safeUrl, statusLabel, storeButtons } from '../site/ui'
 import { richOrText } from '../site/rich'
 import { isVideoFileUrl, youtubeId } from '../../../../packages/shared/src/content'
 
@@ -47,6 +48,93 @@ function thumbHtml(m: Media, g: Game, i: number): string {
   return `<button class="thumb ${i === 0 ? 'active' : ''} ${m.kind !== 'image' ? 'is-video' : ''}" data-shot="${i}" aria-label="${m.kind === 'image' ? `Show screenshot ${i + 1}` : 'Show trailer'}">${img}${m.kind !== 'image' ? PLAY : ''}</button>`
 }
 
+/** Đầu trang game chỉ có bản tải về: ảnh lớn + nút cửa hàng. */
+function downloadHero(g: Game, hasMedia: boolean, hasTrailer: boolean): string {
+  return `<section class="game-hero" style="--accent:${accentOf(g)}">
+    <div class="game-hero-bg">${gameArt(g, 'banner', '', true)}</div>
+    <div class="wrap game-hero-inner">
+      <div class="game-head">
+        <a class="back" href="/">← All games</a>
+        <div class="tags">${badges(g)}${g.tags.map((t) => `<a class="pill" href="/?tag=${encodeURIComponent(t)}">${esc(t)}</a>`).join('')}</div>
+        <h1 class="${titleSize(g.title)}">${titleHtml(g.title)}</h1>
+        ${g.tagline ? `<p class="intro">${esc(g.tagline)}</p>` : ''}
+        ${platformIcons(g, true)}
+        <div class="actions">
+          ${storeButtons(g)}
+          ${hasTrailer ? `<a class="button large ghost" href="#media">▶ Watch trailer</a>` : hasMedia ? `<a class="button large ghost" href="#media">Screenshots</a>` : ''}
+          ${g.links.length < 2 ? '<a class="button large ghost" href="#about">About the game</a>' : ''}
+        </div>
+      </div>
+      <div class="game-cover">${gameArt(g, 'cover')}</div>
+    </div>
+  </section>`
+}
+
+const FULLSCREEN_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5v2H6v3zm10-5h6v5h-2V6h-4zM4 15h2v3h3v2H4zm14 0h2v5h-6v-2h4z"/></svg>'
+
+/**
+ * Đầu trang game chơi được trên web: khung chơi (iframe itch.io) giữ đúng tỉ lệ của bản nhúng, vừa màn hình,
+ * dưới là tên game + nút toàn màn hình + link itch.
+ */
+function playerHtml(g: Game, e: GameEmbed): string {
+  const itch = g.links.find((l) => /(^|\.)itch\.io\//i.test(l.url.replace(/^https:\/\//, '')))
+  const itchUrl = safeUrl(itch?.url)
+  return `<section class="play-stage" style="--accent:${accentOf(g)}">
+    <div class="play-bg" aria-hidden="true">${gameArt(g, 'banner')}</div>
+    <div class="wrap play-wrap">
+      <a class="back" href="/">← All games</a>
+      <div class="player" id="player" style="--w:${e.width};--h:${e.height}">
+        <button class="player-start" id="player-start" type="button" data-src="${esc(e.url)}" data-title="${esc(g.title)}">
+          ${gameArt(g, 'banner', '', true)}
+          <span class="player-cta"><span class="play" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></svg></span><span>Play ${esc(g.title.split(/:\s+|\s+[–—-]\s+/)[0])}</span></span>
+        </button>
+      </div>
+      <div class="player-bar">
+        <div class="player-name">
+          <h1>${esc(g.title)}</h1>
+          <div class="tags">${badges(g)}${g.tags.map((t) => `<a class="pill" href="/?tag=${encodeURIComponent(t)}">${esc(t)}</a>`).join('')}</div>
+        </div>
+        <div class="player-actions">
+          <button class="button" type="button" id="fullscreen">${FULLSCREEN_ICON} Fullscreen</button>
+          ${itchUrl ? `<a class="button ghost" href="${esc(itchUrl)}" target="_blank" rel="noopener">Open on itch.io <span class="arrow">↗</span></a>` : ''}
+        </div>
+      </div>
+      ${g.tagline ? `<p class="player-tagline">${esc(g.tagline)}</p>` : ''}
+    </div>
+  </section>`
+}
+
+/**
+ * Khung chơi: lúc đầu là ảnh bìa + nút Play (người chỉ xem trang không phải tải cả game);
+ * bấm thì thay bằng iframe itch, game tải và chạy ngay. Nút toàn màn hình phóng cả khung (bấm khi chưa chơi thì bắt đầu luôn).
+ */
+function wirePlayer(): void {
+  const player = $('#player')
+  const start = $<HTMLButtonElement>('#player-start')
+  const btn = $('#fullscreen')
+  if (!player) return
+  const play = (): void => {
+    if (!start?.isConnected) return
+    const frame = document.createElement('iframe')
+    frame.src = start.dataset.src!
+    frame.title = `Play ${start.dataset.title ?? ''}`
+    frame.allow = 'autoplay; fullscreen *; gamepad; clipboard-write; cross-origin-isolated'
+    frame.allowFullscreen = true
+    start.replaceWith(frame)
+    frame.focus()
+  }
+  start?.addEventListener('click', play)
+  if (!btn) return
+  if (!document.fullscreenEnabled) {
+    btn.hidden = true
+    return
+  }
+  btn.addEventListener('click', () => {
+    play()
+    void player.requestFullscreen().catch(() => {})
+  })
+}
+
 function render(g: Game): string {
   const release = releaseLabel(g)
   const media = mediaOf(g)
@@ -58,26 +146,8 @@ function render(g: Game): string {
     .filter(Boolean)
   const about = richOrText(g.description || '') || `<p>${esc(g.tagline || 'More details coming soon.')}</p>`
 
-  return `
-  <section class="game-hero" style="--accent:${accentOf(g)}">
-    <div class="game-hero-bg">${gameArt(g, 'banner', '', true)}</div>
-    <div class="wrap game-hero-inner">
-      <div class="game-head">
-        <a class="back" href="/games/">← All games</a>
-        <div class="tags">${badges(g)}${g.tags.map((t) => `<a class="pill" href="/games/?tag=${encodeURIComponent(t)}">${esc(t)}</a>`).join('')}</div>
-        <h1 class="${titleSize(g.title)}">${titleHtml(g.title)}</h1>
-        ${g.tagline ? `<p class="intro">${esc(g.tagline)}</p>` : ''}
-        ${platformIcons(g, true)}
-        <div class="actions">
-          ${storeButtons(g)}
-          ${hasTrailer ? `<a class="button large ghost" href="#media">▶ Watch trailer</a>` : media.length ? `<a class="button large ghost" href="#media">Screenshots</a>` : ''}
-          ${g.links.length < 2 ? '<a class="button large ghost" href="#about">About the game</a>' : ''}
-        </div>
-      </div>
-      <div class="game-cover">${gameArt(g, 'cover')}</div>
-    </div>
-  </section>
-
+  const top = g.embed ? playerHtml(g, g.embed) : downloadHero(g, media.length > 0, !!hasTrailer)
+  return `${top}
   <div class="wrap game-body">
     <div>
       ${
@@ -188,16 +258,20 @@ async function main(): Promise<void> {
   const root = $('#game')!
   const notFound = (): void => {
     document.title = 'Game not found · Orostride Studio'
-    root.innerHTML = `<div class="wrap legal">${emptyState('Game not found', 'It may have been removed or the link is wrong.')}<p style="margin-top:24px"><a class="text-link" href="/games/">← All games</a></p></div>`
+    root.innerHTML = `<div class="wrap legal">${emptyState('Game not found', 'It may have been removed or the link is wrong.')}<p style="margin-top:24px"><a class="text-link" href="/">← All games</a></p></div>`
   }
   if (!id) return notFound()
   try {
     const g = await getGame(id)
     if (!g) return notFound()
+    // Dữ liệu mới tải ngầm về khi đang chơi: không dựng lại trang (iframe tải lại = mất màn chơi), trừ khi đổi bản nhúng.
+    const playing = $<HTMLIFrameElement>('#player iframe')
+    if (playing && g.embed && playing.src === new URL(g.embed.url).href) return
     document.title = `${g.title} · Orostride Studio`
     document.querySelector('meta[name="description"]')?.setAttribute('content', g.tagline || `${g.title}, a game by Orostride Studio.`)
     root.innerHTML = render(g)
     wireGallery(g)
+    wirePlayer()
 
     const [news, all] = await Promise.all([listNews({ gameId: g.id, limit: 3 }).catch(() => []), listGames().catch(() => [])])
     if (news.length) {
@@ -207,13 +281,17 @@ async function main(): Promise<void> {
     // Gợi ý game khác: cùng thể loại trước.
     const others = all
       .filter((x) => x.id !== g.id)
-      .sort((a, b) => b.tags.filter((t) => g.tags.includes(t)).length - a.tags.filter((t) => g.tags.includes(t)).length)
-      .slice(0, 3)
+      .sort(
+        (a, b) =>
+          Number(!!b.embed) - Number(!!a.embed) ||
+          b.tags.filter((t) => g.tags.includes(t)).length - a.tags.filter((t) => g.tags.includes(t)).length
+      )
+      .slice(0, 4)
     const more = $('#more-games')
     if (others.length && more) {
       more.hidden = false
-      more.innerHTML = `<div class="section-head" data-reveal><div><p class="eyebrow">Keep climbing</p><h2>More from <em>Orostride.</em></h2></div><a class="text-link" href="/games/">All games →</a></div>
-        <div class="game-grid">${others.map(gameCard).join('')}</div>`
+      more.innerHTML = `<div class="section-head" data-reveal><div><p class="eyebrow">Keep playing</p><h2>More <em>games.</em></h2></div><a class="text-link" href="/">All games →</a></div>
+        <div class="arcade-grid">${others.map((x) => gameTile(x)).join('')}</div>`
       observeReveal()
     }
   } catch (e) {

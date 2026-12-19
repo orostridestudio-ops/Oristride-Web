@@ -5,7 +5,7 @@ import { Banner, Field, inputClass, Toggle } from '../components/Form'
 import { ImageField } from '../components/ImageField'
 import { ScreenshotsField } from '../components/ScreenshotsField'
 import { RichEditor } from '../components/RichEditor'
-import { GAME_PLATFORMS, GAME_STATUSES, MAX_GAME_LINKS, gameLinks, isVideoFileUrl, youtubeId, type GamePlatform, type GameStatus } from '@shared/content'
+import { GAME_PLATFORMS, GAME_STATUSES, MAX_GAME_LINKS, gameLinks, isVideoFileUrl, parseItchEmbed, youtubeId, type GamePlatform, type GameStatus } from '@shared/content'
 import { getGame, saveGame, type GameDraft } from '../lib/content'
 import { deleteGamePermanently } from '../lib/deleteGame'
 
@@ -31,7 +31,8 @@ const EMPTY: GameDraft = {
   links: [],
   status: null,
   platforms: [],
-  trailer_url: null
+  trailer_url: null,
+  embed: null
 }
 
 /** Mô tả cũ là chữ thường → đoạn văn HTML cho trình soạn thảo. */
@@ -63,6 +64,7 @@ export default function GameEdit(): React.JSX.Element {
   const [g, setG] = useState<GameDraft | null>(isNew ? EMPTY : null)
   const [idTouched, setIdTouched] = useState(false)
   const [tagsText, setTagsText] = useState('')
+  const [embedText, setEmbedText] = useState('')
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [saved, setSaved] = useState<string | null>(null)
@@ -85,6 +87,7 @@ export default function GameEdit(): React.JSX.Element {
         }
         setG(row)
         setTagsText(row.tags.join(', '))
+        setEmbedText(row.embed ? `<iframe src="${row.embed.url}" width="${row.embed.width}" height="${row.embed.height}"></iframe>` : '')
       })
       .catch((err: Error) => setError(err.message))
   }, [id, isNew])
@@ -121,8 +124,12 @@ export default function GameEdit(): React.JSX.Element {
     const trailer = g.trailer_url?.trim() || null
     if (trailer && !youtubeId(trailer) && !isVideoFileUrl(trailer))
       return setError('Trailer must be a YouTube link or an https link to an .mp4 / .webm file.')
+    const embed = embedText.trim() ? parseItchEmbed(embedText) : null
+    if (embedText.trim() && !embed)
+      return setError('Play in browser: paste the embed code from itch.io (an <iframe> with https://itch.io/embed-upload/…).')
     setSaving(true)
     const row: GameDraft = {
+      embed,
       ...g,
       title: g.title.trim(),
       tagline: g.tagline.trim(),
@@ -222,6 +229,29 @@ export default function GameEdit(): React.JSX.Element {
               />
             <div className="mt-1 text-xs text-muted">Bold, headings and bullet lists work here. Tip: a “Key features” heading with a bullet list reads best.</div>
           </div>
+          <Field
+            label="Play in browser (itch.io embed)"
+            hint="On itch.io: Edit game → Embed game, or the game page → Embed → Copy the iframe code for the HTML5 game. Paste the whole <iframe …> here (its width/height set the player shape). Empty = download-only game: the site shows store buttons instead of a player."
+          >
+            <textarea
+              value={embedText}
+              onChange={(e) => {
+                setEmbedText(e.target.value)
+                setSaved(null)
+              }}
+              rows={3}
+              placeholder='<iframe src="https://itch.io/embed-upload/12345678?color=1b1a20" width="960" height="600" …></iframe>'
+              className={`${inputClass} font-mono text-xs`}
+            />
+            {embedText.trim() && (
+              <div className="mt-1 text-xs text-muted">
+                {(() => {
+                  const e = parseItchEmbed(embedText)
+                  return e ? `✓ Player ${e.width}×${e.height}: ${e.url}` : '✗ Not an itch.io embed link yet.'
+                })()}
+              </div>
+            )}
+          </Field>
           <Field
             label="Trailer"
             hint="YouTube link (youtube.com/watch?v=…, youtu.be/…) or an https link to an .mp4 / .webm file. Shown first in the game's media."

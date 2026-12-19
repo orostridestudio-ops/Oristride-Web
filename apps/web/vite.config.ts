@@ -30,7 +30,6 @@ export default defineConfig({
     rollupOptions: {
       input: {
         home: page('index.html'),
-        games: page('games/index.html'),
         game: page('game/index.html'),
         news: page('news/index.html'),
         article: page('article/index.html'),
