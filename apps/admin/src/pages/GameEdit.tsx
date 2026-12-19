@@ -129,8 +129,8 @@ export default function GameEdit(): React.JSX.Element {
       return setError('Play in browser: paste the embed code from itch.io (an <iframe> with https://itch.io/embed-upload/…).')
     setSaving(true)
     const row: GameDraft = {
-      embed,
       ...g,
+      embed,
       title: g.title.trim(),
       tagline: g.tagline.trim(),
       links,
