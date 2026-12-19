@@ -2,8 +2,9 @@ import './ad-choices.css'
 
 /**
  * Quảng cáo AdSense + lựa chọn của người xem.
- * - Chưa chọn: thanh nhỏ dính đáy màn hình hiện trên mọi trang (initAds, gọi từ initSite). Chọn xong thì thanh biến mất;
- *   đổi lại ở /privacy/#ad-choices (link "Ad choices" ở footer).
+ * - Chỉ khách ở EU/EEA, Anh, Thụy Sĩ (luật bắt buộc hỏi trước) mới thấy thanh hỏi đồng ý dính đáy màn hình; nước khác
+ *   quảng cáo hiện luôn. Nước của khách lấy từ /cdn-cgi/trace của Cloudflare; không biết được nước thì vẫn hỏi cho chắc.
+ * - Ai cũng đổi được lựa chọn ở /privacy/#ad-choices (link "Ad choices" ở footer); lựa chọn đã lưu luôn thắng.
  * - Trang đặt chỗ quảng cáo bằng adSlot() trong HTML rồi gọi fillAds(). Chỉ khi người xem đã cho phép mới tải AdSense.
  * - Trang Privacy, Terms, 404 không có chỗ quảng cáo.
  */
@@ -11,6 +12,43 @@ const key = 'oro:ads:v1'
 const publisher = 'ca-pub-6645279240521445'
 const adUnit = '8997866967'
 type Choice = 'allow' | 'decline'
+
+/** EU + EEA (Iceland, Liechtenstein, Na Uy) + Anh + Thụy Sĩ: phải hỏi đồng ý trước khi bật quảng cáo. */
+const CONSENT_COUNTRIES = new Set(
+  'AT BE BG HR CY CZ DK EE FI FR DE GR HU IE IT LV LT LU MT NL PL PT RO SK SI ES SE IS LI NO GB CH'.split(' ')
+)
+
+/**
+ * Nước của khách (mã 2 chữ) hoặc null nếu không biết. Lưu trong phiên để mỗi trang không phải hỏi lại.
+ * Khi chạy dev không có /cdn-cgi/trace: thử bằng ?geo=FR / ?geo=VN.
+ */
+async function visitorCountry(): Promise<string | null> {
+  const forced = import.meta.env.DEV ? new URLSearchParams(location.search).get('geo') : null
+  if (forced) return forced.toUpperCase()
+  try {
+    const saved = sessionStorage.getItem('oro:geo')
+    if (saved) return saved
+  } catch {
+    /* bỏ qua */
+  }
+  try {
+    const res = await fetch('/cdn-cgi/trace', { cache: 'no-store' })
+    const loc = /^loc=([A-Z]{2})$/m.exec(await res.text())?.[1]
+    if (!loc || loc === 'XX' || loc === 'T1') return null
+    try {
+      sessionStorage.setItem('oro:geo', loc)
+    } catch {
+      /* bỏ qua */
+    }
+    return loc
+  } catch {
+    return null
+  }
+}
+
+/** Khách chưa chọn gì nhưng ở nước không bắt buộc hỏi → quảng cáo bật mặc định. */
+let allowedByDefault = false
+const effectiveChoice = (): Choice | null => readChoice() ?? (allowedByDefault ? 'allow' : null)
 
 function readChoice(): Choice | null {
   try {
@@ -52,7 +90,7 @@ function loadScript(): void {
 
 /** Lấp các chỗ quảng cáo chưa lấp trên trang (gọi lại sau mỗi lần vẽ nội dung mới). */
 export function fillAds(): void {
-  if (readChoice() !== 'allow' || scriptState === 'failed') return
+  if (effectiveChoice() !== 'allow' || scriptState === 'failed') return
   const live = import.meta.env.PROD && ['orostride.com', 'www.orostride.com'].includes(location.hostname)
   for (const slot of document.querySelectorAll<HTMLElement>('[data-ad]:not([data-filled])')) {
     slot.dataset.filled = ''
@@ -92,7 +130,7 @@ function controls(panel: HTMLElement, settings: boolean, onDone?: () => void): v
     if (status) status.textContent = choice === 'allow' ? 'Ads allowed on this browser.' : choice === 'decline' ? 'Ads turned off on this browser.' : ''
     for (const b of panel.querySelectorAll<HTMLButtonElement>('button')) b.setAttribute('aria-pressed', String(b.dataset.choice === choice))
   }
-  if (settings) reflect(readChoice())
+  if (settings) reflect(effectiveChoice())
   panel.onclick = (e) => {
     const choice = (e.target as HTMLElement).closest('button')?.dataset.choice
     if (choice !== 'allow' && choice !== 'decline') return
@@ -107,20 +145,30 @@ function controls(panel: HTMLElement, settings: boolean, onDone?: () => void): v
   }
 }
 
+function showBar(): void {
+  if (document.querySelector('.ad-bar')) return
+  const bar = document.createElement('section')
+  bar.className = 'ad-bar'
+  bar.setAttribute('aria-label', 'Advertising choices')
+  controls(bar, false, () => bar.remove())
+  document.body.append(bar)
+}
+
 /** Gọi một lần mỗi trang (từ initSite). */
 export function initAds(): void {
   const settings = document.getElementById('ad-choices')
-  if (settings) {
-    settings.classList.add('ad-choice')
-    controls(settings, true)
-    // Trang Privacy đã có khung cài đặt: không hiện thêm thanh đáy.
-  } else if (!readChoice()) {
-    const bar = document.createElement('section')
-    bar.className = 'ad-bar'
-    bar.setAttribute('aria-label', 'Advertising choices')
-    controls(bar, false, () => bar.remove())
-    document.body.append(bar)
+  if (settings) settings.classList.add('ad-choice')
+  if (!readChoice()) {
+    void visitorCountry().then((country) => {
+      if (readChoice()) return
+      if (country && !CONSENT_COUNTRIES.has(country)) {
+        allowedByDefault = true
+        fillAds()
+      } else if (!settings) showBar() // Trang Privacy đã có khung cài đặt: không hiện thêm thanh đáy.
+      if (settings) controls(settings, true)
+    })
   }
+  if (settings) controls(settings, true)
   // Đổi lựa chọn ở tab khác (ví dụ trang Privacy).
   window.addEventListener('storage', (e) => {
     if (e.key !== key) return
