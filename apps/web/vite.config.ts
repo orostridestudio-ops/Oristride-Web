@@ -35,6 +35,7 @@ export default defineConfig({
         about: page('about/index.html'),
         article: page('article/index.html'),
         privacy: page('privacy/index.html'),
+        tinyMotionPrivacy: page('tiny-motion/privacy/index.html'),
         terms: page('terms/index.html')
       }
     }
